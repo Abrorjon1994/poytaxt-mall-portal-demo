@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { FloorMapSvg } from "@/components/FloorMapSvg";
 import { useLanguage } from "@/components/LanguageProvider";
-import { getStores, type Store } from "@/lib/api";
+import { getFloors, getStores, type Floor, type Store } from "@/lib/api";
+import { getFloorLayout } from "@/lib/floorMapData";
 import { pickText } from "@/lib/i18n";
 
 function MapPageContent() {
@@ -21,46 +22,68 @@ function MapPageContent() {
   const searchParams = useSearchParams();
   const { lang, t } = useLanguage();
 
+  const paramFloor = Number(searchParams.get("floor") || "1");
+  const initialFloor = [1, 2, 3].includes(paramFloor) ? paramFloor : 1;
   const queryStore = (searchParams.get("store") || "").toUpperCase();
 
+  const [floors, setFloors] = useState<Floor[]>([]);
+  const [selectedFloor, setSelectedFloor] = useState(initialFloor);
   const [stores, setStores] = useState<Store[]>([]);
-  const [selectedZoneId, setSelectedZoneId] = useState(queryStore || "A-01");
+  const [selectedZoneId, setSelectedZoneId] = useState(
+    queryStore || getFloorLayout(initialFloor).zones[0].zoneId
+  );
   const [showRoute, setShowRoute] = useState(Boolean(queryStore));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const loadStores = useCallback(() => {
+  useEffect(() => {
+    getFloors()
+      .then(setFloors)
+      .catch(() => {
+        // fallback tabs still work
+      });
+  }, []);
+
+  const loadStoresForFloor = useCallback((floorNum: number, preferredZone?: string) => {
     setLoading(true);
     setError(false);
-    getStores({ floor: 1 })
+    getStores({ floor: floorNum })
       .then((data) => {
         setStores(data);
-        if (queryStore) {
-          setSelectedZoneId(queryStore);
-        } else if (data.length > 0 && !selectedZoneId) {
-          setSelectedZoneId(data[0].zone_id);
+        if (preferredZone) {
+          setSelectedZoneId(preferredZone);
+        } else {
+          const layout = getFloorLayout(floorNum);
+          setSelectedZoneId(layout.zones[0].zoneId);
         }
       })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, [queryStore, selectedZoneId]);
-
-  useEffect(() => {
-    loadStores();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (queryStore) {
-      setSelectedZoneId(queryStore);
-    }
-  }, [queryStore]);
+    loadStoresForFloor(selectedFloor, queryStore || undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSelectFloor = (floorNum: number) => {
+    if (floorNum === selectedFloor) return;
+    const firstZone = getFloorLayout(floorNum).zones[0].zoneId;
+    setSelectedFloor(floorNum);
+    setShowRoute(false);
+    setSelectedZoneId(firstZone);
+    loadStoresForFloor(floorNum, firstZone);
+    router.replace(`/map?floor=${floorNum}&store=${encodeURIComponent(firstZone)}`, {
+      scroll: false,
+    });
+  };
 
   const handleSelectZone = (zoneId: string) => {
     setSelectedZoneId(zoneId);
-    router.replace(`/map?floor=1&store=${encodeURIComponent(zoneId)}`, {
-      scroll: false,
-    });
+    router.replace(
+      `/map?floor=${selectedFloor}&store=${encodeURIComponent(zoneId)}`,
+      { scroll: false }
+    );
   };
 
   const selectedStore = useMemo(
@@ -71,16 +94,18 @@ function MapPageContent() {
     [stores, selectedZoneId]
   );
 
+  const floorTabs = floors.length > 0 ? floors.map((f) => f.number) : [1, 2, 3];
+
   const tgUrl = selectedStore?.telegram_handle
     ? `https://t.me/${selectedStore.telegram_handle.replace(/^@/, "")}`
     : "";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="inline-flex items-center rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
-            {t.mapStageBadge}
+            {selectedFloor}-{t.floorSuffix} · {stores.length > 0 ? t.storesCount(stores.length) : t.mapStageBadge}
           </span>
           <h1 className="mt-2 font-display text-4xl font-medium text-[var(--ink)] sm:text-5xl">
             {t.mapStageTitle}
@@ -89,6 +114,33 @@ function MapPageContent() {
             {t.mapStageDesc}
           </p>
         </div>
+
+        {/* Uniform Floor Selector Tabs */}
+        <div
+          className="inline-flex shrink-0 items-center rounded-full border border-[var(--border)] bg-[var(--surface)] p-1"
+          role="tablist"
+          aria-label="Floors"
+        >
+          {floorTabs.map((num) => {
+            const active = num === selectedFloor;
+            return (
+              <button
+                key={num}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleSelectFloor(num)}
+                className={`min-w-[88px] cursor-pointer whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                  active
+                    ? "bg-[var(--ink)] text-white"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {num}-{t.floorSuffix}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {error && (
@@ -96,7 +148,7 @@ function MapPageContent() {
           <p className="text-sm text-[var(--ink)]">{t.loadError}</p>
           <button
             type="button"
-            onClick={loadStores}
+            onClick={() => loadStoresForFloor(selectedFloor, selectedZoneId)}
             className="cursor-pointer rounded-full bg-[var(--copper)] px-4 py-1.5 text-xs font-semibold text-white"
           >
             {t.retry}
@@ -108,6 +160,8 @@ function MapPageContent() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-8">
           <FloorMapSvg
+            key={selectedFloor}
+            floorNumber={selectedFloor}
             stores={stores}
             selectedZoneId={selectedZoneId}
             showRoute={showRoute}

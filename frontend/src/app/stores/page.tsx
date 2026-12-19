@@ -15,10 +15,12 @@ function StoresCatalogContent() {
 
   const initialQ = searchParams.get("q") || "";
   const initialCat = searchParams.get("category") || "";
+  const initialFloor = searchParams.get("floor") || "";
   const initialPromo = searchParams.get("has_promo") === "true";
 
   const [query, setQuery] = useState(initialQ);
   const [selectedCategory, setSelectedCategory] = useState(initialCat);
+  const [selectedFloor, setSelectedFloor] = useState(initialFloor);
   const [onlyPromos, setOnlyPromos] = useState(initialPromo);
   const [categories, setCategories] = useState<Category[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
@@ -34,10 +36,11 @@ function StoresCatalogContent() {
   }, []);
 
   const syncUrl = useCallback(
-    (q: string, cat: string, promo: boolean) => {
+    (q: string, cat: string, floor: string, promo: boolean) => {
       const params = new URLSearchParams();
       if (q.trim()) params.set("q", q.trim());
       if (cat) params.set("category", cat);
+      if (floor) params.set("floor", floor);
       if (promo) params.set("has_promo", "true");
       const qs = params.toString();
       router.replace(`/stores${qs ? `?${qs}` : ""}`, { scroll: false });
@@ -45,11 +48,11 @@ function StoresCatalogContent() {
     [router]
   );
 
-  const fetchList = useCallback(async (q: string, cat: string, promo: boolean) => {
+  const fetchList = useCallback(async (q: string, cat: string, floor: string, promo: boolean) => {
     setLoading(true);
     setError(false);
     try {
-      const data = await getStores({ q, category: cat, hasPromo: promo });
+      const data = await getStores({ q, category: cat, floor, hasPromo: promo });
       setStores(data);
     } catch {
       setError(true);
@@ -60,15 +63,16 @@ function StoresCatalogContent() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void fetchList(query, selectedCategory, onlyPromos);
-      syncUrl(query, selectedCategory, onlyPromos);
+      void fetchList(query, selectedCategory, selectedFloor, onlyPromos);
+      syncUrl(query, selectedCategory, selectedFloor, onlyPromos);
     }, 200);
     return () => window.clearTimeout(timer);
-  }, [query, selectedCategory, onlyPromos, fetchList, syncUrl]);
+  }, [query, selectedCategory, selectedFloor, onlyPromos, fetchList, syncUrl]);
 
   const clearAll = () => {
     setQuery("");
     setSelectedCategory("");
+    setSelectedFloor("");
     setOnlyPromos(false);
   };
 
@@ -128,6 +132,35 @@ function StoresCatalogContent() {
           </button>
         </div>
 
+        {/* Floor Filter Chips */}
+        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+          <button
+            type="button"
+            onClick={() => setSelectedFloor("")}
+            className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors ${
+              selectedFloor === ""
+                ? "border-[var(--copper)] bg-[var(--copper-tint)] text-[var(--copper)]"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            }`}
+          >
+            {t.allFloors}
+          </button>
+          {["1", "2", "3"].map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setSelectedFloor(f)}
+              className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors ${
+                selectedFloor === f
+                  ? "border-[var(--copper)] bg-[var(--copper-tint)] text-[var(--copper)]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {f}-{t.floorSuffix}
+            </button>
+          ))}
+        </div>
+
         {/* Scrollable category chips — never clipped */}
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
           <button
@@ -163,7 +196,7 @@ function StoresCatalogContent() {
           <p className="text-sm text-[var(--ink)]">{t.loadError}</p>
           <button
             type="button"
-            onClick={() => void fetchList(query, selectedCategory, onlyPromos)}
+            onClick={() => void fetchList(query, selectedCategory, selectedFloor, onlyPromos)}
             className="cursor-pointer rounded-full bg-[var(--copper)] px-4 py-1.5 text-xs font-semibold text-white"
           >
             {t.retry}

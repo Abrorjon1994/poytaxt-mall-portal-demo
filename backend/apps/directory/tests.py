@@ -42,8 +42,8 @@ class DirectoryApiTests(TestCase):
     def test_floors_and_categories(self):
         floors = self.client.get(reverse("floor-list"))
         self.assertEqual(floors.status_code, 200)
-        self.assertEqual(len(floors.data), 1)
-        self.assertEqual(floors.data[0]["store_count"], 12)
+        self.assertEqual(len(floors.data), 3)
+        self.assertEqual([f["store_count"] for f in floors.data], [12, 8, 6])
 
         cats = self.client.get(reverse("category-list"))
         self.assertEqual(cats.status_code, 200)
@@ -60,21 +60,21 @@ class DirectoryApiTests(TestCase):
         self.assertEqual([item["slug"] for item in res_atir.data], ["nota"])
 
     def test_store_filters(self):
-        res_cat = self.client.get(reverse("store-list"), {"category": "food"})
+        res_cat = self.client.get(reverse("store-list"), {"category": "food", "floor": 1})
         self.assertEqual(res_cat.status_code, 200)
         self.assertEqual({s["slug"] for s in res_cat.data}, {"silk-road-coffee", "choyxona-loft"})
 
         res_promo = self.client.get(reverse("store-list"), {"has_promo": "true"})
         self.assertEqual(res_promo.status_code, 200)
-        # 5 active promos; TechPoint's promo is expired so it must not be included
+        # 8 active promos across 3 floors; TechPoint's promo is expired
         slugs = {s["slug"] for s in res_promo.data}
-        self.assertEqual(len(slugs), 5)
+        self.assertEqual(len(slugs), 8)
         self.assertNotIn("techpoint", slugs)
 
     def test_expired_promotions_are_hidden(self):
         res = self.client.get(reverse("promo-list"))
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(len(res.data), 5)
+        self.assertEqual(len(res.data), 8)
         store_slugs = {p["store"]["slug"] for p in res.data}
         self.assertNotIn("techpoint", store_slugs)
 

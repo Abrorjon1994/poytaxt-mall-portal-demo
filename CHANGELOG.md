@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Expand pilot mall to 3 floors (0.3.1)
+
+### Added
+- 2nd floor (`B-01`..`B-08`, 8 boutique stores) and 3rd floor (`C-01`..`C-06`, 6 food & entertainment venues) in `seed_demo` (total: 3 floors, 26 stores, 8 active promos + 1 expired)
+- Dedicated SVG layouts and Dijkstra routing graphs for floors 1, 2, and 3 (floors 2 & 3 route from Lift / Escalator)
+- Uniform floor selector tabs (`1-qavat`, `2-qavat`, `3-qavat`) on `/map` and floor filter chips on `/stores`
+
 ## 2026-12-19 — Stage 3: Interactive SVG floor map & routing (0.3.0)
 
 ### Added

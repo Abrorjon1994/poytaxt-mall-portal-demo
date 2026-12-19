@@ -4,15 +4,16 @@ import { useMemo, useRef, useState } from "react";
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import type { Store } from "@/lib/api";
 import {
-  FLOOR_1_ZONES,
   MAP_VIEWBOX,
   findShortestPath,
+  getFloorLayout,
   pathDistanceMeters,
   pathToSvgPoints,
 } from "@/lib/floorMapData";
 import { useLanguage } from "./LanguageProvider";
 
 interface FloorMapSvgProps {
+  floorNumber: number;
   stores: Store[];
   selectedZoneId: string;
   showRoute: boolean;
@@ -23,6 +24,7 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.4;
 
 export function FloorMapSvg({
+  floorNumber,
   stores,
   selectedZoneId,
   showRoute,
@@ -39,6 +41,8 @@ export function FloorMapSvg({
     origY: number;
   }>({ active: false, startX: 0, startY: 0, origX: 0, origY: 0 });
 
+  const layout = useMemo(() => getFloorLayout(floorNumber), [floorNumber]);
+
   const storeByZone = useMemo(() => {
     const map = new Map<string, Store>();
     for (const s of stores) {
@@ -49,21 +53,26 @@ export function FloorMapSvg({
 
   const selectedZone = useMemo(
     () =>
-      FLOOR_1_ZONES.find(
+      layout.zones.find(
         (z) => z.zoneId.toUpperCase() === selectedZoneId.toUpperCase()
       ) || null,
-    [selectedZoneId]
+    [layout, selectedZoneId]
   );
 
   const routePath = useMemo(() => {
     if (!showRoute || !selectedZone) return [];
-    return findShortestPath("entrance", selectedZone.doorNodeId);
-  }, [showRoute, selectedZone]);
+    return findShortestPath(layout, layout.startNodeId, selectedZone.doorNodeId);
+  }, [layout, showRoute, selectedZone]);
 
   const distanceMeters = useMemo(
     () => (routePath.length > 1 ? pathDistanceMeters(routePath) : 0),
     [routePath]
   );
+
+  const distanceLabel =
+    layout.startKind === "entrance"
+      ? t.routeDistance(distanceMeters)
+      : t.routeFromLift(distanceMeters);
 
   const clampZoom = (next: number) => {
     const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(next.toFixed(2))));
@@ -108,7 +117,7 @@ export function FloorMapSvg({
       {/* Top-left route distance badge inside frame */}
       {showRoute && distanceMeters > 0 && (
         <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-3 py-1 text-xs font-semibold text-[var(--ink)] shadow-sm">
-          {t.routeDistance(distanceMeters)}
+          {distanceLabel}
         </div>
       )}
 
@@ -133,7 +142,7 @@ export function FloorMapSvg({
             viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`}
             className="block h-auto w-full"
             role="img"
-            aria-label={t.mapStageTitle}
+            aria-label={`${floorNumber}-${t.floorSuffix} ${t.mapStageTitle}`}
           >
             {/* Outer building floorplate */}
             <rect
@@ -147,7 +156,7 @@ export function FloorMapSvg({
               strokeWidth="2"
             />
 
-            {/* Walkway hint paths */}
+            {/* Walkway ring */}
             <rect
               x="196"
               y="150"
@@ -181,7 +190,7 @@ export function FloorMapSvg({
               {t.atriumLabel}
             </text>
 
-            {/* Lift / Escalator landmark (top-center of atrium) */}
+            {/* Lift / Escalator landmark (highlighted as route start on floors 2 & 3) */}
             <g transform="translate(332, 294)">
               <rect
                 x="0"
@@ -189,23 +198,23 @@ export function FloorMapSvg({
                 width="136"
                 height="26"
                 rx="13"
-                fill="#F7F2F0"
-                stroke="#D5C6BF"
+                fill={layout.startKind === "lift" ? "#1A212F" : "#F7F2F0"}
+                stroke={layout.startKind === "lift" ? "#1A212F" : "#D5C6BF"}
               />
               <text
                 x="68"
                 y="17"
                 textAnchor="middle"
                 fontSize="10.5"
-                fontWeight="500"
-                fill="#575D68"
+                fontWeight="600"
+                fill={layout.startKind === "lift" ? "#FFFFFF" : "#575D68"}
               >
                 {t.liftLabel}
               </text>
             </g>
 
-            {/* WC Landmark (left walkway corner) */}
-            <g transform="translate(362, 166)">
+            {/* WC Landmark */}
+            <g transform="translate(362, 198)">
               <rect
                 x="0"
                 y="0"
@@ -227,39 +236,42 @@ export function FloorMapSvg({
               </text>
             </g>
 
-            {/* Main Entrance landmark (bottom center) */}
-            <g transform="translate(340, 496)">
-              <rect
-                x="0"
-                y="0"
-                width="120"
-                height="28"
-                rx="14"
-                fill="#1A212F"
-              />
-              <text
-                x="60"
-                y="18"
-                textAnchor="middle"
-                fontSize="11"
-                fontWeight="600"
-                fill="#FFFFFF"
-              >
-                {t.entranceLabel}
-              </text>
-            </g>
+            {/* Main Entrance landmark (Floor 1 only) */}
+            {layout.startKind === "entrance" && (
+              <g transform="translate(340, 496)">
+                <rect
+                  x="0"
+                  y="0"
+                  width="120"
+                  height="28"
+                  rx="14"
+                  fill="#1A212F"
+                />
+                <text
+                  x="60"
+                  y="18"
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontWeight="600"
+                  fill="#FFFFFF"
+                >
+                  {t.entranceLabel}
+                </text>
+              </g>
+            )}
 
-            {/* Store Zones A-01 .. A-12 */}
-            {FLOOR_1_ZONES.map((zone) => {
+            {/* Store Zones */}
+            {layout.zones.map((zone) => {
               const store = storeByZone.get(zone.zoneId.toUpperCase());
               const isSelected =
                 selectedZoneId.toUpperCase() === zone.zoneId.toUpperCase();
               const hasPromo = (store?.active_promo_count || 0) > 0;
               const cx = zone.x + zone.w / 2;
               const cy = zone.y + zone.h / 2;
+              const maxLen = zone.w >= 180 ? 18 : 14;
               const shortName = store
-                ? store.name.length > 14
-                  ? `${store.name.slice(0, 13)}…`
+                ? store.name.length > maxLen
+                  ? `${store.name.slice(0, maxLen - 1)}…`
                   : store.name
                 : zone.zoneId;
 
@@ -290,7 +302,6 @@ export function FloorMapSvg({
                     strokeWidth={isSelected ? "2.5" : "1.5"}
                   />
 
-                  {/* Small promo badge dot */}
                   {hasPromo && (
                     <circle
                       cx={zone.x + zone.w - 14}
@@ -300,7 +311,6 @@ export function FloorMapSvg({
                     />
                   )}
 
-                  {/* Zone Code */}
                   <text
                     x={cx}
                     y={cy - 6}
@@ -313,7 +323,6 @@ export function FloorMapSvg({
                     {zone.zoneId}
                   </text>
 
-                  {/* Store Name */}
                   <text
                     x={cx}
                     y={cy + 14}
@@ -348,7 +357,6 @@ export function FloorMapSvg({
                   strokeLinejoin="round"
                   strokeDasharray="2 9"
                 />
-                {/* Start point circle */}
                 <circle
                   cx={routePath[0].x}
                   cy={routePath[0].y}

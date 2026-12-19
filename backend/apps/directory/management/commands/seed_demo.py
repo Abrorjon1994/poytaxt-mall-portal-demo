@@ -15,8 +15,17 @@ CATEGORIES = [
     ("services", "Xizmatlar va texnika", "Услуги и техника", "smartphone", 6),
 ]
 
+FLOORS = [
+    (1, "1-qavat", "1-й этаж", "floor-1"),
+    (2, "2-qavat", "2-й этаж", "floor-2"),
+    (3, "3-qavat", "3-й этаж", "floor-3"),
+]
+
+# Tuple: (floor_num, slug, name, category_slug, zone_id, desc_uz, desc_ru, hours, phone, tg, keywords)
 STORES = [
+    # --- Floor 1 (A-01 .. A-12) ---
     (
+        1,
         "atelier-nur",
         "Atelier Nur",
         "fashion",
@@ -29,6 +38,7 @@ STORES = [
         "ayollar kiyimi, palto, libos, ателье, женская одежда, платье",
     ),
     (
+        1,
         "passo",
         "Passo",
         "footwear",
@@ -41,6 +51,7 @@ STORES = [
         "oyoq kiyim, tufli, krossovka, оёқ кийим, обувь, ботинки",
     ),
     (
+        1,
         "maison-lune",
         "Maison Lune",
         "accessories",
@@ -53,6 +64,7 @@ STORES = [
         "sumka, hamyon, aksessuar, сумка, кошелёк, ремень",
     ),
     (
+        1,
         "nota",
         "Nota",
         "perfume",
@@ -65,6 +77,7 @@ STORES = [
         "atir, parfyum, sovg'a, атир, духи, парфюмерия",
     ),
     (
+        1,
         "bolajon",
         "Bolajon",
         "fashion",
@@ -77,6 +90,7 @@ STORES = [
         "bolalar kiyimi, o'smirlar, болалар, детская одежда",
     ),
     (
+        1,
         "optika-2020",
         "Optika 20/20",
         "accessories",
@@ -89,6 +103,7 @@ STORES = [
         "ko'zoynak, optika, linza, кўзойнак, очки, оптика",
     ),
     (
+        1,
         "silk-road-coffee",
         "Silk Road Coffee",
         "food",
@@ -101,6 +116,7 @@ STORES = [
         "kofe, qahva, desert, kafe, кофе, кофейня, выпечка",
     ),
     (
+        1,
         "choyxona-loft",
         "Choyxona Loft",
         "food",
@@ -113,6 +129,7 @@ STORES = [
         "restoran, ovqat, taom, choy, ресторан, еда, обед",
     ),
     (
+        1,
         "sportline",
         "SportLine",
         "footwear",
@@ -125,6 +142,7 @@ STORES = [
         "sport, krossovka, adidas, nike, кроссовки, спорт",
     ),
     (
+        1,
         "techpoint",
         "TechPoint",
         "services",
@@ -137,6 +155,7 @@ STORES = [
         "telefon, texnika, smartfon, quloqchin, телефон, электроника",
     ),
     (
+        1,
         "zargar-house",
         "Zargar House",
         "accessories",
@@ -149,6 +168,7 @@ STORES = [
         "oltin, kumush, uzuk, zargar, золото, серебро, ювелирка",
     ),
     (
+        1,
         "aura-home",
         "Aura Home",
         "services",
@@ -160,22 +180,209 @@ STORES = [
         "@aurahome_uz",
         "uy, dekor, tekstil, idish, дом, декор, посуда",
     ),
+    # --- Floor 2 (B-01 .. B-08) ---
+    (
+        2,
+        "navbahor-silk",
+        "Navbahor Silk",
+        "fashion",
+        "B-01",
+        "Ipak va tabiiy matolardan tikilgan milliy hamda zamonaviy liboslar.",
+        "Национальная и современная одежда из шёлка и натуральных тканей.",
+        "10:00–22:00",
+        "+998 71 200 20 01",
+        "@navbahorsilk",
+        "ipak, libos, kiyim, шёлк, платье, одежда",
+    ),
+    (
+        2,
+        "sartoria-men",
+        "Sartoria",
+        "fashion",
+        "B-02",
+        "Erkaklar uchun klassik kostyumlar, ko'ylaklar va poyabzallar.",
+        "Классические мужские костюмы, рубашки и обувь.",
+        "10:00–22:00",
+        "+998 71 200 20 02",
+        "@sartoria_uz",
+        "erkaklar kiyimi, kostyum, ko'ylak, мужская одежда, костюм",
+    ),
+    (
+        2,
+        "velvet-beauty",
+        "Velvet Beauty",
+        "perfume",
+        "B-03",
+        "Parvarish kosmetikasi, koreys brendlari va professional bo'yanish vositalari.",
+        "Уходовая косметика, корейские бренды и профессиональный макияж.",
+        "10:00–22:00",
+        "+998 71 200 20 03",
+        "@velvetbeauty_uz",
+        "kosmetika, krem, bo'yoq, косметика, уход, парфюм",
+    ),
+    (
+        2,
+        "nordic-living",
+        "Nordic Living",
+        "services",
+        "B-04",
+        "Skandinaviya uslubidagi mebel aksessuarlari, yoritish va uy anjomlari.",
+        "Аксессуары для дома в скандинавском стиле, свет и уют.",
+        "10:00–22:00",
+        "+998 71 200 20 04",
+        "@nordicliving_uz",
+        "mebel, dekor, uy, chiroq, интерьер, декор, дом",
+    ),
+    (
+        2,
+        "urban-kicks",
+        "Urban Kicks",
+        "footwear",
+        "B-05",
+        "Streetwear krossovkalar, limited kolleksiyalar va oyoq kiyim parvarishi.",
+        "Кроссовки streetwear, лимитированные коллекции и уход за обувью.",
+        "10:00–22:00",
+        "+998 71 200 20 05",
+        "@urbankicks_uz",
+        "krossovka, oyoq kiyim, nike, jordan, кроссовки, обувь",
+    ),
+    (
+        2,
+        "caramel-watch",
+        "Caramel Watch",
+        "accessories",
+        "B-06",
+        "Shveysariya va Yaponiya qo'l soatlari, kamarlar va servis xizmati.",
+        "Швейцарские и японские наручные часы, ремешки и сервис.",
+        "10:00–22:00",
+        "+998 71 200 20 06",
+        "@caramelwatch",
+        "soat, qo'l soat, sovg'a, часы, аксессуары",
+    ),
+    (
+        2,
+        "kids-planet",
+        "Kids Planet",
+        "fashion",
+        "B-07",
+        "O'yinchoqlar, rivojlantiruvchi to'plamlar va maktab uchun aksessuarlar.",
+        "Игрушки, развивающие наборы и школьные аксессуары.",
+        "10:00–21:30",
+        "+998 71 200 20 07",
+        "@kidsplanet_uz",
+        "o'yinchoq, bola, maktab, игрушки, дети",
+    ),
+    (
+        2,
+        "sound-lab",
+        "Sound Lab",
+        "services",
+        "B-08",
+        "Hi-Fi quloqchinlar, vinil proigrivatellar va portativ akustika.",
+        "Hi-Fi наушники, виниловые проигрыватели и портативная акустика.",
+        "10:00–22:00",
+        "+998 71 200 20 08",
+        "@soundlab_uz",
+        "audio, quloqchin, kolonkalar, наушники, звук, акустика",
+    ),
+    # --- Floor 3 (C-01 .. C-06) ---
+    (
+        3,
+        "sky-terrace",
+        "Sky Terrace",
+        "food",
+        "C-01",
+        "Panoramali terassaga ega zamonaviy restoran va kechki kokteyl bar.",
+        "Современный ресторан с панорамной террасой и вечерним баром.",
+        "11:00–23:30",
+        "+998 71 200 30 01",
+        "@skyterrace_uz",
+        "restoran, terassa, kechki ovqat, ресторан, терраса, ужин",
+    ),
+    (
+        3,
+        "pasta-bistro",
+        "Pasta Bistro",
+        "food",
+        "C-02",
+        "Qo'lda tayyorlangan italyan pastasi, pechda pishirilgan pitsa va salatlar.",
+        "Свежая итальянская паста, пицца из печи и салаты.",
+        "10:00–22:30",
+        "+998 71 200 30 02",
+        "@pastabistro_uz",
+        "pitsa, pasta, italyan taom, пицца, паста, еда",
+    ),
+    (
+        3,
+        "matcha-bar",
+        "Matcha Bar",
+        "food",
+        "C-03",
+        "Yapon matcha choyi, sovuq ichimliklar va shakarsiz yengil desertlar.",
+        "Японский чай матча, прохладные напитки и лёгкие десерты.",
+        "10:00–22:00",
+        "+998 71 200 30 03",
+        "@matchabar_uz",
+        "matcha, choy, desert, матча, чай, кафе",
+    ),
+    (
+        3,
+        "poytaxt-cinema",
+        "Poytaxt Cinema",
+        "services",
+        "C-04",
+        "Dolby Atmos ovozli 4 ta zamonaviy kinozal va VIP o'rindiqlar.",
+        "4 современных кинозала с Dolby Atmos и VIP-местами.",
+        "10:00–00:00",
+        "+998 71 200 30 04",
+        "@poytaxtcinema",
+        "kino, film, chipta, кино, кинотеатр, билеты",
+    ),
+    (
+        3,
+        "wonder-play",
+        "Wonder Play",
+        "services",
+        "C-05",
+        "Bolalar uchun xavfsiz o'yin maydonchasi, labirint va ijodiy ustaxona.",
+        "Безопасная детская игровая зона, лабиринт и творческие мастер-классы.",
+        "10:00–22:00",
+        "+998 71 200 30 05",
+        "@wonderplay_uz",
+        "bolalar, o'yin, ko'ngilochar, детская зона, развлечения",
+    ),
+    (
+        3,
+        "book-lounge",
+        "Book Lounge",
+        "accessories",
+        "C-06",
+        "Badiiy va biznes kitoblar, daftarlar, sovg'a to'plamlari va sokin mutolaa burchagi.",
+        "Художественные и бизнес-книги, блокноты и тихая зона чтения.",
+        "10:00–22:00",
+        "+998 71 200 30 06",
+        "@booklounge_uz",
+        "kitob, daftar, sovg'a, книги, блокноты, канцелярия",
+    ),
 ]
 
 
 class Command(BaseCommand):
-    help = "Seed pilot demo data: 1 floor, 6 categories, 12 stores, 5 active promos (+1 expired)."
+    help = "Seed pilot demo data: 3 floors, 6 categories, 26 stores, 8 active promos (+1 expired)."
 
     def handle(self, *args, **options):
-        floor, _ = Floor.objects.update_or_create(
-            number=1,
-            defaults={
-                "name_uz": "1-qavat",
-                "name_ru": "1-й этаж",
-                "svg_map_key": "floor-1",
-                "is_active": True,
-            },
-        )
+        floor_map = {}
+        for number, name_uz, name_ru, map_key in FLOORS:
+            floor, _ = Floor.objects.update_or_create(
+                number=number,
+                defaults={
+                    "name_uz": name_uz,
+                    "name_ru": name_ru,
+                    "svg_map_key": map_key,
+                    "is_active": True,
+                },
+            )
+            floor_map[number] = floor
 
         cat_map = {}
         for slug, name_uz, name_ru, icon, order in CATEGORIES:
@@ -192,6 +399,7 @@ class Command(BaseCommand):
 
         store_map = {}
         for (
+            floor_num,
             slug,
             name,
             cat_slug,
@@ -208,7 +416,7 @@ class Command(BaseCommand):
                 defaults={
                     "name": name,
                     "category": cat_map[cat_slug],
-                    "floor": floor,
+                    "floor": floor_map[floor_num],
                     "zone_id": zone_id,
                     "description_uz": desc_uz,
                     "description_ru": desc_ru,
@@ -273,6 +481,36 @@ class Command(BaseCommand):
                 now - timedelta(days=1),
                 now + timedelta(days=12),
             ),
+            (
+                "velvet-beauty",
+                "Koreys parvarish to'plamlariga -25%",
+                "Скидка -25% на корейский уход",
+                "2-qavatdagi barcha yuz parvarish to'plamlariga amal qiladi.",
+                "Действует на все наборы ухода за кожей на 2-м этаже.",
+                "-25%",
+                now - timedelta(days=1),
+                now + timedelta(days=18),
+            ),
+            (
+                "sartoria-men",
+                "Kostyum xaridiga ko'ylak sovg'a",
+                "Рубашка в подарок при покупке костюма",
+                "Barcha mavsumiy erkaklar kostyumlariga amal qiladi.",
+                "Действует на все сезонные мужские костюмы.",
+                "1+1",
+                now - timedelta(days=2),
+                now + timedelta(days=15),
+            ),
+            (
+                "pasta-bistro",
+                "Ish kunlari biznes-lanch 69 000 so'm",
+                "Бизнес-ланч по будням 69 000 сум",
+                "Dushanba–Juma soat 12:00–16:00 oralig'ida 3-qavatda.",
+                "Пн–Пт с 12:00 до 16:00 на 3-м этаже.",
+                "Lanch",
+                now - timedelta(days=3),
+                now + timedelta(days=25),
+            ),
             # Expired promotion — must NOT appear in /api/promos/
             (
                 "techpoint",
@@ -312,6 +550,6 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded: 1 floor, {len(CATEGORIES)} categories, {len(STORES)} stores, {len(promos)} promos (5 active, 1 expired)."
+                f"Seeded: {len(FLOORS)} floors, {len(CATEGORIES)} categories, {len(STORES)} stores, {len(promos)} promos (8 active, 1 expired)."
             )
         )
