@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Concierge-style Telegram bot responses (0.4.1)
+
+### Changed
+- Single-match search replies now confirm the exact match count and show the store's active promotion only when one exists
+- Multi-match search replies now explain each store (floor in words like `1-qavat`, short specialization snippet, and active promo badge only if active)
+- Empty search replies now politely note the item was not found and offer category buttons to browse other sections
+
 ## 2026-12-19 — Stage 4: Telegram bot (aiogram 3) (0.4.0)
 
 ### Added

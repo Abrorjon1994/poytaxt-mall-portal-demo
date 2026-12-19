@@ -59,3 +59,32 @@ class BotServicesTests(TestCase):
         self.assertFalse(_is_telegram_button_url_allowed("http://localhost:3000/map?floor=1"))
         self.assertFalse(_is_telegram_button_url_allowed("http://127.0.0.1:3001/map?floor=1"))
         self.assertTrue(_is_telegram_button_url_allowed("https://poytaxt.vercel.app/map?floor=1"))
+
+    def test_concierge_formatting_and_no_results(self):
+        from apps.bot.services import (
+            format_no_results_message,
+            format_search_results_list,
+            format_store_button_label,
+        )
+
+        # Single match with active promo shows promo line
+        nota = search_stores("atir")[0]
+        card = format_store_card(nota, "uz", query="atir")
+        self.assertIn("1 ta do'kon topildi", card)
+        self.assertIn("Aksiya:", card)
+
+        # Multiple matches show floor in words and promo badge only when active
+        shoes = search_stores("oyoq")
+        listing = format_search_results_list("oyoq", shoes, "uz")
+        self.assertIn("1-qavat", listing)
+        self.assertIn("-30%", listing)
+        self.assertTrue(any("qavat" in format_store_button_label(s, "uz") for s in shoes))
+
+        # Store without active promo must NOT show "Aksiya:"
+        maison = search_stores("maison")[0]
+        self.assertNotIn("Aksiya:", format_store_card(maison, "uz"))
+
+        # Friendly no-results message
+        empty = format_no_results_message("shlyapa", "uz")
+        self.assertIn("shlyapa", empty)
+        self.assertIn("boshqa qiziqarli bo'limlar", empty)
