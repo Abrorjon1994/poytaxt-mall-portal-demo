@@ -44,7 +44,7 @@ export function StoreCard({ store }: { store: Store }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
         <span className="inline-flex items-center rounded-lg bg-[var(--bg)] px-2.5 py-1 text-xs font-medium text-[var(--ink)]">
-          {floorLabel} · {store.zone_id}
+          {floorLabel}
         </span>
         <Link
           href={`/map?floor=${store.floor.number}&store=${encodeURIComponent(store.zone_id)}`}

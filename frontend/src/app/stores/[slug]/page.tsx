@@ -92,7 +92,7 @@ export default function StoreDetailPage() {
                 {categoryName}
               </span>
               <span className="rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
-                {floorLabel} · {store.zone_id}
+                {floorLabel}
               </span>
             </div>
 
@@ -119,7 +119,7 @@ export default function StoreDetailPage() {
                 <div>
                   <dt className="text-xs text-[var(--ink-muted)]">{t.location}</dt>
                   <dd className="font-medium text-[var(--ink)]">
-                    {floorLabel} · {store.zone_id}
+                    {floorLabel}
                   </dd>
                 </div>
               </div>

@@ -327,21 +327,9 @@ export function FloorMapSvg({
 
                   <text
                     x={cx}
-                    y={cy - 6}
+                    y={cy + 5}
                     textAnchor="middle"
-                    fontSize="11"
-                    fontWeight="600"
-                    letterSpacing="0.8"
-                    fill={isSelected ? "#F7F2F0" : "#575D68"}
-                  >
-                    {zone.zoneId}
-                  </text>
-
-                  <text
-                    x={cx}
-                    y={cy + 14}
-                    textAnchor="middle"
-                    fontSize="13.5"
+                    fontSize="14"
                     fontWeight="600"
                     fill={isSelected ? "#FFFFFF" : "#1A212F"}
                   >

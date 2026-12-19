@@ -40,7 +40,7 @@ export function PromoCard({ promo }: { promo: Promotion }) {
             {promo.store.name}
           </p>
           <p className="text-xs text-[var(--ink-muted)]">
-            {promo.store.floor_number}-{t.floorSuffix} · {promo.store.zone_id}
+            {promo.store.floor_number}-{t.floorSuffix}
           </p>
         </div>
         <Link

@@ -8,6 +8,7 @@ import {
   Clock,
   Navigation,
   Phone,
+  QrCode,
   Send,
   Tag,
 } from "lucide-react";
@@ -197,7 +198,7 @@ function MapPageContent() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
-                  {selectedStore.floor.number}-{t.floorSuffix} · {selectedStore.zone_id}
+                  {selectedStore.floor.number}-{t.floorSuffix}
                 </span>
                 {selectedStore.active_promo_count > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--copper)] px-2.5 py-1 text-xs font-medium text-white">
@@ -308,10 +309,19 @@ function MapPageContent() {
 
       {/* Quick-jump store chips — wraps neatly onto rows, nothing hidden or clipped */}
       {stores.length > 0 && (
-        <section className="space-y-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-            {t.quickJump}
-          </h2>
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+              {t.quickJump}
+            </h2>
+            <Link
+              href="/qr"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--copper)] transition-colors hover:border-[var(--copper-soft)]"
+            >
+              <QrCode className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <span>{t.qrDemoLink}</span>
+            </Link>
+          </div>
           <div className="flex flex-wrap gap-2">
             {stores.map((s) => {
               const active =
@@ -327,7 +337,7 @@ function MapPageContent() {
                       : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--copper-soft)]"
                   }`}
                 >
-                  {s.zone_id} · {s.name}
+                  {s.name}
                 </button>
               );
             })}

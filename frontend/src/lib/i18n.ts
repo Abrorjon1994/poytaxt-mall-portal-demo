@@ -84,6 +84,13 @@ export const dict = {
     zoomOut: "Kichiklashtirish",
     zoomReset: "Asl holat",
     quickJump: "Tez tanlash",
+    qrDemoLink: "QR stendlar (demo)",
+    qrPageBadge: "Buyurtmachi uchun demo",
+    qrPageTitle: "QR navigatsiya stendlari",
+    qrPageDesc:
+      "Haqiqiy savdo markazida bu QR kodlar kirish, lift va eskalatorlar yoniga osiladi. Telefon bilan skanerlang yoki «Sinab ko'rish» tugmasini bosing.",
+    qrTryButton: "Sinab ko'rish",
+    qrScanHint: "Telefon kamerasi bilan skanerlang",
     aboutTitle: "Poytaxt savdo majmuasi haqida",
     aboutIntro:
       "Poytaxt — Toshkent markazidagi zamonaviy savdo va hordiq majmuasi. Ushbu raqamli portal tashrif buyuruvchilarga do'konlarni tez topish, amaldagi aksiyalardan xabardor bo'lish va ijarachilarga o'z ma'lumotlarini boshqarish uchun yaratilgan.",
@@ -166,6 +173,13 @@ export const dict = {
     zoomOut: "Отдалить",
     zoomReset: "Сбросить",
     quickJump: "Быстрый выбор",
+    qrDemoLink: "QR стенды (демо)",
+    qrPageBadge: "Демо для заказчика",
+    qrPageTitle: "QR-стенды навигации",
+    qrPageDesc:
+      "В реальном торговом центре эти QR-коды размещаются у входа, лифтов и эскалаторов. Отсканируйте телефоном или нажмите «Попробовать».",
+    qrTryButton: "Попробовать",
+    qrScanHint: "Отсканируйте камерой телефона",
     aboutTitle: "О торговом центре Poytaxt",
     aboutIntro:
       "Poytaxt — современный торговый центр в центре Ташкента. Портал помогает посетителям быстро находить магазины и актуальные акции, а арендаторам — обновлять информацию.",

@@ -2,6 +2,15 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Hide internal zone codes & add QR demo page (0.3.4)
+
+### Added
+- `/qr` stakeholder demo page (`frontend/src/app/qr/page.tsx`) generating real offline scannable QR codes (`qrcode`) for entrances, lifts, and escalators with 1-click "Sinab ko'rish" links
+- Links to `/qr` from the `/map` page and site footer
+
+### Changed
+- Removed internal technical zone codes (`A-01`, `B-03`, `C-02`) from visitor-facing UI (SVG map boxes, quick-jump chips, store/promo cards, store detail, and map panel); codes remain in URLs, DB, and Django Admin
+
 ## 2026-12-19 — Wrapped quick-jump chips & QR-ready start point selector (0.3.3)
 
 ### Added

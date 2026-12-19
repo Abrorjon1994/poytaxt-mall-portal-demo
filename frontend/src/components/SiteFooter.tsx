@@ -28,6 +28,9 @@ export function SiteFooter() {
           <Link href="/promos" className="hover:text-[var(--copper)]">
             {t.navPromos}
           </Link>
+          <Link href="/qr" className="hover:text-[var(--copper)]">
+            {t.qrDemoLink}
+          </Link>
           <Link href="/about" className="hover:text-[var(--copper)]">
             {t.navAbout}
           </Link>
