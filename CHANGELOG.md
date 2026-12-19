@@ -2,6 +2,14 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Cinematic Drone Flythrough & In-Browser `.webm` Video Recording (1.9.0)
+
+### Added
+- **`Dron uchishi`** (`Дрон-облёт`) smooth 16-second `CatmullRomCurve3` cinema camera loop inside `MallMap3D.tsx` (`/map-3d`):
+  - Exterior mode sweeps past the entrance plaza, fountain, `POYTAXT MALL` crown sign, copper louver side facades, and across the glass atrium skylight roof
+  - Interior & single-floor modes perform a graceful 360° cutaway showcase orbit overlooking the atrium, escalators, glass lifts, and boutiques
+- **`Video yozish`** (`Записать видео`) button using `canvas.captureStream(30)` + `MediaRecorder` (`VP9` `.webm` at 6 Mbps) that auto-starts the 16-second drone loop, shows live elapsed seconds, and automatically downloads `poytaxt-mall-*-drone.webm` ready for sharing or AI video upscaling (Veo / Runway / Kling / Magi-2)
+
 ## 2026-12-19 — Auto-Transparent Boutique Walls & 360° Virtual Tour Mode (1.8.0)
 
 ### Added

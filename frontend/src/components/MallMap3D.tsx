@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Building2, Maximize2, Minimize2, RotateCcw } from "lucide-react";
+import { Building2, Maximize2, Minimize2, RotateCcw, Square, Video } from "lucide-react";
 import type { Store } from "@/lib/api";
 import { BOUTIQUE_MODELS, resolveBoutiqueModel } from "@/lib/boutique3d";
 import { buildMallExterior } from "@/lib/mallExterior3d";
@@ -398,12 +398,117 @@ export function MallMap3D({
   const [modelsReady, setModelsReady] = useState(templateCache.size > 0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showExterior, setShowExterior] = useState(true);
+  const [isDroneActive, setIsDroneActive] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const droneActiveRef = useRef(false);
+  const droneTimeRef = useRef(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<number | null>(null);
   const onSelectRef = useRef(onSelectStore);
   onSelectRef.current = onSelectStore;
+
+  const stopRecording = () => {
+    if (recordTimerRef.current !== null) {
+      window.clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== "inactive") {
+      rec.stop();
+    }
+    setIsRecording(false);
+  };
+
+  const toggleDrone = () => {
+    setIsDroneActive((prev) => {
+      const next = !prev;
+      droneActiveRef.current = next;
+      if (next) droneTimeRef.current = 0;
+      if (!next && mediaRecorderRef.current?.state === "recording") {
+        stopRecording();
+      }
+      return next;
+    });
+  };
+
+  const startDroneAndRecord = () => {
+    if (isRecording) {
+      stopRecording();
+      return;
+    }
+    const renderer = rendererRef.current;
+    if (!renderer || typeof MediaRecorder === "undefined") return;
+
+    const canvas = renderer.domElement;
+    if (!("captureStream" in canvas)) return;
+
+    // Ensure smooth drone flight starts automatically from the beginning
+    droneTimeRef.current = 0;
+    droneActiveRef.current = true;
+    setIsDroneActive(true);
+
+    try {
+      const stream = canvas.captureStream(30);
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+      const recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 6_000_000,
+      });
+
+      recordedChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          recordedChunksRef.current.push(e.data);
+        }
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(recordedChunksRef.current, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `poytaxt-mall-${activeFloor === 0 ? (showExterior ? "exterior" : "interior") : `floor-${activeFloor}`}-drone.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+      setRecordSeconds(0);
+
+      let elapsed = 0;
+      recordTimerRef.current = window.setInterval(() => {
+        elapsed += 1;
+        setRecordSeconds(elapsed);
+        // Auto-stop after one full 16-second cinema loop
+        if (elapsed >= 16) {
+          stopRecording();
+        }
+      }, 1000);
+    } catch {
+      setIsRecording(false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (recordTimerRef.current !== null) window.clearInterval(recordTimerRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const onFsChange = () => {
@@ -492,6 +597,7 @@ export function MallMap3D({
     renderer.toneMappingExposure = 1.05;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
+    rendererRef.current = renderer;
 
     // OrbitControls — allow zooming all the way into individual boutiques
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -953,6 +1059,13 @@ export function MallMap3D({
 
     const onPointerDown = (e: PointerEvent) => {
       downPos = { x: e.clientX, y: e.clientY };
+      if (
+        droneActiveRef.current &&
+        (!mediaRecorderRef.current || mediaRecorderRef.current.state !== "recording")
+      ) {
+        droneActiveRef.current = false;
+        setIsDroneActive(false);
+      }
     };
 
     const onPointerUp = (e: PointerEvent) => {
@@ -986,16 +1099,69 @@ export function MallMap3D({
     });
     observer.observe(container);
 
-    // Animation loop (gentle live elevator cabins moving between floors 1-3)
+    // Cinematic DJI-style drone flight path (16s smooth closed loop)
+    const droneCurve =
+      activeFloor === 0 && showExterior
+        ? new THREE.CatmullRomCurve3(
+            [
+              new THREE.Vector3(28, 12, 46),  // Hero plaza approach
+              new THREE.Vector3(0, 10, 35),   // POYTAXT sign & canopy reveal
+              new THREE.Vector3(-28, 14, 34), // Fountain side sweep
+              new THREE.Vector3(-34, 19, -8), // West copper louvers
+              new THREE.Vector3(0, 29, -12),  // Skylight rooftop flyover
+              new THREE.Vector3(34, 19, -6),  // East wing orbit
+              new THREE.Vector3(32, 14, 24),  // Return to plaza angle
+            ],
+            true,
+            "centripetal"
+          )
+        : new THREE.CatmullRomCurve3(
+            (() => {
+              const ty = activeFloor === 0 ? 5 : (activeFloor - 1) * FLOOR_HEIGHT + 1.2;
+              const h = activeFloor === 0 ? 22 : ty + 20;
+              const r = activeFloor === 0 ? 34 : 26;
+              return [
+                new THREE.Vector3(r, h, r * 0.85),
+                new THREE.Vector3(0, h - 3, r),
+                new THREE.Vector3(-r, h, r * 0.85),
+                new THREE.Vector3(-r * 0.9, h + 4, -r * 0.65),
+                new THREE.Vector3(0, h + 6, -r * 0.8),
+                new THREE.Vector3(r * 0.9, h + 2, -r * 0.65),
+              ];
+            })(),
+            true,
+            "centripetal"
+          );
+
+    const droneLookTarget = new THREE.Vector3(
+      0,
+      activeFloor === 0 ? (showExterior ? 5.2 : 4.6) : (activeFloor - 1) * FLOOR_HEIGHT + 1.0,
+      activeFloor === 0 && showExterior ? 2.5 : 0
+    );
+
+    // Animation loop (gentle live elevator cabins + optional cinematic drone camera)
     const clock = new THREE.Clock();
+    let prevElapsed = 0;
     let animId = 0;
     const animate = () => {
       animId = window.requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
+      const dt = Math.min(t - prevElapsed, 0.1);
+      prevElapsed = t;
+
       for (const { cabin, phase } of elevatorCabins) {
         const wave = (Math.sin(t * 0.42 + phase) + 1) / 2;
         cabin.position.y = 0.2 + wave * (FLOOR_HEIGHT * 2);
       }
+
+      if (droneActiveRef.current) {
+        droneTimeRef.current = (droneTimeRef.current + dt) % 16;
+        const u = droneTimeRef.current / 16;
+        const pos = droneCurve.getPointAt(u);
+        camera.position.copy(pos);
+        controls.target.lerp(droneLookTarget, 0.08);
+      }
+
       controls.update();
       renderer.render(scene, camera);
     };
@@ -1038,6 +1204,69 @@ export function MallMap3D({
       </div>
 
       <div className="absolute bottom-3 right-3 flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={toggleDrone}
+          title={
+            isDroneActive
+              ? ru
+                ? "Остановить полёт дрона"
+                : "Dron uchishini to'xtatish"
+              : ru
+              ? "Запустить кино-облёт дроном"
+              : "Dron / kino kamerasini yoqish"
+          }
+          className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur-sm transition-colors ${
+            isDroneActive
+              ? "border-[var(--copper)] bg-[var(--copper)] text-white"
+              : "border-[var(--border)] bg-[var(--surface)]/95 text-[var(--ink)] hover:border-[var(--copper-soft)]"
+          }`}
+        >
+          {isDroneActive ? (
+            <>
+              <Square className="h-3 w-3 fill-current" />
+              <span>{ru ? "Стоп" : "To'xtatish"}</span>
+            </>
+          ) : (
+            <>
+              <Video className="h-3.5 w-3.5" />
+              <span>{ru ? "Дрон-облёт" : "Dron uchishi"}</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={startDroneAndRecord}
+          title={
+            isRecording
+              ? ru
+                ? "Остановить и сохранить видео"
+                : "To'xtatish va .webm saqlash"
+              : ru
+              ? "Записать 16-сек видео (.webm)"
+              : "16 soniyalik dron video yozib olish (.webm)"
+          }
+          className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur-sm transition-colors ${
+            isRecording
+              ? "border-red-600 bg-red-600 text-white"
+              : "border-[var(--border)] bg-[var(--surface)]/95 text-[var(--ink)] hover:border-[var(--copper-soft)]"
+          }`}
+        >
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${
+              isRecording ? "animate-pulse bg-white" : "bg-red-500"
+            }`}
+          />
+          <span>
+            {isRecording
+              ? `${ru ? "Запись" : "Yozilmoqda"} ${recordSeconds}s / 16s`
+              : ru
+              ? "Записать видео"
+              : "Video yozish"}
+          </span>
+        </button>
+
         {activeFloor === 0 && (
           <button
             type="button"
