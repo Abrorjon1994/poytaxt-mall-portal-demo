@@ -59,6 +59,7 @@ class Store(models.Model):
     )
     search_text = models.TextField(blank=True, default="", editable=False)
     is_active = models.BooleanField(default=True)
+    deactivation_reason = models.CharField(max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -144,3 +145,17 @@ class Product(models.Model):
 
     def __str__(self) -> str:
         return f"{self.store.name} — {self.name_uz} ({self.price_uzs} UZS)"
+
+
+class ProductImage(models.Model):
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="images"
+    )
+    image_url = models.CharField(max_length=300)
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.product.name_uz} #{self.order + 1}"

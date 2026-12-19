@@ -6,8 +6,11 @@ import { useEffect, useState } from "react";
 import {
   BarChart3,
   CheckSquare,
+  ExternalLink,
   LayoutDashboard,
   LogOut,
+  MoreHorizontal,
+  Settings,
   ShoppingBag,
   Store,
   Tag,
@@ -90,9 +93,12 @@ export function PanelShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
+  const ru = lang === "ru";
+
   const [user, setUser] = useState<PanelUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!getSavedToken()) {
@@ -114,7 +120,7 @@ export function PanelShell({
 
   if (loading || !user) {
     return (
-      <div className="space-y-4">
+      <div className="mx-auto max-w-6xl space-y-4 p-6">
         <div className="h-14 animate-pulse rounded-2xl bg-[var(--surface)]" />
         <div className="h-72 animate-pulse rounded-3xl bg-[var(--surface)]" />
       </div>
@@ -122,56 +128,135 @@ export function PanelShell({
   }
 
   const allowedNav = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+  const initial = (user.full_name || user.username || "U").charAt(0).toUpperCase();
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-      <aside className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-20 lg:col-span-3">
-        <div className="border-b border-[var(--border)] pb-4">
-          <span className="inline-flex rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
-            {roleLabel(user.role, lang)}
-          </span>
-          <div className="mt-2 truncate text-base font-semibold text-[var(--ink)]">
-            {user.full_name}
-          </div>
-          <div className="truncate text-xs text-[var(--ink-muted)]">
-            @{user.username}
-            {user.store ? ` · ${user.store.name}` : ""}
-          </div>
-        </div>
+    <div className="flex min-h-screen flex-col bg-[var(--bg)] lg:flex-row">
+      {/* Standalone Left Sidebar */}
+      <aside className="flex flex-col justify-between border-b border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
+        <div>
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-4">
+            <div className="leading-none">
+              <div className="font-display text-2xl font-semibold tracking-[0.16em] text-[var(--ink)]">
+                POYTAXT
+              </div>
+              <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--copper)]">
+                {roleLabel(user.role, lang)}
+              </div>
+            </div>
 
-        <nav className="mt-3 flex flex-wrap gap-1 lg:flex-col" aria-label="Panel navigation">
-          {allowedNav.map(({ href, labelUz, labelRu, icon: Icon }) => {
-            const active = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-[var(--ink)] text-white"
-                    : "text-[var(--ink-muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)]"
+            <div className="flex rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5">
+              <button
+                type="button"
+                onClick={() => setLang("uz")}
+                className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  lang === "uz" ? "bg-[var(--ink)] text-white" : "text-[var(--ink-muted)]"
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-                <span>{lang === "ru" ? labelRu : labelUz}</span>
-              </Link>
-            );
-          })}
-        </nav>
+                UZ
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("ru")}
+                className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  lang === "ru" ? "bg-[var(--ink)] text-white" : "text-[var(--ink-muted)]"
+                }`}
+              >
+                RU
+              </button>
+            </div>
+          </div>
 
-        <div className="mt-4 border-t border-[var(--border)] pt-3">
+          <nav className="mt-4 flex flex-wrap gap-1 lg:flex-col" aria-label="Panel navigation">
+            {allowedNav.map(({ href, labelUz, labelRu, icon: Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--ink)] text-white"
+                      : "text-[var(--ink-muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+                  <span>{ru ? labelRu : labelUz}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Profile Menu (Popover with Settings & Sign Out) */}
+        <div className="relative mt-4 border-t border-[var(--border)] pt-3">
+          {menuOpen && (
+            <div className="absolute bottom-16 left-0 right-0 z-30 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-lg">
+              <div className="border-b border-[var(--border)] px-3 py-2">
+                <div className="truncate text-sm font-semibold text-[var(--ink)]">
+                  {user.full_name}
+                </div>
+                <div className="truncate text-xs text-[var(--ink-muted)]">
+                  {user.email || `@${user.username}`}
+                </div>
+              </div>
+              <div className="mt-1 space-y-0.5">
+                <Link
+                  href="/panel/settings"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[var(--ink)] hover:bg-[var(--bg)]"
+                >
+                  <Settings className="h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.7} />
+                  <span>{ru ? "Настройки" : "Sozlamalar"}</span>
+                </Link>
+                <Link
+                  href="/"
+                  target="_blank"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[var(--ink)] hover:bg-[var(--bg)]"
+                >
+                  <ExternalLink className="h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.7} />
+                  <span>{ru ? "Открыть сайт" : "Saytni ko'rish"}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50"
+                >
+                  <LogOut className="h-4 w-4" strokeWidth={1.8} />
+                  <span>{ru ? "Выйти" : "Chiqish"}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           <button
             type="button"
-            onClick={handleLogout}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--copper-soft)] hover:text-[var(--copper)]"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl p-2 text-left transition-colors hover:bg-[var(--bg)]"
           >
-            <LogOut className="h-3.5 w-3.5" strokeWidth={1.8} />
-            {lang === "ru" ? "Выйти" : "Chiqish"}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--copper-soft)] bg-[var(--copper-tint)] text-sm font-semibold text-[var(--copper)]">
+                {initial}
+              </span>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold text-[var(--ink)]">
+                  {user.full_name}
+                </div>
+                <div className="truncate text-xs text-[var(--ink-muted)]">
+                  {user.email || `@${user.username}`}
+                </div>
+              </div>
+            </div>
+            <MoreHorizontal className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
           </button>
         </div>
       </aside>
 
-      <div className="min-w-0 lg:col-span-9">{children(user)}</div>
+      {/* Main Workspace */}
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mx-auto max-w-5xl">{children(user)}</div>
+      </main>
     </div>
   );
 }

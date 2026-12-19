@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Send } from "lucide-react";
+import { ImagePlus, Send, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PanelShell } from "@/components/PanelShell";
 import type { ProductBrief } from "@/lib/api";
@@ -9,7 +9,9 @@ import { pickText } from "@/lib/i18n";
 import {
   getTenantMyStore,
   getTenantRequests,
+  resolveMediaUrl,
   submitTenantRequest,
+  uploadProductImage,
   type ModerationRow,
   type PanelPromoRow,
   type PanelStoreCompact,
@@ -42,10 +44,37 @@ function TenantCabinetBody() {
   const [prodNameRu, setProdNameRu] = useState("");
   const [prodPrice, setProdPrice] = useState("");
   const [prodInStock, setProdInStock] = useState(true);
+  const [prodImages, setProdImages] = useState<string[]>([]);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadErr, setUploadErr] = useState("");
 
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const handleImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (prodImages.length >= 3) {
+      setUploadErr(ru ? "Максимум 3 изображения." : "Maksimum 3 ta rasm yuklash mumkin.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadErr(ru ? "Размер файла не более 5 МБ." : "Rasm hajmi 5 MB dan oshmasligi kerak.");
+      return;
+    }
+    setUploadErr("");
+    setUploadingImg(true);
+    try {
+      const url = await uploadProductImage(file);
+      setProdImages((prev) => [...prev, url]);
+    } catch (err) {
+      setUploadErr(err instanceof Error ? err.message : "Upload error");
+    } finally {
+      setUploadingImg(false);
+    }
+  };
 
   const load = useCallback(async () => {
     const [storeData, reqData] = await Promise.all([
@@ -70,7 +99,7 @@ function TenantCabinetBody() {
     setSubmitting(true);
     setNotice("");
     try {
-      let payload: Record<string, string | number | boolean>;
+      let payload: Record<string, string | number | boolean | string[]>;
       if (mode === "store_update") {
         payload = {
           request_type: "store_update",
@@ -94,6 +123,7 @@ function TenantCabinetBody() {
           product_name_ru: prodNameRu || prodNameUz,
           product_price_uzs: Number(prodPrice) || 0,
           product_in_stock: prodInStock,
+          product_images: prodImages,
           message,
         };
       }
@@ -105,6 +135,7 @@ function TenantCabinetBody() {
       setProdNameUz("");
       setProdNameRu("");
       setProdPrice("");
+      setProdImages([]);
       setNotice(
         ru
           ? "Заявка отправлена в очередь модерации администратора!"
@@ -228,6 +259,62 @@ function TenantCabinetBody() {
                   />
                   {ru ? "В наличии" : "Sotuvda mavjud"}
                 </label>
+              </div>
+              <div className="sm:col-span-2 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-medium text-[var(--ink-muted)]">
+                    {ru
+                      ? `Фото товара (${prodImages.length}/3 · макс. 5 МБ · авто WebP)`
+                      : `Mahsulot rasmlari (${prodImages.length}/3 · max 5 MB · avto WebP)`}
+                  </label>
+                  {prodImages.length < 3 && (
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--copper-soft)]">
+                      <ImagePlus className="h-3.5 w-3.5 text-[var(--copper)]" />
+                      <span>
+                        {uploadingImg
+                          ? ru
+                            ? "Загрузка..."
+                            : "Yuklanmoqda..."
+                          : ru
+                          ? "Загрузить фото"
+                          : "Rasm yuklash"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={uploadingImg}
+                        onChange={(e) => void handleImagePick(e)}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+                {uploadErr && (
+                  <p className="text-xs font-medium text-rose-700">{uploadErr}</p>
+                )}
+                {prodImages.length > 0 && (
+                  <div className="flex flex-wrap gap-2.5">
+                    {prodImages.map((url) => (
+                      <div key={url} className="relative">
+                        <img
+                          src={resolveMediaUrl(url)}
+                          alt="Preview"
+                          className="h-20 w-20 rounded-xl border border-[var(--border)] object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProdImages((prev) => prev.filter((item) => item !== url))
+                          }
+                          aria-label="Remove image"
+                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-[var(--ink)] text-white"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ) : mode === "store_update" ? (

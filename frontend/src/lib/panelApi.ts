@@ -41,6 +41,7 @@ export interface PanelStoreRow {
   phone: string;
   telegram_handle: string;
   is_active: boolean;
+  deactivation_reason?: string;
 }
 
 export interface PanelPromoRow {
@@ -179,6 +180,55 @@ export function getCurrentUser(): Promise<PanelUser> {
   return authFetch<PanelUser>("/api/auth/me/");
 }
 
+export function updateProfile(payload: {
+  full_name: string;
+  email: string;
+}): Promise<PanelUser> {
+  return authFetch<PanelUser>("/api/auth/profile/", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function changePassword(payload: {
+  current_password: string;
+  new_password: string;
+}): Promise<{ status: string }> {
+  return authFetch<{ status: string }>("/api/auth/change-password/", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function uploadProductImage(file: File): Promise<string> {
+  const token = getSavedToken();
+  const form = new FormData();
+  form.append("image", file);
+  const res = await fetch(`${API_BASE_URL}/api/panel/uploads/product-image/`, {
+    method: "POST",
+    headers: token ? { Authorization: `Token ${token}` } : {},
+    body: form,
+  });
+  if (!res.ok) {
+    let detail = `Upload failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (data?.detail) detail = data.detail;
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
+  const data = (await res.json()) as { url: string };
+  return data.url;
+}
+
+export function resolveMediaUrl(url: string): string {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  return `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export function getPanelOverview(): Promise<Record<string, unknown>> {
   return authFetch<Record<string, unknown>>("/api/panel/overview/");
 }
@@ -288,7 +338,7 @@ export function getTenantRequests(): Promise<ModerationRow[]> {
 }
 
 export function submitTenantRequest(
-  payload: Record<string, string | number | boolean>
+  payload: Record<string, string | number | boolean | string[]>
 ): Promise<ModerationRow> {
   return authFetch<ModerationRow>("/api/panel/tenant/requests/", {
     method: "POST",

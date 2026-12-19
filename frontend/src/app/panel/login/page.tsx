@@ -15,7 +15,7 @@ const DEMO_ROLES = [
 
 export default function PanelLoginPage() {
   const router = useRouter();
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const ru = lang === "ru";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +47,32 @@ export default function PanelLoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 py-4">
+    <div className="mx-auto max-w-lg space-y-6 px-4 py-10">
+      <div className="flex items-center justify-between">
+        <div className="font-display text-2xl font-semibold tracking-[0.18em] text-[var(--ink)]">
+          POYTAXT
+        </div>
+        <div className="flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5">
+          <button
+            type="button"
+            onClick={() => setLang("uz")}
+            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold ${
+              lang === "uz" ? "bg-[var(--ink)] text-white" : "text-[var(--ink-muted)]"
+            }`}
+          >
+            UZ
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang("ru")}
+            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold ${
+              lang === "ru" ? "bg-[var(--ink)] text-white" : "text-[var(--ink-muted)]"
+            }`}
+          >
+            RU
+          </button>
+        </div>
+      </div>
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
           <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} />

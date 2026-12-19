@@ -152,3 +152,64 @@ class AccountsRbacApiTests(TestCase):
         )
         self.assertEqual(review.status_code, 200)
         self.assertTrue(Product.objects.filter(name_uz="Yangi sport tufli", price_uzs=650000).exists())
+
+    def test_store_deactivation_requires_reason_and_profile_password(self):
+        import io
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        # Deactivating a store without reason must fail (400)
+        self._login_as("demo_manager")
+        passo = Store.objects.get(slug="passo")
+        bad = self.client.patch(
+            reverse("panel-store-detail", kwargs={"pk": passo.id}),
+            {"is_active": False},
+            format="json",
+        )
+        self.assertEqual(bad.status_code, 400)
+
+        # With reason succeeds and records AuditLog
+        ok = self.client.patch(
+            reverse("panel-store-detail", kwargs={"pk": passo.id}),
+            {"is_active": False, "deactivation_reason": "Ta'mir / rekonstruksiya"},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, 200)
+        passo.refresh_from_db()
+        self.assertEqual(passo.deactivation_reason, "Ta'mir / rekonstruksiya")
+
+        # Profile update & password change
+        prof = self.client.patch(
+            reverse("auth-profile"),
+            {"full_name": "Menejer Yangi", "email": "mgr@poytaxt.uz"},
+            format="json",
+        )
+        self.assertEqual(prof.status_code, 200)
+        self.assertEqual(prof.data["full_name"], "Menejer Yangi")
+
+        bad_pw = self.client.post(
+            reverse("auth-change-password"),
+            {"current_password": "wrong", "new_password": "NewPass123"},
+            format="json",
+        )
+        self.assertEqual(bad_pw.status_code, 400)
+
+        good_pw = self.client.post(
+            reverse("auth-change-password"),
+            {"current_password": "Demo1234!", "new_password": "NewPass123"},
+            format="json",
+        )
+        self.assertEqual(good_pw.status_code, 200)
+
+        # WebP image upload conversion
+        buf = io.BytesIO()
+        Image.new("RGB", (1600, 900), color=(149, 89, 74)).save(buf, format="PNG")
+        buf.seek(0)
+        upload = SimpleUploadedFile("sample.png", buf.read(), content_type="image/png")
+        up_res = self.client.post(
+            reverse("panel-upload-product-image"),
+            {"image": upload},
+            format="multipart",
+        )
+        self.assertEqual(up_res.status_code, 201)
+        self.assertTrue(up_res.data["url"].endswith(".webp"))

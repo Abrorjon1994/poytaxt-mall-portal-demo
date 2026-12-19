@@ -9,6 +9,7 @@ node_modules/
 venv/
 __pycache__/
 *.sqlite3
+backend/media/
 dist/
 build/
 .next/

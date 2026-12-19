@@ -62,6 +62,7 @@ export interface ProductBrief {
   name_ru: string;
   price_uzs: number;
   in_stock: boolean;
+  images?: string[];
 }
 
 export interface StoreDetail extends Store {

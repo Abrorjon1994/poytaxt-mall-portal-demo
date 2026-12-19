@@ -13,7 +13,7 @@ import {
   Tag,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { getStoreBySlug, trackEvent, type StoreDetail } from "@/lib/api";
+import { API_BASE_URL, getStoreBySlug, trackEvent, type StoreDetail } from "@/lib/api";
 import { formatShortDate, pickText } from "@/lib/i18n";
 
 export default function StoreDetailPage() {
@@ -171,39 +171,57 @@ export default function StoreDetailPage() {
             {lang === "ru" ? "Товары и цены" : "Mahsulotlar va narxlar"}
           </h2>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {store.products.map((item) => (
-              <article
-                key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--ink)]">
-                    {pickText(lang, item.name_uz, item.name_ru)}
-                  </h3>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      item.in_stock
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-slate-200 text-slate-600"
-                    }`}
-                  >
-                    {item.in_stock
-                      ? lang === "ru"
-                        ? "В наличии"
-                        : "Mavjud"
-                      : lang === "ru"
-                      ? "Нет"
-                      : "Tugagan"}
-                  </span>
-                </div>
-                <div className="mt-3 font-display text-2xl font-medium text-[var(--copper)]">
-                  {item.price_uzs.toLocaleString("ru-RU")}{" "}
-                  <span className="font-sans text-xs font-medium text-[var(--ink-muted)]">
-                    {lang === "ru" ? "сум" : "so'm"}
-                  </span>
-                </div>
-              </article>
-            ))}
+            {store.products.map((item) => {
+              const firstImg = item.images && item.images.length > 0 ? item.images[0] : "";
+              const imgSrc = firstImg
+                ? firstImg.startsWith("http")
+                  ? firstImg
+                  : `${API_BASE_URL}${firstImg}`
+                : "";
+              return (
+                <article
+                  key={item.id}
+                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+                >
+                  {imgSrc && (
+                    <img
+                      src={imgSrc}
+                      alt={pickText(lang, item.name_uz, item.name_ru)}
+                      loading="lazy"
+                      className="h-44 w-full object-cover"
+                    />
+                  )}
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[var(--ink)]">
+                        {pickText(lang, item.name_uz, item.name_ru)}
+                      </h3>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          item.in_stock
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-slate-200 text-slate-600"
+                        }`}
+                      >
+                        {item.in_stock
+                          ? lang === "ru"
+                            ? "В наличии"
+                            : "Mavjud"
+                          : lang === "ru"
+                          ? "Нет"
+                          : "Tugagan"}
+                      </span>
+                    </div>
+                    <div className="mt-3 font-display text-2xl font-medium text-[var(--copper)]">
+                      {item.price_uzs.toLocaleString("ru-RU")}{" "}
+                      <span className="font-sans text-xs font-medium text-[var(--ink-muted)]">
+                        {lang === "ru" ? "сум" : "so'm"}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

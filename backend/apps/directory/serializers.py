@@ -86,9 +86,14 @@ class StoreListSerializer(serializers.ModelSerializer):
 
 
 class ProductBriefSerializer(serializers.ModelSerializer):
+    images = serializers.SerializerMethodField()
+
     class Meta:
         model = Product
-        fields = ["id", "name_uz", "name_ru", "price_uzs", "in_stock"]
+        fields = ["id", "name_uz", "name_ru", "price_uzs", "in_stock", "images"]
+
+    def get_images(self, obj: Product) -> list[str]:
+        return [img.image_url for img in obj.images.all()[:3]]
 
 
 class StoreDetailSerializer(StoreListSerializer):

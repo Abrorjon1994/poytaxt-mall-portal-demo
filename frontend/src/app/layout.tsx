@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
+import { AppFrame } from "@/components/AppFrame";
 import { LanguageProvider } from "@/components/LanguageProvider";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
 
 const jost = Jost({
   subsets: ["latin", "cyrillic"],
@@ -33,12 +31,7 @@ export default function RootLayout({
     <html lang="uz" className={`${jost.variable} ${cormorant.variable}`}>
       <body className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
         <LanguageProvider>
-          <SiteHeader />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-            {children}
-          </main>
-          <SiteFooter />
-          <MobileBottomNav />
+          <AppFrame>{children}</AppFrame>
         </LanguageProvider>
       </body>
     </html>

@@ -30,3 +30,4 @@ Next: inspect `/panel` (all 4 roles) and `/admin/` locally, then push to GitHub 
 - [x] Stage 6: Backend RBAC (4 roles), auth/panel APIs, analytics CSV, django-unfold, 20 tests (0.6.0)
 - [x] Stage 7: Modern Next.js /panel UI for Superadmin, Manager, Tenant, and Analyst (0.7.0)
 - [x] Stage 8: Products showcase & moderation, Superadmin user creation, UZ/RU panel, /dev-console/, 21 tests (0.8.0)
+- [x] Stage 9: Standalone /panel shell, profile/password settings, 14-16px moderation UX, deactivation reason modal, Pillow WebP product images, 22 tests (0.9.0)

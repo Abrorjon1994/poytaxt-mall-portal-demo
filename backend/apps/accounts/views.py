@@ -5,12 +5,15 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.authtoken.models import Token
+from rest_framework.exceptions import ValidationError
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.analytics.models import AnalyticsEvent
-from apps.directory.models import Product, Promotion, Store
+from apps.directory.images import optimize_and_save_product_image
+from apps.directory.models import Product, ProductImage, Promotion, Store
 from apps.directory.serializers import ProductBriefSerializer
 from apps.moderation.models import AuditLog, ModerationRequest
 
@@ -74,6 +77,75 @@ class LogoutView(APIView):
     def post(self, request):
         Token.objects.filter(user=request.user).delete()
         return Response({"status": "logged_out"})
+
+
+class ProfileUpdateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request):
+        user = request.user
+        full_name = request.data.get("full_name")
+        email = request.data.get("email")
+        if isinstance(full_name, str):
+            user.first_name = full_name.strip()[:150]
+            user.last_name = ""
+        if isinstance(email, str):
+            user.email = email.strip()[:254]
+        user.save(update_fields=["first_name", "last_name", "email"])
+        return Response(CurrentUserSerializer(user).data)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        current_password = request.data.get("current_password") or ""
+        new_password = request.data.get("new_password") or ""
+        if not request.user.check_password(current_password):
+            return Response(
+                {"detail": "Current password is incorrect."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(new_password) < 6:
+            return Response(
+                {"detail": "New password must be at least 6 characters."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        request.user.set_password(new_password)
+        request.user.save(update_fields=["password"])
+        AuditLog.objects.create(
+            actor=request.user,
+            action="password_changed",
+            target_model="User",
+            target_id=str(request.user.id),
+            changes_json={"username": request.user.username},
+        )
+        return Response({"status": "password_updated"})
+
+
+class ProductImageUploadView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        role = get_user_role(request.user)
+        if role not in (
+            UserProfile.Role.SUPERADMIN,
+            UserProfile.Role.CONTENT_MANAGER,
+            UserProfile.Role.TENANT,
+        ):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        uploaded = request.FILES.get("image")
+        if not uploaded:
+            return Response(
+                {"detail": "No image file provided (field: 'image')."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            url = optimize_and_save_product_image(uploaded)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"url": url}, status=status.HTTP_201_CREATED)
 
 
 class PanelOverviewView(APIView):
@@ -156,13 +228,26 @@ class PanelStoreDetailView(generics.RetrieveUpdateDestroyAPIView):
         return PanelStoreReadSerializer
 
     def perform_update(self, serializer):
-        store = serializer.save()
+        incoming_active = serializer.validated_data.get("is_active")
+        reason = (serializer.validated_data.get("deactivation_reason") or "").strip()
+        if incoming_active is False and not reason:
+            raise ValidationError(
+                {"deactivation_reason": "Deactivation reason is required when disabling a store."}
+            )
+        if incoming_active is True:
+            store = serializer.save(deactivation_reason="")
+        else:
+            store = serializer.save()
         AuditLog.objects.create(
             actor=self.request.user,
-            action="store_updated",
+            action="store_deactivated" if not store.is_active else "store_updated",
             target_model="Store",
             target_id=str(store.id),
-            changes_json={"name": store.name, "is_active": store.is_active},
+            changes_json={
+                "name": store.name,
+                "is_active": store.is_active,
+                "reason": store.deactivation_reason,
+            },
         )
 
 
@@ -261,7 +346,7 @@ class PanelModerationReviewView(APIView):
                 )
 
             if payload.get("request_type") == "product_request" and payload.get("product_name_uz"):
-                Product.objects.create(
+                product = Product.objects.create(
                     store=store,
                     name_uz=payload["product_name_uz"],
                     name_ru=payload.get("product_name_ru") or payload["product_name_uz"],
@@ -269,6 +354,12 @@ class PanelModerationReviewView(APIView):
                     in_stock=bool(payload.get("product_in_stock", True)),
                     is_active=True,
                 )
+                imgs = payload.get("product_images") or []
+                for idx, img_url in enumerate(imgs[:3]):
+                    if isinstance(img_url, str) and img_url.strip():
+                        ProductImage.objects.create(
+                            product=product, image_url=img_url.strip(), order=idx
+                        )
 
         req_obj.mark_reviewed(status=new_status, reviewer=request.user, note=note)
         return Response(ModerationRequestSerializer(req_obj).data)

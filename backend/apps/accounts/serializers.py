@@ -72,6 +72,7 @@ class PanelStoreWriteSerializer(serializers.ModelSerializer):
             "telegram_handle",
             "keywords",
             "is_active",
+            "deactivation_reason",
         ]
 
 
@@ -101,6 +102,7 @@ class PanelStoreReadSerializer(serializers.ModelSerializer):
             "telegram_handle",
             "keywords",
             "is_active",
+            "deactivation_reason",
             "updated_at",
         ]
 
@@ -188,6 +190,12 @@ class TenantSubmissionSerializer(serializers.Serializer):
     product_name_ru = serializers.CharField(required=False, allow_blank=True, max_length=140)
     product_price_uzs = serializers.IntegerField(required=False, min_value=0)
     product_in_stock = serializers.BooleanField(required=False, default=True)
+    product_images = serializers.ListField(
+        child=serializers.CharField(max_length=300),
+        required=False,
+        max_length=3,
+        default=list,
+    )
     message = serializers.CharField(required=False, allow_blank=True, max_length=500)
 
 

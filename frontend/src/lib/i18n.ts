@@ -18,7 +18,7 @@ export function formatShortDate(iso: string, lang: Lang): string {
 export const dict = {
   uz: {
     brandSubtitle: "Savdo majmuasi",
-    navHome: "Bosh",
+    navHome: "Asosiy",
     navStores: "Do'konlar",
     navMap: "Xarita",
     navPromos: "Aksiyalar",

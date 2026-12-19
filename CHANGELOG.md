@@ -2,6 +2,19 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Stage 9: Standalone /panel shell, profile settings, moderation UX, store reason & WebP uploads (0.9.0)
+
+### Added
+- Standalone `/panel` App Shell (`AppFrame.tsx`, `PanelShell.tsx`) without public header/footer, plus bottom profile popover menu (`Sozlamalar`, `Saytni ko'rish`, `Chiqish`)
+- `/panel/settings` page backed by `PATCH /api/auth/profile/` and `POST /api/auth/change-password/` (UZ / RU)
+- Mandatory store deactivation reason modal (`Store.deactivation_reason` + `AuditLog`) when disabling a store
+- `Pillow` WebP image pipeline (`POST /api/panel/uploads/product-image/`, max 5 MB, EXIF strip, <=1200px WebP `q=82`), up to 3 images per product in Tenant Cabinet & Store Detail showcase
+- 1 new comprehensive test covering deactivation reason enforcement, profile/password API, and WebP conversion (total: 22 passing backend tests)
+
+### Changed
+- Renamed public header link `Bosh` → `Asosiy` and removed `Kabinet` link from public footer
+- Upgraded `/panel/moderation` cards to clean 14–16px human-readable UZ/RU cards with image previews (replacing raw JSON key dumps)
+
 ## 2026-12-19 — Stage 8: Products showcase, Superadmin user creation, UZ/RU panel & /dev-console/ (0.8.0)
 
 ### Added
