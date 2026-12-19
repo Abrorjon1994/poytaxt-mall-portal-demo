@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Blender 3D Cafe Model: Silk Road Coffee (1.2.0)
+
+### Added
+- Headless Blender 5.3 script (`scripts/build_silk_road_coffee.py`) generating the Silk Road Coffee specialty cafe (`6.8 × 4.6 × 3.2 m`) with terrazzo floor, walnut back slats, forest-green fascia + brass trim + 3D `SILK ROAD` signage, glass flanking panels, marble-top espresso bar, espresso machine & grinder, glass pastry display case with croissants/tarts, menu boards, 2 bistro table & chair sets with cups, 3 warm globe pendant lamps, and 2 potted indoor plants
+- Editable Blender file `assets/blender/silk_road_coffee.blend` and optimized `frontend/public/models/silk-road-coffee.glb` (819.0 KB)
+- Registered `silk-road-coffee` in `frontend/src/lib/boutique3d.ts` (automatically enables `/stores/silk-road-coffee/3d` and the `3D butik` button)
+
 ## 2026-12-19 — Individual Blender 3D Boutique Viewer: Passo (1.1.0)
 
 ### Added

@@ -16,6 +16,12 @@ export const BOUTIQUE_MODELS: Record<string, BoutiqueModelInfo> = {
     labelRu: "3D бутик (Blender)",
     dimensions: "6.6 × 4.2 × 3.2 m",
   },
+  "silk-road-coffee": {
+    modelUrl: "/models/silk-road-coffee.glb",
+    labelUz: "3D kafe (Blender)",
+    labelRu: "3D кафе (Blender)",
+    dimensions: "6.8 × 4.6 × 3.2 m",
+  },
 };
 
 export function getBoutiqueModel(slug: string): BoutiqueModelInfo | null {
