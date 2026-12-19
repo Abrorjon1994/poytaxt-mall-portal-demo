@@ -11,6 +11,11 @@ Rejected: <alternatives and why not>
 Revisit when: <the condition that would change it>
 -->
 
+## 2026-12-19 — Enable token-saver mode in AGENTS.md and fix Windows Codex hooks
+Why: Per-message logging to 4–5 files plus reading 100 KB legacy HTML mockups multiplied Codex token usage 3–5x while slowing real progress. Also `python3` and POSIX `$(git rev-parse ...)` failed on Windows in `.codex/hooks.json`. Batching logs to session end (`saqla`) and ignoring `docs/design/mockups/*.dc.html` keeps portfolio evidence intact while unblocking fast Phase 3–4 execution.
+Rejected: Keeping strict per-message journaling during active coding (too slow and expensive); deleting `AGENTS.md` entirely (loses portfolio/mentor structure).
+Revisit when: Switching to a non-Windows machine where `python` is unavailable (use `python3`), or if strict per-turn prompt scoring is needed again.
+
 ## 2026-12-13 — Mini App mockups use tcmall.uz visual language, demo name "Poytaxt"
 Why: Developer asked to use https://tcmall.uz/en as the design reference. Taken: navy #1A212F, copper #BC7D6B, blush #F7F2F0, serif display + geometric sans, pill buttons, circle icon buttons. Their logo and name are not copied; PRD v0.2 demo name "Poytaxt" is kept. Copper text darkened to #95594A for 4.5:1 contrast.
 Rejected: Three unrelated looks (first draft: Marmar / Tungi butik / Galereya) — replaced after the reference arrived.

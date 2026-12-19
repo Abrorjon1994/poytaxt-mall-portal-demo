@@ -19,6 +19,13 @@ developer cannot explain is a failed outcome.
 When the developer overrides a rule, do it, and record the override in
 `docs/decisions.md`.
 
+### Active Developer Overrides (Token-Saver Mode — 2026-12-19)
+
+To avoid excessive token usage and slow per-turn overhead during Planning and Build:
+- **Session start:** Read only `TODOS.md` (`## Now`) plus the specific files needed for the current task. Do not read full `CHANGELOG.md`, `docs/decisions.md`, `docs/lessons.md`, or `ai-log/LEARNING.md` unless directly relevant.
+- **Batch logging:** Do NOT edit `ai-log/sessions/`, `ai-log/LEARNING.md`, or `TODOS.md` on every single message. Update them once at the end of a session (`saqla`) or at the end of a completed stage.
+- **Ignore legacy mockups:** Never read or edit `docs/design/mockups/*.dc.html` (~100 KB inline HTML) unless explicitly requested. Build UI directly in the frontend codebase.
+
 ---
 
 ## 0. Language
