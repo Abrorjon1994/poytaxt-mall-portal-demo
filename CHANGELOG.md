@@ -2,6 +2,16 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Architectural POYTAXT Exterior Facade, Skylight Roof & Landscaped Plaza (1.7.0)
+
+### Added
+- Dedicated exterior architecture module (`frontend/src/lib/mallExterior3d.ts`) inspired by the user's reference concept, adapted to Poytaxt's warm ivory / navy / copper palette:
+  - Grand central curtain wall with dark steel mullions, flanking vertical copper louver fins, and illuminated `POYTAXT MALL` crown fascia sign
+  - Cantilevered entrance canopy with warm soffit lighting
+  - Continuous glass atrium skylight roof with steel grid mullions + wing rooftop solar/HVAC units
+  - Landscaped entrance plaza with paved walkway, 2 planter beds (stylized trees, shrubs, wooden benches), blue circular fountain, outdoor cafe table + stools, and 4 warm bollard lamps
+- Added `Tashqi ko'rinish` / `Ichkarini ko'rish` toggle button inside `MallMap3D.tsx` when viewing `3 qavat` (default ON so `/map-3d` opens with the hero building reveal, while one click switches cleanly to the open cutaway interior)
+
 ## 2026-12-19 — Twin UP + DOWN Paired Atrium Escalators with Direction Indicators (1.6.4)
 
 ### Changed

@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Maximize2, Minimize2, RotateCcw } from "lucide-react";
+import { Building2, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import type { Store } from "@/lib/api";
 import { BOUTIQUE_MODELS, resolveBoutiqueModel } from "@/lib/boutique3d";
+import { buildMallExterior } from "@/lib/mallExterior3d";
 import {
   FLOOR_LAYOUTS,
   MAP_VIEWBOX,
@@ -396,6 +397,7 @@ export function MallMap3D({
 
   const [modelsReady, setModelsReady] = useState(templateCache.size > 0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showExterior, setShowExterior] = useState(true);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -439,8 +441,13 @@ export function MallMap3D({
   const resetCamera = () => {
     if (!cameraRef.current || !controlsRef.current) return;
     if (activeFloor === 0) {
-      cameraRef.current.position.set(30, 24, 36);
-      controlsRef.current.target.set(0, 4.6, 0);
+      if (showExterior) {
+        cameraRef.current.position.set(32, 23, 44);
+        controlsRef.current.target.set(0, 5.2, 2.5);
+      } else {
+        cameraRef.current.position.set(30, 24, 36);
+        controlsRef.current.target.set(0, 4.6, 0);
+      }
     } else {
       const y = (activeFloor - 1) * FLOOR_HEIGHT;
       cameraRef.current.position.set(0, y + 25, 22);
@@ -464,7 +471,11 @@ export function MallMap3D({
     // Camera (tight near plane so close-up boutique inspection never clips)
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.15, 240);
     if (activeFloor === 0) {
-      camera.position.set(30, 24, 36);
+      if (showExterior) {
+        camera.position.set(32, 23, 44);
+      } else {
+        camera.position.set(30, 24, 36);
+      }
     } else {
       const y = (activeFloor - 1) * FLOOR_HEIGHT;
       camera.position.set(0, y + 25, 22);
@@ -489,7 +500,11 @@ export function MallMap3D({
     controls.minDistance = 1.5;
     controls.maxDistance = 85;
     controls.maxPolarAngle = Math.PI / 2.02;
-    controls.target.set(0, activeFloor === 0 ? 4.6 : (activeFloor - 1) * FLOOR_HEIGHT + 1.0, 0);
+    controls.target.set(
+      0,
+      activeFloor === 0 ? (showExterior ? 5.2 : 4.6) : (activeFloor - 1) * FLOOR_HEIGHT + 1.0,
+      activeFloor === 0 && showExterior ? 2.5 : 0
+    );
     controls.update();
     controlsRef.current = controls;
 
@@ -845,8 +860,8 @@ export function MallMap3D({
         }
       }
 
-      // Main entrance awning on floor 1
-      if (floorNum === 1) {
+      // Main entrance awning on floor 1 (hidden when full exterior facade is active to avoid duplicate awnings)
+      if (floorNum === 1 && !(activeFloor === 0 && showExterior)) {
         const awning = new THREE.Mesh(
           new THREE.BoxGeometry(5.6, 0.35, 1.8),
           new THREE.MeshStandardMaterial({ color: "#1A212F", roughness: 0.5 })
@@ -862,6 +877,19 @@ export function MallMap3D({
         entSprite.position.set(toWorldX(480), 2.6, toWorldZ(592));
         group.add(entSprite);
       }
+    }
+
+    // Optional architectural exterior shell (POYTAXT facade, skylight roof, plaza, fountain, trees)
+    if (activeFloor === 0 && showExterior) {
+      const exterior = buildMallExterior({
+        plateW,
+        plateD,
+        atriumW,
+        atriumD,
+        floorHeight: FLOOR_HEIGHT,
+      });
+      scene.add(exterior.group);
+      createdTextures.push(...exterior.disposables);
     }
 
     // 3D Dijkstra Route Ribbon on the selected store's floor
@@ -969,7 +997,7 @@ export function MallMap3D({
       controls.dispose();
       renderer.dispose();
     };
-  }, [stores, activeFloor, selectedZoneId, showRoute, startNodeId, ru, modelsReady]);
+  }, [stores, activeFloor, selectedZoneId, showRoute, startNodeId, ru, modelsReady, showExterior]);
 
   return (
     <div
@@ -996,7 +1024,39 @@ export function MallMap3D({
           : "Aylantirish uchun suring · Zoom uchun g'ildirak"}
       </div>
 
-      <div className="absolute bottom-3 right-3 flex items-center gap-2">
+      <div className="absolute bottom-3 right-3 flex flex-wrap items-center justify-end gap-2">
+        {activeFloor === 0 && (
+          <button
+            type="button"
+            onClick={() => setShowExterior((prev) => !prev)}
+            title={
+              showExterior
+                ? ru
+                  ? "Скрыть фасад и посмотреть внутри"
+                  : "Fasadni yashirib ichkarini ko'rish"
+                : ru
+                ? "Показать внешний фасад"
+                : "Tashqi fasadni ko'rsatish"
+            }
+            className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur-sm transition-colors ${
+              showExterior
+                ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                : "border-[var(--border)] bg-[var(--surface)]/95 text-[var(--ink)] hover:border-[var(--copper-soft)]"
+            }`}
+          >
+            <Building2 className="h-3.5 w-3.5" />
+            <span>
+              {showExterior
+                ? ru
+                  ? "Внутри"
+                  : "Ichkarini ko'rish"
+                : ru
+                ? "Фасад"
+                : "Tashqi ko'rinish"}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={toggleFullscreen}
