@@ -2,6 +2,12 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Snap 3D Escalator Route Start & Unobstructed Boutique Interior Camera (1.7.1)
+
+### Fixed
+- Snapped the 3D Dijkstra route tube start point in `MallMap3D.tsx` directly to the actual open 3D escalator exit landing on Floors 1, 2, and 3 (`escPairCenterZ[2]` West on Floor 3, `escPairCenterZ[1]` East on Floor 2, bottom West on Floor 1)
+- Moved the `Ichkari` camera preset in `BoutiqueViewer3D.tsx` cleanly inside the open center doorway (`center.x`, `z = center.z + size.z * 0.28`) so side walls no longer block the view
+
 ## 2026-12-19 — Architectural POYTAXT Exterior Facade, Skylight Roof & Landscaped Plaza (1.7.0)
 
 ### Added

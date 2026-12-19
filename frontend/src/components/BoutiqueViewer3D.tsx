@@ -261,11 +261,15 @@ export default function BoutiqueViewer3D({
           },
           inside: {
             pos: new THREE.Vector3(
-              center.x + 0.15,
-              Math.min(size.y * 0.56, 1.75),
-              center.z + size.z * 0.52
+              center.x,
+              Math.min(size.y * 0.50, 1.58),
+              center.z + size.z * 0.28
             ),
-            target: new THREE.Vector3(center.x, Math.min(size.y * 0.4, 1.2), center.z - size.z * 0.35),
+            target: new THREE.Vector3(
+              center.x,
+              Math.min(size.y * 0.39, 1.22),
+              center.z - size.z * 0.38
+            ),
           },
           top: {
             pos: new THREE.Vector3(

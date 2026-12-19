@@ -912,6 +912,19 @@ export function MallMap3D({
         const pts = pathNodes.map(
           (n) => new THREE.Vector3(toWorldX(n.x), y, toWorldZ(n.y))
         );
+
+        // Snap the 3D route start point directly to the actual open 3D escalator exit landing on this floor
+        const firstId = pathNodes[0].id.toLowerCase();
+        if (firstId.includes("esc")) {
+          if (routeFloorNum === 3) {
+            pts[0] = new THREE.Vector3(-atriumW / 2 - 0.55, y, escPairCenterZ[2]);
+          } else if (routeFloorNum === 2) {
+            pts[0] = new THREE.Vector3(atriumW / 2 + 0.55, y, escPairCenterZ[1]);
+          } else if (routeFloorNum === 1) {
+            pts[0] = new THREE.Vector3(-escHalfRun - 0.65, y, escPairCenterZ[1]);
+          }
+        }
+
         const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.08);
         const tube = new THREE.Mesh(
           new THREE.TubeGeometry(curve, 64, 0.16, 8, false),
