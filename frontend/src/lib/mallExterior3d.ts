@@ -123,7 +123,12 @@ export function buildMallExterior({
   atriumW,
   atriumD,
   floorHeight,
-}: ExteriorOptions): { group: THREE.Group; disposables: THREE.Texture[] } {
+}: ExteriorOptions): {
+  group: THREE.Group;
+  disposables: THREE.Texture[];
+  leftDoor: THREE.Mesh;
+  rightDoor: THREE.Mesh;
+} {
   const group = new THREE.Group();
   const disposables: THREE.Texture[] = [];
 
@@ -239,16 +244,31 @@ export function buildMallExterior({
     }
   }
 
-  // 6) Center grand glass curtain wall framing the atrium + mullions
-  const centerGlass = new THREE.Mesh(new THREE.BoxGeometry(entranceW, totalH - 1.2, 0.12), glassMat);
-  centerGlass.position.set(0, (totalH - 1.2) / 2, halfD + 0.05);
+  // 6) Center grand glass curtain wall ABOVE the doorway + openable automatic sliding glass doors
+  const doorH = 3.25;
+  const doorOpenW = 5.6;
+  const upperGlassH = totalH - 1.2 - doorH;
+  const centerGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(entranceW, upperGlassH, 0.12),
+    glassMat
+  );
+  centerGlass.position.set(0, doorH + upperGlassH / 2, halfD + 0.05);
   group.add(centerGlass);
 
-  // Mullion grid on center facade
+  // Flanking ground-floor fixed sidelight glass on left & right of the wide central doorway
+  const sidelightW = Math.max((entranceW - doorOpenW) / 2, 0.4);
+  for (const side of [-1, 1]) {
+    const sx = side * (doorOpenW / 2 + sidelightW / 2);
+    const sidePane = new THREE.Mesh(new THREE.BoxGeometry(sidelightW, doorH, 0.10), glassMat);
+    sidePane.position.set(sx, doorH / 2, halfD + 0.05);
+    group.add(sidePane);
+  }
+
+  // Mullion grid ABOVE doorway (keeps the entrance itself 100% unobstructed!)
   for (let i = -2; i <= 2; i++) {
     const mx = i * (entranceW / 5);
-    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, totalH - 1.2, 0.22), trimDarkMat);
-    mullion.position.set(mx, (totalH - 1.2) / 2, halfD + 0.12);
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, upperGlassH, 0.22), trimDarkMat);
+    mullion.position.set(mx, doorH + upperGlassH / 2, halfD + 0.12);
     group.add(mullion);
   }
   for (let f = 1; f <= 2; f++) {
@@ -256,6 +276,43 @@ export function buildMallExterior({
     transom.position.set(0, f * floorHeight, halfD + 0.12);
     group.add(transom);
   }
+
+  // Architectural doorway frame header + vertical jambs
+  const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(doorOpenW + 0.36, 0.18, 0.26), trimDarkMat);
+  doorHeader.position.set(0, doorH, halfD + 0.10);
+  group.add(doorHeader);
+  for (const side of [-1, 1]) {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.16, doorH, 0.24), trimDarkMat);
+    jamb.position.set(side * (doorOpenW / 2 + 0.08), doorH / 2, halfD + 0.10);
+    group.add(jamb);
+  }
+
+  // Two real automatic sliding glass doors (animated open when the drone approaches)
+  const doorLeafMat = new THREE.MeshStandardMaterial({
+    color: "#B4D4E6",
+    transparent: true,
+    opacity: 0.42,
+    roughness: 0.06,
+    metalness: 0.22,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const leafW = doorOpenW / 2 - 0.04;
+  const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(leafW, doorH - 0.12, 0.08), doorLeafMat);
+  leftDoor.position.set(-leafW / 2 - 0.02, (doorH - 0.12) / 2, halfD + 0.08);
+  const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(leafW, doorH - 0.12, 0.08), doorLeafMat);
+  rightDoor.position.set(leafW / 2 + 0.02, (doorH - 0.12) / 2, halfD + 0.08);
+
+  // Subtle vertical copper pull handles on each sliding door leaf
+  const handleGeo = new THREE.BoxGeometry(0.06, 0.85, 0.14);
+  const leftHandle = new THREE.Mesh(handleGeo, copperMat);
+  leftHandle.position.set(leafW / 2 - 0.22, 0.0, 0.0);
+  leftDoor.add(leftHandle);
+  const rightHandle = new THREE.Mesh(handleGeo, copperMat);
+  rightHandle.position.set(-leafW / 2 + 0.22, 0.0, 0.0);
+  rightDoor.add(rightHandle);
+
+  group.add(leftDoor, rightDoor);
 
   // Side louver flanks framing the main entrance sign
   for (const side of [-1, 1]) {
@@ -368,13 +425,13 @@ export function buildMallExterior({
   walkway.receiveShadow = true;
   group.add(walkway);
 
-  // Left & Right landscaped planter beds with trees & benches
-  addPlanterBed(group, -halfW + 4.4, halfD + 4.6, 8.2, 4.4, 1);
-  addPlanterBed(group, halfW - 4.4, halfD + 4.6, 8.2, 4.4, -1);
+  // Left & Right landscaped planter beds with trees & benches (clear spacing from fountain!)
+  addPlanterBed(group, -halfW + 3.5, halfD + 4.4, 6.4, 4.2, 1);
+  addPlanterBed(group, halfW - 3.8, halfD + 4.4, 7.2, 4.2, -1);
 
-  // Decorative blue fountain on left edge of plaza
-  const fx = -entranceW / 2 - 2.3;
-  const fz = halfD + 5.2;
+  // Decorative blue fountain on left edge of plaza (shifted cleanly clear of left bench)
+  const fx = -entranceW / 2 - 2.35;
+  const fz = halfD + 6.45;
   const basin = new THREE.Mesh(
     new THREE.CylinderGeometry(2.15, 2.25, 0.42, 32),
     new THREE.MeshStandardMaterial({ color: "#ECE6E0", roughness: 0.6 })
@@ -430,5 +487,5 @@ export function buildMallExterior({
     }
   }
 
-  return { group, disposables };
+  return { group, disposables, leftDoor, rightDoor };
 }

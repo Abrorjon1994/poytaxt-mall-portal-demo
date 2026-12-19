@@ -2,6 +2,17 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Automatic Sliding Entrance Doors, Eye-Level FPV Entry & Fountain Spacing (1.11.0)
+
+### Added
+- Real **automatic sliding double glass entrance doors** (`leftDoor`, `rightDoor` with dark header frame & copper pull handles) under the main canopy in `mallExterior3d.ts`, opening smoothly as the FPV drone approaches
+- Raised the upper central curtain wall and mullions cleanly above the `3.25 m` doorway opening so the entrance is 100% unobstructed
+
+### Fixed
+- Rebuilt the FPV drone flight curve (`26s`, `MallMap3D.tsx`) with collinear eye-level (`y = 1.75 m`) entry points straight through the open sliding doors under the `3.55 m` canopy, eliminating the high canopy collision
+- Refined the Floor 1 → Escalator `1→2` → Floor 2 → Escalator `2→3` → Floor 3 → spiraling atrium dive path
+- Shifted the blue fountain (`z + 6.45`) and trimmed the left planter bed so the wooden bench never overlaps the fountain basin
+
 ## 2026-12-19 — Single-Take 24s FPV Drone Tour Through Entrance, Escalators & Atrium Dive (1.10.0)
 
 ### Changed

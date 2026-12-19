@@ -438,7 +438,7 @@ export function MallMap3D({
     });
   };
 
-  const DRONE_DURATION = activeFloor === 0 && showExterior ? 24 : 16;
+  const DRONE_DURATION = activeFloor === 0 && showExterior ? 26 : 16;
 
   const startDroneAndRecord = () => {
     if (isRecording) {
@@ -986,7 +986,8 @@ export function MallMap3D({
       }
     }
 
-    // Optional architectural exterior shell (POYTAXT facade, skylight roof, plaza, fountain, trees)
+    // Optional architectural exterior shell (POYTAXT facade, sliding doors, skylight roof, plaza, fountain, trees)
+    let exteriorDoors: { left: THREE.Mesh; right: THREE.Mesh; baseX: number } | null = null;
     if (activeFloor === 0 && showExterior) {
       const exterior = buildMallExterior({
         plateW,
@@ -997,6 +998,11 @@ export function MallMap3D({
       });
       scene.add(exterior.group);
       createdTextures.push(...exterior.disposables);
+      exteriorDoors = {
+        left: exterior.leftDoor,
+        right: exterior.rightDoor,
+        baseX: Math.abs(exterior.leftDoor.position.x),
+      };
     }
 
     // 3D Dijkstra Route Ribbon on the selected store's floor
@@ -1100,30 +1106,35 @@ export function MallMap3D({
     });
     observer.observe(container);
 
-    // Full 24s single-take FPV drone shot (Exterior -> Main Entrance -> Floor 1 -> UP Esc 1->2 -> Floor 2 -> UP Esc 2->3 -> Floor 3 -> Vertical Atrium Dive)
+    // Full 26s single-take FPV drone shot (collinear eye-level entry straight through open sliding doors!)
     const isFpvFull = activeFloor === 0 && showExterior;
-    const tourDuration = isFpvFull ? 24 : 16;
+    const tourDuration = isFpvFull ? 26 : 16;
 
     const droneCurve = isFpvFull
       ? new THREE.CatmullRomCurve3(
           [
-            new THREE.Vector3(22, 13, 42),   // 0: Hero 3-floor exterior
-            new THREE.Vector3(0, 5.2, 26),   // 1: Glide toward entrance plaza
-            new THREE.Vector3(0, 2.2, 13.5), // 2: Pass under canopy
-            new THREE.Vector3(0, 1.9, 5.4),  // 3: Inside Floor 1 atrium edge
-            new THREE.Vector3(-5.8, 1.85, 2.15), // 4: Approach 1->2 UP escalator
-            new THREE.Vector3(-3.2, 2.35, 2.15), // 5: Start riding UP 1->2
-            new THREE.Vector3(3.4, 5.95, 2.15),  // 6: Arrive Floor 2 East top
-            new THREE.Vector3(7.4, 6.2, 1.35),   // 7: Floor 2 East corridor landing
-            new THREE.Vector3(7.4, 6.2, -0.95),  // 8: Turn onto 2->3 UP escalator
-            new THREE.Vector3(3.2, 6.85, -0.95), // 9: Start riding UP 2->3
-            new THREE.Vector3(-3.4, 10.55, -0.95), // 10: Arrive Floor 3 West top
-            new THREE.Vector3(-7.6, 10.85, -0.95), // 11: Floor 3 West corridor landing
-            new THREE.Vector3(-2.5, 12.1, 0.0),    // 12: Hover over open atrium edge
-            new THREE.Vector3(0.0, 11.4, 0.0),     // 13: Center top of atrium shaft
-            new THREE.Vector3(0.0, 6.8, 0.0),      // 14: Dive straight down through Floor 2
-            new THREE.Vector3(0.0, 2.6, 0.0),      // 15: Reach Floor 1 atrium center
-            new THREE.Vector3(0.0, 2.1, 4.4),      // 16: Hero interior finish
+            new THREE.Vector3(18, 9.5, 38),       // 0: Hero 3-floor exterior
+            new THREE.Vector3(0, 2.8, 25),        // 1: Drop early over entrance plaza
+            new THREE.Vector3(0, 1.75, 17.5),     // 2: Eye level in front of sliding doors
+            new THREE.Vector3(0, 1.75, 12.1),     // 3: Dead-center THROUGH open doorway (under 3.55m canopy!)
+            new THREE.Vector3(0, 1.75, 7.6),      // 4: Inside Floor 1 lobby
+            new THREE.Vector3(-4.8, 1.80, 4.8),   // 5: Floor 1 boutique showcase curve
+            new THREE.Vector3(-5.8, 1.82, 2.15),  // 6: Align cleanly with 1->2 UP escalator bottom
+            new THREE.Vector3(-3.4, 2.25, 2.15),  // 7: Ride UP 1->2 steps
+            new THREE.Vector3(3.4, 5.95, 2.15),   // 8: Top of 1->2 escalator
+            new THREE.Vector3(7.4, 6.20, 1.45),   // 9: Floor 2 East landing exit
+            new THREE.Vector3(8.5, 6.20, 0.2),    // 10: Brief Floor 2 sweep
+            new THREE.Vector3(7.2, 6.20, -0.95),  // 11: Align cleanly with 2->3 UP escalator bottom
+            new THREE.Vector3(3.4, 6.80, -0.95),  // 12: Ride UP 2->3 steps
+            new THREE.Vector3(-3.4, 10.50, -0.95), // 13: Top of 2->3 escalator
+            new THREE.Vector3(-7.6, 10.85, -0.95), // 14: Floor 3 West landing exit
+            new THREE.Vector3(-5.8, 11.4, 2.2),    // 15: Floor 3 boutique showcase arc
+            new THREE.Vector3(-1.8, 12.0, 0.2),    // 16: Glide onto open atrium edge
+            new THREE.Vector3(0.35, 11.2, 0.0),    // 17: Center top of atrium void
+            new THREE.Vector3(-0.35, 8.0, 0.0),    // 18: Gentle spiral dive through Floor 2
+            new THREE.Vector3(0.35, 5.0, 0.0),     // 19: Continue downward smoothly
+            new THREE.Vector3(0.0, 2.2, 0.0),      // 20: Reach Floor 1 atrium floor
+            new THREE.Vector3(0.0, 2.0, 4.8),      // 21: Hero final interior reveal
           ],
           false,
           "centripetal"
@@ -1149,23 +1160,28 @@ export function MallMap3D({
     const droneTargetCurve = isFpvFull
       ? new THREE.CatmullRomCurve3(
           [
-            new THREE.Vector3(0, 5.2, 4),      // 0: Whole POYTAXT building
-            new THREE.Vector3(0, 3.6, 10),     // 1: Entrance canopy
-            new THREE.Vector3(0, 2.2, 4),      // 2: Glass doorway
-            new THREE.Vector3(-3.0, 2.1, 1.5), // 3: Look toward Floor 1 & escalators
-            new THREE.Vector3(2.5, 5.0, 2.15), // 4: Look up 1->2 escalator
-            new THREE.Vector3(4.5, 6.2, 2.15), // 5: Follow 1->2 climb
-            new THREE.Vector3(8.5, 6.0, 0.2),  // 6: Floor 2 East corridor
-            new THREE.Vector3(5.0, 6.1, -1.0), // 7: Pivot on Floor 2 landing
-            new THREE.Vector3(-2.5, 9.6, -0.95), // 8: Look up 2->3 escalator
-            new THREE.Vector3(-5.0, 10.6, -0.95), // 9: Follow 2->3 climb
-            new THREE.Vector3(-8.5, 10.6, 0.4),   // 10: Floor 3 West corridor
-            new THREE.Vector3(0, 9.6, 0.0),       // 11: Look across Floor 3 atrium
-            new THREE.Vector3(0, 3.5, 0.0),       // 12: Tilt down into atrium void
-            new THREE.Vector3(0, 0.5, 0.0),       // 13: Vertical dive focus
-            new THREE.Vector3(0, 0.8, 0.0),       // 14: Falling toward marble floor
-            new THREE.Vector3(0, 2.0, -3.5),      // 15: Level out on Floor 1
-            new THREE.Vector3(0, 3.0, 0.0),       // 16: Final grand atrium reveal
+            new THREE.Vector3(0, 5.2, 4),        // 0: Full POYTAXT building
+            new THREE.Vector3(0, 2.4, 14),       // 1: Sliding entrance doors
+            new THREE.Vector3(0, 1.85, 8),       // 2: Straight inside lobby
+            new THREE.Vector3(0, 1.85, 2),       // 3: Through open doors
+            new THREE.Vector3(-3.5, 2.0, 1.8),   // 4: Floor 1 shops & escalators
+            new THREE.Vector3(-1.5, 2.6, 2.15),  // 5: Floor 1 view
+            new THREE.Vector3(3.0, 5.2, 2.15),   // 6: Look UP 1->2 escalator
+            new THREE.Vector3(5.0, 6.2, 2.15),   // 7: Climb 1->2
+            new THREE.Vector3(8.5, 6.0, 0.5),    // 8: Floor 2 East corridor
+            new THREE.Vector3(9.0, 6.1, -0.5),   // 9: Floor 2 shops
+            new THREE.Vector3(4.5, 6.1, -1.0),   // 10: Pivot to 2->3 entry
+            new THREE.Vector3(-3.0, 9.8, -0.95), // 11: Look UP 2->3 escalator
+            new THREE.Vector3(-5.5, 10.6, -0.95), // 12: Climb 2->3
+            new THREE.Vector3(-8.5, 10.6, 0.2),   // 13: Floor 3 West corridor
+            new THREE.Vector3(-1.0, 10.4, 0.8),   // 14: Floor 3 shops
+            new THREE.Vector3(0, 9.2, 0.0),       // 15: Atrium overlook
+            new THREE.Vector3(0, 4.0, 0.0),       // 16: Tilt down into atrium void
+            new THREE.Vector3(0, 0.8, 0.0),       // 17: Dive focus
+            new THREE.Vector3(0, 0.5, 0.0),       // 18: Mid-atrium descent
+            new THREE.Vector3(0, 0.8, 0.0),       // 19: Approaching marble floor
+            new THREE.Vector3(0, 2.0, -3.5),      // 20: Level out looking at atrium
+            new THREE.Vector3(0, 3.2, 0.0),       // 21: Grand finale shot
           ],
           false,
           "centripetal"
@@ -1178,7 +1194,7 @@ export function MallMap3D({
       activeFloor === 0 && showExterior ? 2.5 : 0
     );
 
-    // Animation loop (gentle live elevator cabins + optional cinematic FPV drone camera)
+    // Animation loop (elevator cabins + automatic sliding entrance doors + FPV drone camera)
     const clock = new THREE.Clock();
     let prevElapsed = 0;
     let animId = 0;
@@ -1201,7 +1217,20 @@ export function MallMap3D({
         const lookAtPt = droneTargetCurve
           ? droneTargetCurve.getPointAt(u)
           : droneLookTarget;
-        controls.target.lerp(lookAtPt, 0.14);
+        controls.target.lerp(lookAtPt, 0.16);
+      }
+
+      // Smoothly slide main entrance doors open when drone approaches (or keep slightly ajar welcoming visitors!)
+      if (exteriorDoors) {
+        const u = droneActiveRef.current ? droneTimeRef.current / tourDuration : -1;
+        const doorTargetOpen =
+          isFpvFull && u >= 0.02 && u <= 0.24
+            ? 2.25
+            : 1.35; // welcoming half-open state when browsing normally
+        const curOffset = Math.abs(exteriorDoors.left.position.x) - exteriorDoors.baseX;
+        const nextOffset = curOffset + (doorTargetOpen - curOffset) * 0.08;
+        exteriorDoors.left.position.x = -(exteriorDoors.baseX + nextOffset);
+        exteriorDoors.right.position.x = exteriorDoors.baseX + nextOffset;
       }
 
       controls.update();
