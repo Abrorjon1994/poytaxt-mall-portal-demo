@@ -142,12 +142,23 @@ function PromosAdminBody() {
               className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
             />
           </div>
-          <div className="sm:col-span-2">
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
             <button
               type="submit"
               className="cursor-pointer rounded-full bg-[var(--ink)] px-5 py-2 text-xs font-semibold text-white"
             >
               Saqlash
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTitleUz("");
+                setTitleRu("");
+                setShowForm(false);
+              }}
+              className="cursor-pointer rounded-full border border-[var(--border)] bg-[var(--bg)] px-5 py-2 text-xs font-medium text-[var(--ink)]"
+            >
+              Bekor qilish
             </button>
           </div>
         </form>

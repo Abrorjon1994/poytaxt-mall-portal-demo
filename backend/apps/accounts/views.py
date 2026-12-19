@@ -167,6 +167,11 @@ class PanelOverviewView(APIView):
                     "pending_requests": ModerationRequest.objects.filter(
                         store=store, status=ModerationRequest.Status.PENDING
                     ).count(),
+                    "unread_requests": ModerationRequest.objects.filter(
+                        store=store, seen_by_tenant=False
+                    )
+                    .exclude(status=ModerationRequest.Status.PENDING)
+                    .count(),
                     "active_promos": store.promotions.active_now().count(),
                     "store_views_7d": AnalyticsEvent.objects.filter(
                         store=store,
@@ -350,6 +355,10 @@ class PanelModerationReviewView(APIView):
                     store=store,
                     name_uz=payload["product_name_uz"],
                     name_ru=payload.get("product_name_ru") or payload["product_name_uz"],
+                    description_uz=payload.get("product_description_uz") or "",
+                    description_ru=payload.get("product_description_ru")
+                    or payload.get("product_description_uz")
+                    or "",
                     price_uzs=int(payload.get("product_price_uzs") or 0),
                     in_stock=bool(payload.get("product_in_stock", True)),
                     is_active=True,
@@ -482,3 +491,43 @@ class TenantRequestListCreateView(APIView):
             ModerationRequestSerializer(req_obj).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class TenantRequestMarkSeenView(APIView):
+    permission_classes = [IsTenant]
+
+    def post(self, request, pk: int):
+        profile = getattr(request.user, "profile", None)
+        if not profile or not profile.store_id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        req_obj = get_object_or_404(ModerationRequest, pk=pk, store=profile.store)
+        if not req_obj.seen_by_tenant:
+            req_obj.seen_by_tenant = True
+            req_obj.save(update_fields=["seen_by_tenant"])
+        unread = (
+            ModerationRequest.objects.filter(store=profile.store, seen_by_tenant=False)
+            .exclude(status=ModerationRequest.Status.PENDING)
+            .count()
+        )
+        return Response({"id": req_obj.id, "seen_by_tenant": True, "unread_requests": unread})
+
+
+class TenantProductStockToggleView(APIView):
+    permission_classes = [IsTenant]
+
+    def patch(self, request, pk: int):
+        profile = getattr(request.user, "profile", None)
+        if not profile or not profile.store_id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        product = get_object_or_404(Product, pk=pk, store=profile.store)
+        in_stock = bool(request.data.get("in_stock", not product.in_stock))
+        product.in_stock = in_stock
+        product.save(update_fields=["in_stock"])
+        AuditLog.objects.create(
+            actor=request.user,
+            action="product_stock_updated",
+            target_model="Product",
+            target_id=str(product.id),
+            changes_json={"name_uz": product.name_uz, "in_stock": product.in_stock},
+        )
+        return Response(ProductBriefSerializer(product).data)

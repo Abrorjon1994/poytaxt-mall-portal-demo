@@ -153,6 +153,7 @@ class ModerationRequestSerializer(serializers.ModelSerializer):
             "status",
             "reviewed_by_username",
             "review_note",
+            "seen_by_tenant",
             "created_at",
             "reviewed_at",
         ]
@@ -161,6 +162,7 @@ class ModerationRequestSerializer(serializers.ModelSerializer):
             "status",
             "reviewed_by_username",
             "review_note",
+            "seen_by_tenant",
             "created_at",
             "reviewed_at",
         ]
@@ -188,6 +190,8 @@ class TenantSubmissionSerializer(serializers.Serializer):
     promo_discount = serializers.CharField(required=False, allow_blank=True, max_length=40)
     product_name_uz = serializers.CharField(required=False, allow_blank=True, max_length=140)
     product_name_ru = serializers.CharField(required=False, allow_blank=True, max_length=140)
+    product_description_uz = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    product_description_ru = serializers.CharField(required=False, allow_blank=True, max_length=500)
     product_price_uzs = serializers.IntegerField(required=False, min_value=0)
     product_in_stock = serializers.BooleanField(required=False, default=True)
     product_images = serializers.ListField(

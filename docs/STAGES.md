@@ -60,3 +60,10 @@
 **Tayyor deb hisoblanadi (Definition of Done):**
 - [ ] Live URL ishlaydi, `GET /api/health/` 200 qaytaradi
 - [ ] `VERSION = 0.5.0`, `CHANGELOG.md`, `README.md` live havola bilan yangilandi, `git tag -a v0.5.0`
+
+## Post-MVP Roadmap (v1.x — 2-bosqich kengayish)
+- [ ] **3D vizualizatsiya:** 3 qavatli izometrik / 3D savdo markazi xaritasi (Three.js / React Three Fiber)
+- [ ] **Virtual butik & 360° sfera:** do'kon va atrium uchun 360° panorama ko'rish (Pannellum / Photo Sphere Viewer)
+- [ ] **Dron video va umumiy videolar:** bosh sahifa hero dron videosi va do'kon video-turlar (Cloudflare R2 + lazy streaming)
+- [ ] **Telegram HTML Widgets / Mini App** va AI kartochka to'ldirish (F18)
+

@@ -71,6 +71,7 @@ export interface ModerationRow {
   status: "pending" | "approved" | "rejected";
   reviewed_by_username: string;
   review_note: string;
+  seen_by_tenant: boolean;
   created_at: string;
   reviewed_at: string | null;
 }
@@ -344,6 +345,30 @@ export function submitTenantRequest(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function markTenantRequestSeen(
+  id: number
+): Promise<{ id: number; seen_by_tenant: boolean; unread_requests: number }> {
+  return authFetch(`/api/panel/tenant/requests/${id}/mark-seen/`, {
+    method: "POST",
+  });
+}
+
+export function toggleTenantProductStock(
+  id: number,
+  in_stock: boolean
+): Promise<ProductBrief> {
+  return authFetch<ProductBrief>(`/api/panel/tenant/products/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify({ in_stock }),
+  });
+}
+
+export function notifyBadgeRefresh(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("poytaxt:badges-refresh"));
+  }
 }
 
 export function getAnalyticsSummary(days: number): Promise<AnalyticsSummary> {

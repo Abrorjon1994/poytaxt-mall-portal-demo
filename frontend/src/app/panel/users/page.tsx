@@ -115,6 +115,7 @@ function UsersAdminBody({ currentUser }: { currentUser: PanelUser }) {
             </label>
             <input
               required
+              autoComplete="off"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="manager_ali"
@@ -126,6 +127,7 @@ function UsersAdminBody({ currentUser }: { currentUser: PanelUser }) {
               {ru ? "Имя" : "Ism"}
             </label>
             <input
+              autoComplete="off"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Ali Karimov"
@@ -140,6 +142,7 @@ function UsersAdminBody({ currentUser }: { currentUser: PanelUser }) {
               required
               minLength={6}
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)]"
@@ -186,13 +189,26 @@ function UsersAdminBody({ currentUser }: { currentUser: PanelUser }) {
             </p>
           )}
 
-          <div className="sm:col-span-2">
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
             <button
               type="submit"
               disabled={saving}
               className="cursor-pointer rounded-full bg-[var(--ink)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
               {saving ? "..." : ru ? "Создать" : "Saqlash"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setUsername("");
+                setFullName("");
+                setPassword("");
+                setError("");
+                setShowForm(false);
+              }}
+              className="cursor-pointer rounded-full border border-[var(--border)] bg-[var(--bg)] px-5 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--copper-soft)]"
+            >
+              {ru ? "Отмена" : "Bekor qilish"}
             </button>
           </div>
         </form>

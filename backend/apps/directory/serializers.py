@@ -90,7 +90,16 @@ class ProductBriefSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ["id", "name_uz", "name_ru", "price_uzs", "in_stock", "images"]
+        fields = [
+            "id",
+            "name_uz",
+            "name_ru",
+            "description_uz",
+            "description_ru",
+            "price_uzs",
+            "in_stock",
+            "images",
+        ]
 
     def get_images(self, obj: Product) -> list[str]:
         return [img.image_url for img in obj.images.all()[:3]]

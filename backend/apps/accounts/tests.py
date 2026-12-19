@@ -213,3 +213,49 @@ class AccountsRbacApiTests(TestCase):
         )
         self.assertEqual(up_res.status_code, 201)
         self.assertTrue(up_res.data["url"].endswith(".webp"))
+
+    def test_tenant_inbox_unread_decrement_and_stock_toggle(self):
+        from apps.directory.models import Product
+
+        # Tenant submits a request
+        self._login_as("demo_tenant")
+        req_res = self.client.post(
+            reverse("panel-tenant-requests"),
+            {
+                "request_type": "product_request",
+                "product_name_uz": "Klassik kamar",
+                "product_description_uz": "100% tabiiy charm",
+                "product_price_uzs": 240000,
+            },
+            format="json",
+        )
+        req_id = req_res.data["id"]
+
+        # Manager approves -> seen_by_tenant becomes False (unread=1)
+        self._login_as("demo_manager")
+        self.client.post(
+            reverse("panel-moderation-review", kwargs={"pk": req_id}),
+            {"status": "approved", "note": "OK"},
+            format="json",
+        )
+
+        # Tenant checks overview -> unread_requests == 1
+        self._login_as("demo_tenant")
+        ov1 = self.client.get(reverse("panel-overview"))
+        self.assertEqual(ov1.data["unread_requests"], 1)
+
+        # Tenant opens request -> marks seen -> unread_requests == 0
+        seen = self.client.post(reverse("panel-tenant-request-seen", kwargs={"pk": req_id}))
+        self.assertEqual(seen.status_code, 200)
+        self.assertEqual(seen.data["unread_requests"], 0)
+
+        # Tenant toggles in_stock on own product
+        prod = Product.objects.get(name_uz="Klassik kamar")
+        self.assertEqual(prod.description_uz, "100% tabiiy charm")
+        toggled = self.client.patch(
+            reverse("panel-tenant-product-stock", kwargs={"pk": prod.id}),
+            {"in_stock": False},
+            format="json",
+        )
+        self.assertEqual(toggled.status_code, 200)
+        self.assertFalse(toggled.data["in_stock"])

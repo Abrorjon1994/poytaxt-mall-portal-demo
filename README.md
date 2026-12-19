@@ -4,7 +4,7 @@
 
 ## Holat
 
-- **Versiya:** `0.9.0` (To'liq MVP + mustaqil `/panel` kabineti, profil sozlamalari, sababli nofaol qilish, WebP mahsulot rasmlari va `/dev-console/` tayyor! Keyingi qadam: GitHub'ga push va live deploy — [docs/DEPLOY.md](docs/DEPLOY.md))
+- **Versiya:** `0.10.0` (MVP to'liq yakunlandi: 23/23 test `OK`, 3 qavatli xarita + QR, Telegram bot, 4 ta rol kabineti, pochta-uslubidagi bildirishnomalar va WebP rasmlar! Keyingi bosqich: 3D/360°/Video + Deploy)
 - **Live URL:** _(deploy qilingach shu yerga qo'shiladi)_
 
 ## Asosiy imkoniyatlar (MVP)

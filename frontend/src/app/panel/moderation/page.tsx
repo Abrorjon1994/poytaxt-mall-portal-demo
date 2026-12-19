@@ -7,6 +7,7 @@ import { PanelShell } from "@/components/PanelShell";
 import {
   getAuditLogs,
   getModerationRequests,
+  notifyBadgeRefresh,
   resolveMediaUrl,
   reviewModerationRequest,
   type AuditRow,
@@ -47,6 +48,7 @@ function ModerationBody() {
     try {
       await reviewModerationRequest(id, decision, notes[id] || "");
       await load();
+      notifyBadgeRefresh();
     } finally {
       setBusyId(null);
     }

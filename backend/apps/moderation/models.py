@@ -27,6 +27,7 @@ class ModerationRequest(models.Model):
         related_name="reviewed_requests",
     )
     review_note = models.TextField(blank=True, default="")
+    seen_by_tenant = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
@@ -37,8 +38,17 @@ class ModerationRequest(models.Model):
         self.status = status
         self.reviewed_by = reviewer
         self.review_note = note
+        self.seen_by_tenant = False
         self.reviewed_at = timezone.now()
-        self.save(update_fields=["status", "reviewed_by", "review_note", "reviewed_at"])
+        self.save(
+            update_fields=[
+                "status",
+                "reviewed_by",
+                "review_note",
+                "seen_by_tenant",
+                "reviewed_at",
+            ]
+        )
         return AuditLog.objects.create(
             actor=reviewer,
             action=f"moderation_{status}",

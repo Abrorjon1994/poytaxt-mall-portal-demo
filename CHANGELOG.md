@@ -2,6 +2,17 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Stage 10: Tenant inbox badges, dedicated My Products, descriptions & Cancel buttons (0.10.0)
+
+### Added
+- `Product.description_uz` / `description_ru` displayed in Store Detail and editable via Tenant moderation requests
+- Email-style unread inbox tracking (`ModerationRequest.seen_by_tenant` + `POST /api/panel/tenant/requests/<id>/mark-seen/`) decrementing the sidebar badge 1-by-1 as each reviewed request is opened
+- Live pending moderation badge on Manager/Superadmin sidebar
+- Dedicated Tenant sidebar pages: `/panel/my-products` (with instant 1-click `Mavjud / Tugagan` stock toggle via `PATCH /api/panel/tenant/products/<id>/`) and `/panel/my-requests`
+- `Bekor qilish (Cancel)` buttons on Users, Promos, and Products forms + `autoComplete="new-password"` to prevent browser autofill
+- Post-MVP `v1.x` roadmap recorded in `docs/STAGES.md` (3D visualization, virtual boutique, 360° sphere, drone & showcase videos)
+- 1 new automated test covering unread inbox decrement and tenant stock toggle (total: 23 passing backend tests)
+
 ## 2026-12-19 — Stage 9: Standalone /panel shell, profile settings, moderation UX, store reason & WebP uploads (0.9.0)
 
 ### Added

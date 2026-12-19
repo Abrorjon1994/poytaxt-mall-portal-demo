@@ -18,7 +18,9 @@ from .views import (
     ProductImageUploadView,
     ProfileUpdateView,
     TenantMyStoreView,
+    TenantProductStockToggleView,
     TenantRequestListCreateView,
+    TenantRequestMarkSeenView,
 )
 
 auth_urlpatterns = [
@@ -47,4 +49,14 @@ panel_urlpatterns = [
     path("users/<int:pk>/", PanelUserDetailView.as_view(), name="panel-user-detail"),
     path("tenant/store/", TenantMyStoreView.as_view(), name="panel-tenant-store"),
     path("tenant/requests/", TenantRequestListCreateView.as_view(), name="panel-tenant-requests"),
+    path(
+        "tenant/requests/<int:pk>/mark-seen/",
+        TenantRequestMarkSeenView.as_view(),
+        name="panel-tenant-request-seen",
+    ),
+    path(
+        "tenant/products/<int:pk>/",
+        TenantProductStockToggleView.as_view(),
+        name="panel-tenant-product-stock",
+    ),
 ]

@@ -212,6 +212,11 @@ export default function StoreDetailPage() {
                           : "Tugagan"}
                       </span>
                     </div>
+                    {(item.description_uz || item.description_ru) && (
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+                        {pickText(lang, item.description_uz || "", item.description_ru || "")}
+                      </p>
+                    )}
                     <div className="mt-3 font-display text-2xl font-medium text-[var(--copper)]">
                       {item.price_uzs.toLocaleString("ru-RU")}{" "}
                       <span className="font-sans text-xs font-medium text-[var(--ink-muted)]">

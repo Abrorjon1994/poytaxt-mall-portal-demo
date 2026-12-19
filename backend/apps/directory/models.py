@@ -135,6 +135,8 @@ class Product(models.Model):
     )
     name_uz = models.CharField(max_length=140)
     name_ru = models.CharField(max_length=140)
+    description_uz = models.TextField(blank=True, default="")
+    description_ru = models.TextField(blank=True, default="")
     price_uzs = models.PositiveIntegerField(help_text="Price in UZS")
     in_stock = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)

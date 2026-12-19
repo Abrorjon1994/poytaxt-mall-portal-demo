@@ -60,6 +60,8 @@ export interface ProductBrief {
   id: number;
   name_uz: string;
   name_ru: string;
+  description_uz?: string;
+  description_ru?: string;
   price_uzs: number;
   in_stock: boolean;
   images?: string[];

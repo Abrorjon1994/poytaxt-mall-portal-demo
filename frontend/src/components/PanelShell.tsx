@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   BarChart3,
   CheckSquare,
   ExternalLink,
+  Inbox,
   LayoutDashboard,
   LogOut,
   MoreHorizontal,
+  Package,
   Settings,
   ShoppingBag,
   Store,
@@ -19,6 +21,7 @@ import {
 import { useLanguage } from "./LanguageProvider";
 import {
   getCurrentUser,
+  getPanelOverview,
   getSavedToken,
   logoutPanel,
   roleLabel,
@@ -32,6 +35,7 @@ interface NavItem {
   labelRu: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   roles: UserRole[];
+  badgeKey?: "pending_moderation" | "unread_requests";
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -55,6 +59,7 @@ const NAV_ITEMS: NavItem[] = [
     labelRu: "Модерация",
     icon: CheckSquare,
     roles: ["superadmin", "content_manager"],
+    badgeKey: "pending_moderation",
   },
   {
     href: "/panel/stores",
@@ -78,6 +83,21 @@ const NAV_ITEMS: NavItem[] = [
     roles: ["tenant"],
   },
   {
+    href: "/panel/my-products",
+    labelUz: "Mahsulotlarim",
+    labelRu: "Мои товары",
+    icon: Package,
+    roles: ["tenant"],
+  },
+  {
+    href: "/panel/my-requests",
+    labelUz: "So'rovlarim",
+    labelRu: "Мои заявки",
+    icon: Inbox,
+    roles: ["tenant"],
+    badgeKey: "unread_requests",
+  },
+  {
     href: "/panel/users",
     labelUz: "Foydalanuvchilar",
     labelRu: "Пользователи",
@@ -99,6 +119,23 @@ export function PanelShell({
   const [user, setUser] = useState<PanelUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [badges, setBadges] = useState<{
+    pending_moderation: number;
+    unread_requests: number;
+  }>({ pending_moderation: 0, unread_requests: 0 });
+
+  const refreshBadges = useCallback(() => {
+    getPanelOverview()
+      .then((ov) => {
+        setBadges({
+          pending_moderation: Number(ov.pending_moderation || 0),
+          unread_requests: Number(ov.unread_requests || 0),
+        });
+      })
+      .catch(() => {
+        // ignore badge error
+      });
+  }, []);
 
   useEffect(() => {
     if (!getSavedToken()) {
@@ -106,12 +143,21 @@ export function PanelShell({
       return;
     }
     getCurrentUser()
-      .then(setUser)
+      .then((u) => {
+        setUser(u);
+        refreshBadges();
+      })
       .catch(() => {
         router.replace("/panel/login");
       })
       .finally(() => setLoading(false));
-  }, [router]);
+  }, [router, refreshBadges]);
+
+  useEffect(() => {
+    const handler = () => refreshBadges();
+    window.addEventListener("poytaxt:badges-refresh", handler);
+    return () => window.removeEventListener("poytaxt:badges-refresh", handler);
+  }, [refreshBadges]);
 
   const handleLogout = async () => {
     await logoutPanel();
@@ -132,7 +178,6 @@ export function PanelShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] lg:flex-row">
-      {/* Standalone Left Sidebar */}
       <aside className="flex flex-col justify-between border-b border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
         <div>
           <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-4">
@@ -168,20 +213,34 @@ export function PanelShell({
           </div>
 
           <nav className="mt-4 flex flex-wrap gap-1 lg:flex-col" aria-label="Panel navigation">
-            {allowedNav.map(({ href, labelUz, labelRu, icon: Icon }) => {
+            {allowedNav.map(({ href, labelUz, labelRu, icon: Icon, badgeKey }) => {
               const active = pathname === href;
+              const badgeCount = badgeKey ? badges[badgeKey] : 0;
               return (
                 <Link
                   key={href}
                   href={href}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                  className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                     active
                       ? "bg-[var(--ink)] text-white"
                       : "text-[var(--ink-muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)]"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-                  <span>{ru ? labelRu : labelUz}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+                    <span>{ru ? labelRu : labelUz}</span>
+                  </span>
+                  {badgeCount > 0 && (
+                    <span
+                      className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
+                        active
+                          ? "bg-[var(--copper)] text-white"
+                          : "bg-[var(--copper)] text-white"
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -253,7 +312,6 @@ export function PanelShell({
         </div>
       </aside>
 
-      {/* Main Workspace */}
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-5xl">{children(user)}</div>
       </main>
