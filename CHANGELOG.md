@@ -2,6 +2,14 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Individual Blender 3D Boutique Viewer: Passo (1.1.0)
+
+### Added
+- Headless Blender 5.3 script (`scripts/build_passo_boutique.py`) generating the detailed Passo Italian footwear boutique (`6.6 × 4.2 × 3.2 m`) with travertine floor, plaster walls, navy fascia with copper trim & 3D `PASSO` lettering, glass flanking panels, oak shelves with 12 shoe pairs, center plinth with 2 hero pairs, checkout counter + tablet, velvet bench, mirror, 3 brass pendant lamps, and olive plant
+- Editable Blender source file `assets/blender/passo_boutique.blend` and optimized glTF binary `frontend/public/models/passo-boutique.glb` (952.9 KB)
+- Reusable Three.js GLTF viewer (`frontend/src/components/BoutiqueViewer3D.tsx`) with sunlit architectural lighting, warm interior pendant lights, auto-framing via `Box3`, camera presets (`Tashqi ko'rinish` / `Ichkari` / `Yuqoridan`), reset button, loading progress, and proper disposal
+- Shared model registry (`frontend/src/lib/boutique3d.ts`), dedicated `/stores/[slug]/3d` route, and `"3D butik"` button on `/stores/passo`
+
 ## 2026-12-19 — Interactive 3D 3-floor Mall Visualization (1.0.0)
 
 ### Added

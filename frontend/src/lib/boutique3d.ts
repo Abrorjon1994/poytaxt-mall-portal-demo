@@ -1,0 +1,23 @@
+export interface BoutiqueModelInfo {
+  modelUrl: string;
+  labelUz: string;
+  labelRu: string;
+  dimensions: string;
+}
+
+/**
+ * Single source of truth mapping store slugs to exported Blender `.glb` models
+ * stored under `frontend/public/models/`.
+ */
+export const BOUTIQUE_MODELS: Record<string, BoutiqueModelInfo> = {
+  passo: {
+    modelUrl: "/models/passo-boutique.glb",
+    labelUz: "3D butik (Blender)",
+    labelRu: "3D бутик (Blender)",
+    dimensions: "6.6 × 4.2 × 3.2 m",
+  },
+};
+
+export function getBoutiqueModel(slug: string): BoutiqueModelInfo | null {
+  return BOUTIQUE_MODELS[slug.toLowerCase()] ?? null;
+}
