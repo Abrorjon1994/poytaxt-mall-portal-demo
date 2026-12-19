@@ -371,11 +371,15 @@ function dijkstraPath(
   return { path, length: dist[endId] };
 }
 
-/** Find the shortest path from the nearest allowed starting landmark (Entrance or Lift 1/2/Escalator). */
+/** Find the shortest path from a specific start node (e.g. QR `?from=lift-e`), or nearest allowed start. */
 export function findNearestShortestPath(
   layout: FloorMapLayout,
-  endId: string
+  endId: string,
+  forcedStartId?: string
 ): RouteNode[] {
+  if (forcedStartId && layout.nodes[forcedStartId]) {
+    return dijkstraPath(layout, forcedStartId, endId).path;
+  }
   let bestPath: RouteNode[] = [];
   let bestLen = Infinity;
   for (const startId of layout.startNodeIds) {

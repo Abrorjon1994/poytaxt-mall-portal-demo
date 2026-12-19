@@ -25,6 +25,7 @@ function MapPageContent() {
   const paramFloor = Number(searchParams.get("floor") || "1");
   const initialFloor = [1, 2, 3].includes(paramFloor) ? paramFloor : 1;
   const queryStore = (searchParams.get("store") || "").toUpperCase();
+  const queryFrom = searchParams.get("from") || "";
 
   const [floors, setFloors] = useState<Floor[]>([]);
   const [selectedFloor, setSelectedFloor] = useState(initialFloor);
@@ -32,7 +33,8 @@ function MapPageContent() {
   const [selectedZoneId, setSelectedZoneId] = useState(
     queryStore || getFloorLayout(initialFloor).zones[0].zoneId
   );
-  const [showRoute, setShowRoute] = useState(Boolean(queryStore));
+  const [startNodeId, setStartNodeId] = useState<string>(queryFrom);
+  const [showRoute, setShowRoute] = useState(Boolean(queryStore || queryFrom));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -70,6 +72,7 @@ function MapPageContent() {
     if (floorNum === selectedFloor) return;
     const firstZone = getFloorLayout(floorNum).zones[0].zoneId;
     setSelectedFloor(floorNum);
+    setStartNodeId("");
     setShowRoute(false);
     setSelectedZoneId(firstZone);
     loadStoresForFloor(floorNum, firstZone);
@@ -95,6 +98,23 @@ function MapPageContent() {
   );
 
   const floorTabs = floors.length > 0 ? floors.map((f) => f.number) : [1, 2, 3];
+
+  const startOptions = useMemo(() => {
+    if (selectedFloor === 1) {
+      return [
+        { id: "entrance", label: t.entranceLabel },
+        { id: "lift-w", label: `${t.liftLabel} 1` },
+        { id: "lift-e", label: `${t.liftLabel} 2` },
+        { id: "escalator", label: t.escalatorLabel },
+      ];
+    }
+    return [
+      { id: "", label: t.startAuto },
+      { id: "lift-w", label: `${t.liftLabel} 1` },
+      { id: "lift-e", label: `${t.liftLabel} 2` },
+      { id: "escalator", label: t.escalatorLabel },
+    ];
+  }, [selectedFloor, t]);
 
   const tgUrl = selectedStore?.telegram_handle
     ? `https://t.me/${selectedStore.telegram_handle.replace(/^@/, "")}`
@@ -165,6 +185,7 @@ function MapPageContent() {
             stores={stores}
             selectedZoneId={selectedZoneId}
             showRoute={showRoute}
+            startNodeId={startNodeId || undefined}
             onSelectZone={handleSelectZone}
           />
         </div>
@@ -205,6 +226,34 @@ function MapPageContent() {
                   strokeWidth={1.8}
                 />
                 <span>{selectedStore.working_hours}</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+                  {t.startPointLabel}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {startOptions.map((opt) => {
+                    const active = startNodeId === opt.id;
+                    return (
+                      <button
+                        key={opt.id || "auto"}
+                        type="button"
+                        onClick={() => {
+                          setStartNodeId(opt.id);
+                          setShowRoute(true);
+                        }}
+                        className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          active
+                            ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--copper-soft)]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <button
@@ -257,13 +306,13 @@ function MapPageContent() {
         </aside>
       </div>
 
-      {/* Quick-jump store chips (scrollable, never clipped) */}
+      {/* Quick-jump store chips — wraps neatly onto rows, nothing hidden or clipped */}
       {stores.length > 0 && (
         <section className="space-y-2.5">
           <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
             {t.quickJump}
           </h2>
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+          <div className="flex flex-wrap gap-2">
             {stores.map((s) => {
               const active =
                 s.zone_id.toUpperCase() === selectedZoneId.toUpperCase();

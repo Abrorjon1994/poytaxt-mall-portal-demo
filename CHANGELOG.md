@@ -2,6 +2,15 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Wrapped quick-jump chips & QR-ready start point selector (0.3.3)
+
+### Added
+- Start-point selector (`Eng yaqin`, `Lift 1`, `Lift 2`, `Eskalator`, `Asosiy kirish`) in the `/map` side panel with QR URL support (`?from=lift-e`, `?from=lift-w`, `?from=escalator`)
+- Route distance badge now shows which exact start point is used
+
+### Changed
+- Quick-jump store chips on `/map` now wrap neatly onto multiple rows (`flex-wrap`) so every store is visible without horizontal scrolling
+
 ## 2026-12-19 — Realistic mall floor architecture & multi-start routing (0.3.2)
 
 ### Changed

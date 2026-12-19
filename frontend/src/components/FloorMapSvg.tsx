@@ -17,6 +17,7 @@ interface FloorMapSvgProps {
   stores: Store[];
   selectedZoneId: string;
   showRoute: boolean;
+  startNodeId?: string;
   onSelectZone: (zoneId: string) => void;
 }
 
@@ -28,6 +29,7 @@ export function FloorMapSvg({
   stores,
   selectedZoneId,
   showRoute,
+  startNodeId,
   onSelectZone,
 }: FloorMapSvgProps) {
   const { t } = useLanguage();
@@ -61,18 +63,31 @@ export function FloorMapSvg({
 
   const routePath = useMemo(() => {
     if (!showRoute || !selectedZone) return [];
-    return findNearestShortestPath(layout, selectedZone.doorNodeId);
-  }, [layout, showRoute, selectedZone]);
+    return findNearestShortestPath(layout, selectedZone.doorNodeId, startNodeId);
+  }, [layout, showRoute, selectedZone, startNodeId]);
 
   const distanceMeters = useMemo(
     () => (routePath.length > 1 ? pathDistanceMeters(routePath) : 0),
     [routePath]
   );
 
-  const distanceLabel =
-    layout.startKind === "entrance"
-      ? t.routeDistance(distanceMeters)
-      : t.routeFromLift(distanceMeters);
+  const actualStartId = routePath[0]?.id || "";
+  const startBadgeName =
+    actualStartId === "entrance"
+      ? t.entranceLabel
+      : actualStartId === "lift-w"
+      ? `${t.liftLabel} 1`
+      : actualStartId === "lift-e"
+      ? `${t.liftLabel} 2`
+      : actualStartId === "escalator"
+      ? t.escalatorLabel
+      : "";
+
+  const distanceLabel = startBadgeName
+    ? t.routeFromPoint(startBadgeName, distanceMeters)
+    : layout.startKind === "entrance"
+    ? t.routeDistance(distanceMeters)
+    : t.routeFromLift(distanceMeters);
 
   const clampZoom = (next: number) => {
     const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(next.toFixed(2))));
