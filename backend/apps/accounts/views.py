@@ -10,7 +10,8 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.analytics.models import AnalyticsEvent
-from apps.directory.models import Promotion, Store
+from apps.directory.models import Product, Promotion, Store
+from apps.directory.serializers import ProductBriefSerializer
 from apps.moderation.models import AuditLog, ModerationRequest
 
 from .models import UserProfile, get_user_role
@@ -23,6 +24,7 @@ from .serializers import (
     PanelPromoSerializer,
     PanelStoreReadSerializer,
     PanelStoreWriteSerializer,
+    PanelUserCreateSerializer,
     PanelUserSerializer,
     StoreCompactSerializer,
     TenantSubmissionSerializer,
@@ -258,6 +260,16 @@ class PanelModerationReviewView(APIView):
                     is_active=True,
                 )
 
+            if payload.get("request_type") == "product_request" and payload.get("product_name_uz"):
+                Product.objects.create(
+                    store=store,
+                    name_uz=payload["product_name_uz"],
+                    name_ru=payload.get("product_name_ru") or payload["product_name_uz"],
+                    price_uzs=int(payload.get("product_price_uzs") or 0),
+                    in_stock=bool(payload.get("product_in_stock", True)),
+                    is_active=True,
+                )
+
         req_obj.mark_reviewed(status=new_status, reviewer=request.user, note=note)
         return Response(ModerationRequestSerializer(req_obj).data)
 
@@ -270,12 +282,50 @@ class PanelAuditLogListView(generics.ListAPIView):
         return AuditLog.objects.select_related("actor")[:100]
 
 
-class PanelUserListView(generics.ListAPIView):
+class PanelUserListView(APIView):
     permission_classes = [IsSuperAdmin]
-    serializer_class = PanelUserSerializer
 
-    def get_queryset(self):
-        return User.objects.select_related("profile", "profile__store").order_by("username")
+    def get(self, _request):
+        qs = User.objects.select_related("profile", "profile__store").order_by("username")
+        return Response(PanelUserSerializer(qs, many=True).data)
+
+    def post(self, request):
+        serializer = PanelUserCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        AuditLog.objects.create(
+            actor=request.user,
+            action="user_created",
+            target_model="User",
+            target_id=str(user.id),
+            changes_json={"username": user.username, "role": get_user_role(user)},
+        )
+        return Response(PanelUserSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+class PanelUserDetailView(APIView):
+    permission_classes = [IsSuperAdmin]
+
+    def patch(self, request, pk: int):
+        target = get_object_or_404(User.objects.select_related("profile", "profile__store"), pk=pk)
+        if target.id == request.user.id and request.data.get("is_active") is False:
+            return Response(
+                {"detail": "You cannot deactivate your own account."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if "is_active" in request.data:
+            target.is_active = bool(request.data["is_active"])
+            target.save(update_fields=["is_active"])
+            if not target.is_active:
+                Token.objects.filter(user=target).delete()
+            AuditLog.objects.create(
+                actor=request.user,
+                action="user_status_changed",
+                target_model="User",
+                target_id=str(target.id),
+                changes_json={"username": target.username, "is_active": target.is_active},
+            )
+        return Response(PanelUserSerializer(target).data)
 
 
 class TenantMyStoreView(APIView):
@@ -290,10 +340,12 @@ class TenantMyStoreView(APIView):
             )
         store = profile.store
         promos = PanelPromoSerializer(store.promotions.all()[:20], many=True).data
+        products = ProductBriefSerializer(store.products.filter(is_active=True)[:24], many=True).data
         return Response(
             {
                 "store": StoreCompactSerializer(store).data,
                 "promotions": promos,
+                "products": products,
             }
         )
 

@@ -13,18 +13,20 @@ import {
   Tag,
   Users,
 } from "lucide-react";
+import { useLanguage } from "./LanguageProvider";
 import {
   getCurrentUser,
   getSavedToken,
   logoutPanel,
-  roleLabelUz,
+  roleLabel,
   type PanelUser,
   type UserRole,
 } from "@/lib/panelApi";
 
 interface NavItem {
   href: string;
-  label: string;
+  labelUz: string;
+  labelRu: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   roles: UserRole[];
 }
@@ -32,43 +34,50 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/panel",
-    label: "Umumiy",
+    labelUz: "Umumiy",
+    labelRu: "Обзор",
     icon: LayoutDashboard,
     roles: ["superadmin", "content_manager", "tenant", "analyst"],
   },
   {
     href: "/panel/analytics",
-    label: "Analitika",
+    labelUz: "Analitika",
+    labelRu: "Аналитика",
     icon: BarChart3,
     roles: ["superadmin", "analyst"],
   },
   {
     href: "/panel/moderation",
-    label: "Moderatsiya",
+    labelUz: "Moderatsiya",
+    labelRu: "Модерация",
     icon: CheckSquare,
     roles: ["superadmin", "content_manager"],
   },
   {
     href: "/panel/stores",
-    label: "Do'konlar",
+    labelUz: "Do'konlar",
+    labelRu: "Магазины",
     icon: ShoppingBag,
     roles: ["superadmin", "content_manager"],
   },
   {
     href: "/panel/promos",
-    label: "Aksiyalar",
+    labelUz: "Aksiyalar",
+    labelRu: "Акции",
     icon: Tag,
     roles: ["superadmin", "content_manager"],
   },
   {
     href: "/panel/my-store",
-    label: "Mening do'konim",
+    labelUz: "Mening do'konim",
+    labelRu: "Мой магазин",
     icon: Store,
     roles: ["tenant"],
   },
   {
     href: "/panel/users",
-    label: "Foydalanuvchilar",
+    labelUz: "Foydalanuvchilar",
+    labelRu: "Пользователи",
     icon: Users,
     roles: ["superadmin"],
   },
@@ -81,6 +90,7 @@ export function PanelShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { lang } = useLanguage();
   const [user, setUser] = useState<PanelUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -115,11 +125,10 @@ export function PanelShell({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-      {/* Sidebar */}
       <aside className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-20 lg:col-span-3">
         <div className="border-b border-[var(--border)] pb-4">
           <span className="inline-flex rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
-            {roleLabelUz(user.role)}
+            {roleLabel(user.role, lang)}
           </span>
           <div className="mt-2 truncate text-base font-semibold text-[var(--ink)]">
             {user.full_name}
@@ -131,7 +140,7 @@ export function PanelShell({
         </div>
 
         <nav className="mt-3 flex flex-wrap gap-1 lg:flex-col" aria-label="Panel navigation">
-          {allowedNav.map(({ href, label, icon: Icon }) => {
+          {allowedNav.map(({ href, labelUz, labelRu, icon: Icon }) => {
             const active = pathname === href;
             return (
               <Link
@@ -144,7 +153,7 @@ export function PanelShell({
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-                <span>{label}</span>
+                <span>{lang === "ru" ? labelRu : labelUz}</span>
               </Link>
             );
           })}
@@ -157,12 +166,11 @@ export function PanelShell({
             className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--copper-soft)] hover:text-[var(--copper)]"
           >
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.8} />
-            Chiqish
+            {lang === "ru" ? "Выйти" : "Chiqish"}
           </button>
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="min-w-0 lg:col-span-9">{children(user)}</div>
     </div>
   );

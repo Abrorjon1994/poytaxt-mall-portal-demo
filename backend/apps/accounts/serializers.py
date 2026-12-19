@@ -173,7 +173,8 @@ class ModerationReviewSerializer(serializers.Serializer):
 
 class TenantSubmissionSerializer(serializers.Serializer):
     request_type = serializers.ChoiceField(
-        choices=["store_update", "promo_request"], default="store_update"
+        choices=["store_update", "promo_request", "product_request"],
+        default="store_update",
     )
     working_hours = serializers.CharField(required=False, allow_blank=True, max_length=60)
     phone = serializers.CharField(required=False, allow_blank=True, max_length=32)
@@ -183,6 +184,10 @@ class TenantSubmissionSerializer(serializers.Serializer):
     promo_title_uz = serializers.CharField(required=False, allow_blank=True, max_length=160)
     promo_title_ru = serializers.CharField(required=False, allow_blank=True, max_length=160)
     promo_discount = serializers.CharField(required=False, allow_blank=True, max_length=40)
+    product_name_uz = serializers.CharField(required=False, allow_blank=True, max_length=140)
+    product_name_ru = serializers.CharField(required=False, allow_blank=True, max_length=140)
+    product_price_uzs = serializers.IntegerField(required=False, min_value=0)
+    product_in_stock = serializers.BooleanField(required=False, default=True)
     message = serializers.CharField(required=False, allow_blank=True, max_length=500)
 
 
@@ -222,3 +227,44 @@ class PanelUserSerializer(serializers.ModelSerializer):
     def get_store_name(self, obj) -> str:
         profile = getattr(obj, "profile", None)
         return profile.store.name if profile and profile.store_id else ""
+
+
+class PanelUserCreateSerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=150)
+    full_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    email = serializers.EmailField(required=False, allow_blank=True, default="")
+    password = serializers.CharField(min_length=6, write_only=True)
+    role = serializers.ChoiceField(choices=UserProfile.Role.choices)
+    store_id = serializers.IntegerField(required=False, allow_null=True)
+
+    def validate_username(self, value: str) -> str:
+        cleaned = value.strip()
+        if User.objects.filter(username__iexact=cleaned).exists():
+            raise serializers.ValidationError("This username already exists.")
+        return cleaned
+
+    def validate(self, attrs):
+        role = attrs["role"]
+        store_id = attrs.get("store_id")
+        if role == UserProfile.Role.TENANT:
+            if not store_id or not Store.objects.filter(pk=store_id).exists():
+                raise serializers.ValidationError(
+                    {"store_id": "Tenant role requires a valid store."}
+                )
+        return attrs
+
+    def create(self, validated_data):
+        role = validated_data["role"]
+        store_id = validated_data.get("store_id")
+        is_super = role == UserProfile.Role.SUPERADMIN
+        user = User.objects.create_user(
+            username=validated_data["username"],
+            email=validated_data.get("email", ""),
+            password=validated_data["password"],
+            first_name=validated_data.get("full_name", "").strip(),
+            is_staff=is_super,
+            is_superuser=is_super,
+        )
+        store = Store.objects.filter(pk=store_id).first() if role == UserProfile.Role.TENANT else None
+        UserProfile.objects.create(user=user, role=role, store=store)
+        return user

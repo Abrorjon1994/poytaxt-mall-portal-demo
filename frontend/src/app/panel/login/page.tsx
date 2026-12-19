@@ -3,17 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { loginPanel } from "@/lib/panelApi";
 
 const DEMO_ROLES = [
-  { username: "demo_admin", label: "Superadmin", desc: "To'liq boshqaruv + rollar" },
-  { username: "demo_manager", label: "Kontent-menejer", desc: "Do'konlar, aksiyalar, moderatsiya" },
-  { username: "demo_tenant", label: "Ijarachi (Passo)", desc: "Faqat o'z do'koni kabineti" },
-  { username: "demo_analyst", label: "Analitik", desc: "Hisobotlar va CSV eksport" },
+  { username: "demo_admin", uz: "Superadmin", ru: "Суперадмин", descUz: "To'liq boshqaruv + rollar", descRu: "Полный доступ и роли" },
+  { username: "demo_manager", uz: "Kontent-menejer", ru: "Контент-менеджер", descUz: "Do'konlar, aksiyalar, moderatsiya", descRu: "Магазины, акции, модерация" },
+  { username: "demo_tenant", uz: "Ijarachi (Passo)", ru: "Арендатор (Passo)", descUz: "Faqat o'z do'koni kabineti", descRu: "Кабинет своего магазина" },
+  { username: "demo_analyst", uz: "Analitik", ru: "Аналитик", descUz: "Hisobotlar va CSV eksport", descRu: "Отчёты и CSV-экспорт" },
 ];
 
 export default function PanelLoginPage() {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const ru = lang === "ru";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -48,13 +51,15 @@ export default function PanelLoginPage() {
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
           <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} />
-          Boshqaruv kabineti
+          {ru ? "Панель управления" : "Boshqaruv kabineti"}
         </div>
         <h1 className="mt-3 font-display text-4xl font-medium text-[var(--ink)]">
-          Tizimga kirish
+          {ru ? "Вход в систему" : "Tizimga kirish"}
         </h1>
         <p className="mt-1 text-sm text-[var(--ink-muted)]">
-          Rolingizga mos kabinet avtomatik ochiladi (Superadmin, Menejer, Ijarachi, Analitik).
+          {ru
+            ? "Откроется кабинет согласно вашей роли (Суперадмин, Менеджер, Арендатор, Аналитик)."
+            : "Rolingizga mos kabinet avtomatik ochiladi (Superadmin, Menejer, Ijarachi, Analitik)."}
         </p>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
@@ -117,8 +122,12 @@ export default function PanelLoginPage() {
               onClick={() => void doLogin(item.username, "Demo1234!")}
               className="cursor-pointer rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3 text-left transition-colors hover:border-[var(--copper-soft)] hover:bg-[var(--surface-muted)]"
             >
-              <div className="text-sm font-semibold text-[var(--ink)]">{item.label}</div>
-              <div className="mt-0.5 text-xs text-[var(--ink-muted)]">{item.desc}</div>
+              <div className="text-sm font-semibold text-[var(--ink)]">
+                {ru ? item.ru : item.uz}
+              </div>
+              <div className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                {ru ? item.descRu : item.descUz}
+              </div>
             </button>
           ))}
         </div>

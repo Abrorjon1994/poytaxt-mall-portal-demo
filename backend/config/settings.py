@@ -124,9 +124,9 @@ REST_FRAMEWORK = {
 }
 
 UNFOLD = {
-    "SITE_TITLE": "Poytaxt Admin",
-    "SITE_HEADER": "Poytaxt Savdo Majmuasi",
-    "SITE_SUBHEADER": "Back-office & RBAC",
+    "SITE_TITLE": "Poytaxt Dev Console",
+    "SITE_HEADER": "Poytaxt Dev Console",
+    "SITE_SUBHEADER": "Technical Back-office (Django)",
 }
 
 PUBLIC_WEB_URL = os.getenv("PUBLIC_WEB_URL", "http://localhost:3000").rstrip("/")

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Category, Floor, Promotion, Store
+from .models import Category, Floor, Product, Promotion, Store
 
 
 class FloorSerializer(serializers.ModelSerializer):
@@ -85,8 +85,15 @@ class StoreListSerializer(serializers.ModelSerializer):
         ]
 
 
+class ProductBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product
+        fields = ["id", "name_uz", "name_ru", "price_uzs", "in_stock"]
+
+
 class StoreDetailSerializer(StoreListSerializer):
     active_promotions = serializers.SerializerMethodField()
+    products = serializers.SerializerMethodField()
 
     class Meta(StoreListSerializer.Meta):
         fields = StoreListSerializer.Meta.fields + [
@@ -94,8 +101,13 @@ class StoreDetailSerializer(StoreListSerializer):
             "description_ru",
             "keywords",
             "active_promotions",
+            "products",
         ]
 
     def get_active_promotions(self, obj: Store):
         qs = obj.promotions.active_now()
         return PromotionBriefSerializer(qs, many=True).data
+
+    def get_products(self, obj: Store):
+        qs = obj.products.filter(is_active=True)[:24]
+        return ProductBriefSerializer(qs, many=True).data

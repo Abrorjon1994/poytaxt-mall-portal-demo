@@ -126,3 +126,21 @@ class Promotion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.store.name}: {self.title_uz}"
+
+
+class Product(models.Model):
+    store = models.ForeignKey(
+        Store, on_delete=models.CASCADE, related_name="products"
+    )
+    name_uz = models.CharField(max_length=140)
+    name_ru = models.CharField(max_length=140)
+    price_uzs = models.PositiveIntegerField(help_text="Price in UZS")
+    in_stock = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "name_uz"]
+
+    def __str__(self) -> str:
+        return f"{self.store.name} — {self.name_uz} ({self.price_uzs} UZS)"

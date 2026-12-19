@@ -1,7 +1,7 @@
 from django.contrib import admin
 from unfold.admin import ModelAdmin
 
-from .models import Category, Floor, Promotion, Store
+from .models import Category, Floor, Product, Promotion, Store
 
 
 @admin.register(Floor)
@@ -30,3 +30,10 @@ class PromotionAdmin(ModelAdmin):
     list_display = ("title_uz", "store", "discount_label", "starts_at", "ends_at", "is_active")
     list_filter = ("is_active", "store__floor")
     search_fields = ("title_uz", "title_ru", "store__name")
+
+
+@admin.register(Product)
+class ProductAdmin(ModelAdmin):
+    list_display = ("name_uz", "store", "price_uzs", "in_stock", "is_active")
+    list_filter = ("in_stock", "is_active", "store__floor")
+    search_fields = ("name_uz", "name_ru", "store__name")

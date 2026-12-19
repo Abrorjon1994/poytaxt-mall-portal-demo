@@ -56,11 +56,20 @@ export interface Store {
   active_promo_count: number;
 }
 
+export interface ProductBrief {
+  id: number;
+  name_uz: string;
+  name_ru: string;
+  price_uzs: number;
+  in_stock: boolean;
+}
+
 export interface StoreDetail extends Store {
   description_uz: string;
   description_ru: string;
   keywords: string;
   active_promotions: PromotionBrief[];
+  products: ProductBrief[];
 }
 
 export const API_BASE_URL = (

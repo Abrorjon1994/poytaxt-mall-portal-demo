@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from apps.directory.models import Category, Floor, Promotion, Store
+from apps.directory.models import Category, Floor, Product, Promotion, Store
 
 
 CATEGORIES = [
@@ -548,8 +548,32 @@ class Command(BaseCommand):
                 },
             )
 
+        products = [
+            ("passo", "Italiya klassik charmli tufli", "Классические кожаные туфли", 890000, True),
+            ("passo", "Kundalik zamsh lofer", "Повседневные замшевые лоферы", 740000, True),
+            ("atelier-nur", "Kashemir palto (bej)", "Кашемировое пальто (бежевое)", 2450000, True),
+            ("atelier-nur", "Ipak bluzka", "Шёлковая блузка", 580000, True),
+            ("nota", "Santal Wood Eau de Parfum 50ml", "Santal Wood Eau de Parfum 50мл", 1150000, True),
+            ("nota", "Uy uchun diffuzor (Amber)", "Диффузор для дома (Amber)", 320000, True),
+            ("silk-road-coffee", "Flat White 250ml", "Флэт Уайт 250мл", 32000, True),
+            ("silk-road-coffee", "Bodomli kruassan", "Миндальный круассан", 28000, True),
+            ("sportline", "Yugurish krossovkasi AeroRun", "Беговые кроссовки AeroRun", 1290000, True),
+            ("pasta-bistro", "Truffle Alfredo Pasta", "Паста Альфредо с трюфелем", 95000, True),
+        ]
+        for store_slug, name_uz, name_ru, price_uzs, in_stock in products:
+            Product.objects.update_or_create(
+                store=store_map[store_slug],
+                name_uz=name_uz,
+                defaults={
+                    "name_ru": name_ru,
+                    "price_uzs": price_uzs,
+                    "in_stock": in_stock,
+                    "is_active": True,
+                },
+            )
+
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded: {len(FLOORS)} floors, {len(CATEGORIES)} categories, {len(STORES)} stores, {len(promos)} promos (8 active, 1 expired)."
+                f"Seeded: {len(FLOORS)} floors, {len(CATEGORIES)} categories, {len(STORES)} stores, {len(promos)} promos (8 active, 1 expired), {len(products)} products."
             )
         )

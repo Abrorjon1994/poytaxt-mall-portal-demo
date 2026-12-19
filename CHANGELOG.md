@@ -2,6 +2,17 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Stage 8: Products showcase, Superadmin user creation, UZ/RU panel & /dev-console/ (0.8.0)
+
+### Added
+- `Product` model (`store`, `name_uz`, `name_ru`, `price_uzs`, `in_stock`, `is_active`), 10 seeded demo products, and public showcase on `/stores/[slug]`
+- Tenant product submission (`product_request`) in `/panel/my-store` with automatic live `Product` creation upon Manager/Superadmin moderation approval
+- Superadmin user creation (`POST /api/panel/users/`) and active-status toggling (`PATCH /api/panel/users/<id>/`) with self-deactivation guard + UI form in `/panel/users`
+- Bilingual `UZ / RU` support across the `/panel` sidebar, login, users, and tenant cabinet
+
+### Changed
+- Renamed Django technical back-office URL from `/admin/` to `/dev-console/` ("Poytaxt Dev Console", kept in English for developers)
+
 ## 2026-12-19 — Stage 7: Modern Next.js /panel UI for 4 roles (0.7.0)
 
 ### Added

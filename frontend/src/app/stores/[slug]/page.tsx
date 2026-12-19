@@ -164,6 +164,50 @@ export default function StoreDetailPage() {
         </div>
       </section>
 
+      {/* Products showcase */}
+      {store.products && store.products.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
+            {lang === "ru" ? "Товары и цены" : "Mahsulotlar va narxlar"}
+          </h2>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {store.products.map((item) => (
+              <article
+                key={item.id}
+                className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[var(--ink)]">
+                    {pickText(lang, item.name_uz, item.name_ru)}
+                  </h3>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      item.in_stock
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {item.in_stock
+                      ? lang === "ru"
+                        ? "В наличии"
+                        : "Mavjud"
+                      : lang === "ru"
+                      ? "Нет"
+                      : "Tugagan"}
+                  </span>
+                </div>
+                <div className="mt-3 font-display text-2xl font-medium text-[var(--copper)]">
+                  {item.price_uzs.toLocaleString("ru-RU")}{" "}
+                  <span className="font-sans text-xs font-medium text-[var(--ink-muted)]">
+                    {lang === "ru" ? "сум" : "so'm"}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Active Promotions for this store */}
       <section className="space-y-4">
         <h2 className="font-display text-3xl font-medium text-[var(--ink)]">

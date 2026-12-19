@@ -4,7 +4,7 @@
 
 ## Holat
 
-- **Versiya:** `0.7.0` (To'liq MVP + 4 ta rol uchun zamonaviy `/panel` kabineti + `django-unfold` tayyor! Keyingi qadam: GitHub'ga push va live deploy — [docs/DEPLOY.md](docs/DEPLOY.md))
+- **Versiya:** `0.8.0` (To'liq MVP + 4 ta rol uchun UZ/RU `/panel` kabineti + Mahsulotlar vitrinasi + `/dev-console/` tayyor! Keyingi qadam: GitHub'ga push va live deploy — [docs/DEPLOY.md](docs/DEPLOY.md))
 - **Live URL:** _(deploy qilingach shu yerga qo'shiladi)_
 
 ## Asosiy imkoniyatlar (MVP)

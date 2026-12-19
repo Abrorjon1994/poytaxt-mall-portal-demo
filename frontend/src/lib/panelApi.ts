@@ -1,4 +1,5 @@
-import { API_BASE_URL } from "./api";
+import { API_BASE_URL, type ProductBrief } from "./api";
+import type { Lang } from "./i18n";
 
 export type UserRole = "superadmin" | "content_manager" | "tenant" | "analyst";
 
@@ -250,9 +251,34 @@ export function getPanelUsers(): Promise<PanelUserRow[]> {
   return authFetch<PanelUserRow[]>("/api/panel/users/");
 }
 
+export function createPanelUser(payload: {
+  username: string;
+  full_name: string;
+  email?: string;
+  password: string;
+  role: UserRole;
+  store_id?: number | null;
+}): Promise<PanelUserRow> {
+  return authFetch<PanelUserRow>("/api/panel/users/", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function patchPanelUser(
+  id: number,
+  payload: { is_active: boolean }
+): Promise<PanelUserRow> {
+  return authFetch<PanelUserRow>(`/api/panel/users/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getTenantMyStore(): Promise<{
   store: PanelStoreCompact;
   promotions: PanelPromoRow[];
+  products: ProductBrief[];
 }> {
   return authFetch("/api/panel/tenant/store/");
 }
@@ -261,7 +287,9 @@ export function getTenantRequests(): Promise<ModerationRow[]> {
   return authFetch<ModerationRow[]>("/api/panel/tenant/requests/");
 }
 
-export function submitTenantRequest(payload: Record<string, string>): Promise<ModerationRow> {
+export function submitTenantRequest(
+  payload: Record<string, string | number | boolean>
+): Promise<ModerationRow> {
   return authFetch<ModerationRow>("/api/panel/tenant/requests/", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -289,7 +317,19 @@ export async function downloadAnalyticsCsv(days: number): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-export function roleLabelUz(role: UserRole): string {
+export function roleLabel(role: UserRole, lang: Lang = "uz"): string {
+  if (lang === "ru") {
+    switch (role) {
+      case "superadmin":
+        return "Суперадмин";
+      case "content_manager":
+        return "Контент-менеджер";
+      case "tenant":
+        return "Арендатор";
+      case "analyst":
+        return "Аналитик";
+    }
+  }
   switch (role) {
     case "superadmin":
       return "Superadmin";
@@ -300,4 +340,8 @@ export function roleLabelUz(role: UserRole): string {
     case "analyst":
       return "Analitik";
   }
+}
+
+export function roleLabelUz(role: UserRole): string {
+  return roleLabel(role, "uz");
 }

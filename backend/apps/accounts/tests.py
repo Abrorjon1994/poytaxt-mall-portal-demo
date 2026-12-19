@@ -108,3 +108,47 @@ class AccountsRbacApiTests(TestCase):
         self.assertTrue(
             AuditLog.objects.filter(action="moderation_approved", target_id=str(passo.id)).exists()
         )
+
+    def test_superadmin_creates_user_and_tenant_submits_product(self):
+        from apps.directory.models import Product
+
+        # Superadmin creates a new content manager
+        self._login_as("demo_admin")
+        created = self.client.post(
+            reverse("panel-user-list"),
+            {
+                "username": "new_mgr",
+                "full_name": "New Manager",
+                "password": "StrongPass123",
+                "role": UserProfile.Role.CONTENT_MANAGER,
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["role"], UserProfile.Role.CONTENT_MANAGER)
+
+        # Tenant submits a new product for Passo
+        self._login_as("demo_tenant")
+        prod_req = self.client.post(
+            reverse("panel-tenant-requests"),
+            {
+                "request_type": "product_request",
+                "product_name_uz": "Yangi sport tufli",
+                "product_name_ru": "Новые спортивные туфли",
+                "product_price_uzs": 650000,
+                "product_in_stock": True,
+            },
+            format="json",
+        )
+        self.assertEqual(prod_req.status_code, 201)
+        self.assertFalse(Product.objects.filter(name_uz="Yangi sport tufli").exists())
+
+        # Manager approves -> Product goes live automatically
+        self._login_as("demo_manager")
+        review = self.client.post(
+            reverse("panel-moderation-review", kwargs={"pk": prod_req.data["id"]}),
+            {"status": "approved", "note": "OK"},
+            format="json",
+        )
+        self.assertEqual(review.status_code, 200)
+        self.assertTrue(Product.objects.filter(name_uz="Yangi sport tufli", price_uzs=650000).exists())

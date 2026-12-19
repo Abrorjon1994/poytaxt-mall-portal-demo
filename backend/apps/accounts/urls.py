@@ -12,6 +12,7 @@ from .views import (
     PanelPromoListCreateView,
     PanelStoreDetailView,
     PanelStoreListCreateView,
+    PanelUserDetailView,
     PanelUserListView,
     TenantMyStoreView,
     TenantRequestListCreateView,
@@ -37,6 +38,7 @@ panel_urlpatterns = [
     ),
     path("audit/", PanelAuditLogListView.as_view(), name="panel-audit-list"),
     path("users/", PanelUserListView.as_view(), name="panel-user-list"),
+    path("users/<int:pk>/", PanelUserDetailView.as_view(), name="panel-user-detail"),
     path("tenant/store/", TenantMyStoreView.as_view(), name="panel-tenant-store"),
     path("tenant/requests/", TenantRequestListCreateView.as_view(), name="panel-tenant-requests"),
 ]

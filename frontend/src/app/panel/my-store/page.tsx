@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Send } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { PanelShell } from "@/components/PanelShell";
+import type { ProductBrief } from "@/lib/api";
+import { pickText } from "@/lib/i18n";
 import {
   getTenantMyStore,
   getTenantRequests,
@@ -13,10 +16,16 @@ import {
 } from "@/lib/panelApi";
 
 function TenantCabinetBody() {
+  const { lang } = useLanguage();
+  const ru = lang === "ru";
+
   const [store, setStore] = useState<PanelStoreCompact | null>(null);
   const [promos, setPromos] = useState<PanelPromoRow[]>([]);
+  const [products, setProducts] = useState<ProductBrief[]>([]);
   const [requests, setRequests] = useState<ModerationRow[]>([]);
-  const [mode, setMode] = useState<"store_update" | "promo_request">("store_update");
+  const [mode, setMode] = useState<"store_update" | "promo_request" | "product_request">(
+    "product_request"
+  );
 
   // Store update fields
   const [workingHours, setWorkingHours] = useState("");
@@ -27,8 +36,14 @@ function TenantCabinetBody() {
   const [promoTitleUz, setPromoTitleUz] = useState("");
   const [promoTitleRu, setPromoTitleRu] = useState("");
   const [promoDiscount, setPromoDiscount] = useState("");
-  const [message, setMessage] = useState("");
 
+  // Product request fields
+  const [prodNameUz, setProdNameUz] = useState("");
+  const [prodNameRu, setProdNameRu] = useState("");
+  const [prodPrice, setProdPrice] = useState("");
+  const [prodInStock, setProdInStock] = useState(true);
+
+  const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -39,6 +54,7 @@ function TenantCabinetBody() {
     ]);
     setStore(storeData.store);
     setPromos(storeData.promotions);
+    setProducts(storeData.products || []);
     setRequests(reqData);
     setWorkingHours(storeData.store.working_hours);
     setPhone(storeData.store.phone);
@@ -54,28 +70,46 @@ function TenantCabinetBody() {
     setSubmitting(true);
     setNotice("");
     try {
-      const payload: Record<string, string> =
-        mode === "store_update"
-          ? {
-              request_type: "store_update",
-              working_hours: workingHours,
-              phone,
-              description_uz: descriptionUz,
-              message,
-            }
-          : {
-              request_type: "promo_request",
-              promo_title_uz: promoTitleUz,
-              promo_title_ru: promoTitleRu || promoTitleUz,
-              promo_discount: promoDiscount,
-              message,
-            };
+      let payload: Record<string, string | number | boolean>;
+      if (mode === "store_update") {
+        payload = {
+          request_type: "store_update",
+          working_hours: workingHours,
+          phone,
+          description_uz: descriptionUz,
+          message,
+        };
+      } else if (mode === "promo_request") {
+        payload = {
+          request_type: "promo_request",
+          promo_title_uz: promoTitleUz,
+          promo_title_ru: promoTitleRu || promoTitleUz,
+          promo_discount: promoDiscount,
+          message,
+        };
+      } else {
+        payload = {
+          request_type: "product_request",
+          product_name_uz: prodNameUz,
+          product_name_ru: prodNameRu || prodNameUz,
+          product_price_uzs: Number(prodPrice) || 0,
+          product_in_stock: prodInStock,
+          message,
+        };
+      }
       await submitTenantRequest(payload);
       setMessage("");
       setPromoTitleUz("");
       setPromoTitleRu("");
       setPromoDiscount("");
-      setNotice("So'rovingiz admin moderatsiya navbatiga yuborildi!");
+      setProdNameUz("");
+      setProdNameRu("");
+      setProdPrice("");
+      setNotice(
+        ru
+          ? "Заявка отправлена в очередь модерации администратора!"
+          : "So'rovingiz admin moderatsiya navbatiga yuborildi!"
+      );
       await load();
     } finally {
       setSubmitting(false);
@@ -90,16 +124,29 @@ function TenantCabinetBody() {
     <div className="space-y-6">
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
         <span className="inline-flex rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
-          {store.floor_number}-qavat · {store.category_name_uz}
+          {store.floor_number}-{ru ? "этаж" : "qavat"} ·{" "}
+          {pickText(lang, store.category_name_uz, store.category_name_ru)}
         </span>
         <h1 className="mt-2 font-display text-4xl font-medium text-[var(--ink)]">
           {store.name}
         </h1>
-        <p className="mt-1 text-sm text-[var(--ink-muted)]">{store.description_uz}</p>
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          {pickText(lang, store.description_uz, store.description_ru)}
+        </p>
         <div className="mt-3 flex flex-wrap gap-4 text-xs font-medium text-[var(--ink)]">
-          <span>Ish vaqti: {store.working_hours}</span>
-          <span>Telefon: {store.phone}</span>
-          <span>Faol aksiyalar: {promos.filter((p) => p.is_currently_active).length}</span>
+          <span>
+            {ru ? "Часы работы" : "Ish vaqti"}: {store.working_hours}
+          </span>
+          <span>
+            {ru ? "Телефон" : "Telefon"}: {store.phone}
+          </span>
+          <span>
+            {ru ? "Товары" : "Mahsulotlar"}: {products.length}
+          </span>
+          <span>
+            {ru ? "Активные акции" : "Faol aksiyalar"}:{" "}
+            {promos.filter((p) => p.is_currently_active).length}
+          </span>
         </div>
       </section>
 
@@ -107,40 +154,87 @@ function TenantCabinetBody() {
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-[var(--ink)]">
-            Moderatsiyaga yangilanish yuborish
+            {ru ? "Отправить на модерацию" : "Moderatsiyaga yuborish"}
           </h2>
-          <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--bg)] p-1">
-            <button
-              type="button"
-              onClick={() => setMode("store_update")}
-              className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold ${
-                mode === "store_update"
-                  ? "bg-[var(--ink)] text-white"
-                  : "text-[var(--ink-muted)]"
-              }`}
-            >
-              Do&apos;kon ma&apos;lumoti
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("promo_request")}
-              className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold ${
-                mode === "promo_request"
-                  ? "bg-[var(--ink)] text-white"
-                  : "text-[var(--ink-muted)]"
-              }`}
-            >
-              Yangi aksiya
-            </button>
+          <div className="inline-flex flex-wrap rounded-full border border-[var(--border)] bg-[var(--bg)] p-1">
+            {[
+              { id: "product_request" as const, uz: "Yangi mahsulot", ru: "Новый товар" },
+              { id: "promo_request" as const, uz: "Yangi aksiya", ru: "Новая акция" },
+              { id: "store_update" as const, uz: "Do'kon ma'lumoti", ru: "Данные магазина" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setMode(tab.id)}
+                className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold ${
+                  mode === tab.id
+                    ? "bg-[var(--ink)] text-white"
+                    : "text-[var(--ink-muted)]"
+                }`}
+              >
+                {ru ? tab.ru : tab.uz}
+              </button>
+            ))}
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          {mode === "store_update" ? (
+          {mode === "product_request" ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-[var(--ink-muted)]">
-                  Ish vaqti
+                  {ru ? "Название товара (UZ) *" : "Mahsulot nomi (UZ) *"}
+                </label>
+                <input
+                  required
+                  value={prodNameUz}
+                  onChange={(e) => setProdNameUz(e.target.value)}
+                  placeholder="Masalan: Charm mokasin"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--ink-muted)]">
+                  {ru ? "Название товара (RU)" : "Mahsulot nomi (RU)"}
+                </label>
+                <input
+                  value={prodNameRu}
+                  onChange={(e) => setProdNameRu(e.target.value)}
+                  placeholder="Кожаные мокасины"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--ink-muted)]">
+                  {ru ? "Цена (сум) *" : "Narxi (so'm) *"}
+                </label>
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  value={prodPrice}
+                  onChange={(e) => setProdPrice(e.target.value)}
+                  placeholder="650000"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)]"
+                />
+              </div>
+              <div className="flex items-end pb-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--ink)]">
+                  <input
+                    type="checkbox"
+                    checked={prodInStock}
+                    onChange={(e) => setProdInStock(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--copper)]"
+                  />
+                  {ru ? "В наличии" : "Sotuvda mavjud"}
+                </label>
+              </div>
+            </div>
+          ) : mode === "store_update" ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[var(--ink-muted)]">
+                  {ru ? "Часы работы" : "Ish vaqti"}
                 </label>
                 <input
                   value={workingHours}
@@ -150,7 +244,7 @@ function TenantCabinetBody() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--ink-muted)]">
-                  Telefon
+                  {ru ? "Телефон" : "Telefon"}
                 </label>
                 <input
                   value={phone}
@@ -160,7 +254,7 @@ function TenantCabinetBody() {
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[var(--ink-muted)]">
-                  Tavsif (UZ)
+                  {ru ? "Описание (UZ)" : "Tavsif (UZ)"}
                 </label>
                 <textarea
                   rows={2}
@@ -174,7 +268,7 @@ function TenantCabinetBody() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-[var(--ink-muted)]">
-                  Aksiya sarlavhasi (UZ) *
+                  {ru ? "Заголовок акции (UZ) *" : "Aksiya sarlavhasi (UZ) *"}
                 </label>
                 <input
                   required
@@ -186,18 +280,18 @@ function TenantCabinetBody() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--ink-muted)]">
-                  Chegirma belgisi
+                  {ru ? "Скидка" : "Chegirma belgisi"}
                 </label>
                 <input
                   value={promoDiscount}
                   onChange={(e) => setPromoDiscount(e.target.value)}
-                  placeholder="-20% yoki 1+1"
+                  placeholder="-20% / 1+1"
                   className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)]"
                 />
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[var(--ink-muted)]">
-                  Aksiya sarlavhasi (RU)
+                  {ru ? "Заголовок акции (RU)" : "Aksiya sarlavhasi (RU)"}
                 </label>
                 <input
                   value={promoTitleRu}
@@ -211,12 +305,11 @@ function TenantCabinetBody() {
 
           <div>
             <label className="block text-xs font-medium text-[var(--ink-muted)]">
-              Qo&apos;shimcha izoh (admin uchun)
+              {ru ? "Комментарий для модератора" : "Qo'shimcha izoh (admin uchun)"}
             </label>
             <input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Shartlar yoki muddat..."
               className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)]"
             />
           </div>
@@ -233,55 +326,84 @@ function TenantCabinetBody() {
             className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--copper)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--copper-hover)] disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
-            {submitting ? "Yuborilmoqda..." : "Moderatsiyaga yuborish"}
+            {submitting
+              ? "..."
+              : ru
+              ? "Отправить на модерацию"
+              : "Moderatsiyaga yuborish"}
           </button>
         </form>
+      </section>
+
+      {/* Current Live Products */}
+      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h2 className="text-base font-semibold text-[var(--ink)]">
+          {ru ? `Товары на сайте (${products.length})` : `Saytdagi mahsulotlarim (${products.length})`}
+        </h2>
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {products.map((p) => (
+            <div
+              key={p.id}
+              className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs"
+            >
+              <span className="font-semibold text-[var(--ink)]">
+                {pickText(lang, p.name_uz, p.name_ru)}
+              </span>
+              <span className="font-semibold text-[var(--copper)]">
+                {p.price_uzs.toLocaleString("ru-RU")} {ru ? "сум" : "so'm"}
+              </span>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Tenant Request History */}
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
         <h2 className="text-base font-semibold text-[var(--ink)]">
-          Yuborilgan so&apos;rovlarim ({requests.length})
+          {ru ? `Мои заявки (${requests.length})` : `Yuborilgan so'rovlarim (${requests.length})`}
         </h2>
         <div className="mt-4 space-y-2.5">
-          {requests.length === 0 ? (
-            <p className="text-xs text-[var(--ink-muted)]">Hali so&apos;rov yuborilmagan.</p>
-          ) : (
-            requests.map((r) => (
-              <div
-                key={r.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs"
-              >
-                <div>
-                  <span className="font-semibold text-[var(--ink)]">#{r.id}</span>{" "}
-                  <span className="text-[var(--ink-muted)]">
-                    {r.payload_json.promo_title_uz ||
-                      r.payload_json.working_hours ||
-                      r.payload_json.message ||
-                      "Yangilanish"}
-                  </span>
-                  {r.review_note && (
-                    <span className="ml-2 text-[var(--copper)]">· {r.review_note}</span>
-                  )}
-                </div>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                    r.status === "approved"
-                      ? "bg-emerald-100 text-emerald-800"
-                      : r.status === "rejected"
-                      ? "bg-rose-100 text-rose-800"
-                      : "bg-[var(--copper-tint)] text-[var(--copper)]"
-                  }`}
-                >
-                  {r.status === "approved"
-                    ? "Tasdiqlangan"
-                    : r.status === "rejected"
-                    ? "Rad etilgan"
-                    : "Kutilmoqda"}
+          {requests.map((r) => (
+            <div
+              key={r.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs"
+            >
+              <div>
+                <span className="font-semibold text-[var(--ink)]">#{r.id}</span>{" "}
+                <span className="text-[var(--ink-muted)]">
+                  {r.payload_json.product_name_uz ||
+                    r.payload_json.promo_title_uz ||
+                    r.payload_json.working_hours ||
+                    r.payload_json.message ||
+                    "Update"}
                 </span>
+                {r.review_note && (
+                  <span className="ml-2 text-[var(--copper)]">· {r.review_note}</span>
+                )}
               </div>
-            ))
-          )}
+              <span
+                className={`rounded-full px-2.5 py-0.5 font-semibold ${
+                  r.status === "approved"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : r.status === "rejected"
+                    ? "bg-rose-100 text-rose-800"
+                    : "bg-[var(--copper-tint)] text-[var(--copper)]"
+                }`}
+              >
+                {r.status === "approved"
+                  ? ru
+                    ? "Одобрено"
+                    : "Tasdiqlangan"
+                  : r.status === "rejected"
+                  ? ru
+                    ? "Отклонено"
+                    : "Rad etilgan"
+                  : ru
+                  ? "Ожидает"
+                  : "Kutilmoqda"}
+              </span>
+            </div>
+          ))}
         </div>
       </section>
     </div>

@@ -4,12 +4,12 @@ from django.urls import include, path
 from apps.accounts.urls import auth_urlpatterns, panel_urlpatterns
 from apps.directory.views import health_check
 
-admin.site.site_header = "Poytaxt Savdo Majmuasi — Admin"
-admin.site.site_title = "Poytaxt Admin"
-admin.site.index_title = "Boshqaruv paneli"
+admin.site.site_header = "Poytaxt Dev Console"
+admin.site.site_title = "Poytaxt Dev Console"
+admin.site.index_title = "Technical Back-office"
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path("dev-console/", admin.site.urls),
     path("api/health/", health_check, name="api-health"),
     path("api/auth/", include(auth_urlpatterns)),
     path("api/panel/", include(panel_urlpatterns)),
