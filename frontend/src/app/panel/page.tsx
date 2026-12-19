@@ -118,7 +118,7 @@ function KpiCard({
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
       <Icon className="h-5 w-5 text-[var(--copper)]" strokeWidth={1.7} />
-      <div className="mt-3 font-display text-4xl font-medium text-[var(--ink)]">{value}</div>
+      <div className="mt-3 text-3xl font-semibold tabular-nums text-[var(--ink)]">{value}</div>
       <div className="mt-1 text-xs font-medium text-[var(--ink-muted)]">{label}</div>
     </div>
   );

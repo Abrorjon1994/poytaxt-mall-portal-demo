@@ -396,7 +396,7 @@ export function roleLabel(role: UserRole, lang: Lang = "uz"): string {
   if (lang === "ru") {
     switch (role) {
       case "superadmin":
-        return "Суперадмин";
+        return "Админ";
       case "content_manager":
         return "Контент-менеджер";
       case "tenant":
@@ -407,7 +407,7 @@ export function roleLabel(role: UserRole, lang: Lang = "uz"): string {
   }
   switch (role) {
     case "superadmin":
-      return "Superadmin";
+      return "Admin";
     case "content_manager":
       return "Kontent-menejer";
     case "tenant":

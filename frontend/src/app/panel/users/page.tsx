@@ -89,8 +89,8 @@ function UsersAdminBody({ currentUser }: { currentUser: PanelUser }) {
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
             {ru
-              ? "Суперадмин может добавлять новых пользователей и назначать роли."
-              : "Superadmin yangi foydalanuvchilar qo'shishi va rol biriktirishi mumkin."}
+              ? "Админ может добавлять новых пользователей и назначать роли."
+              : "Admin yangi foydalanuvchilar qo'shishi va rol biriktirishi mumkin."}
           </p>
         </div>
 

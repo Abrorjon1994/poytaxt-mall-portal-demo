@@ -23,6 +23,7 @@ function StoresAdminBody() {
 
   // Mandatory deactivation reason modal state
   const [deactivatingStore, setDeactivatingStore] = useState<PanelStoreRow | null>(null);
+  const [selectedPreset, setSelectedPreset] = useState<string>(PRESET_REASONS[0].uz);
   const [reasonText, setReasonText] = useState("");
   const [savingReason, setSavingReason] = useState(false);
 
@@ -40,6 +41,7 @@ function StoresAdminBody() {
   const handleToggleClick = async (store: PanelStoreRow) => {
     if (store.is_active) {
       setDeactivatingStore(store);
+      setSelectedPreset(PRESET_REASONS[0].uz);
       setReasonText(ru ? PRESET_REASONS[0].ru : PRESET_REASONS[0].uz);
       return;
     }
@@ -193,13 +195,17 @@ function StoresAdminBody() {
             <div className="flex flex-wrap gap-1.5">
               {PRESET_REASONS.map((r) => {
                 const label = ru ? r.ru : r.uz;
+                const active = selectedPreset === r.uz;
                 return (
                   <button
                     key={r.uz}
                     type="button"
-                    onClick={() => setReasonText(label)}
+                    onClick={() => {
+                      setSelectedPreset(r.uz);
+                      setReasonText(label);
+                    }}
                     className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium ${
-                      reasonText === label
+                      active
                         ? "border-[var(--ink)] bg-[var(--ink)] text-white"
                         : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)]"
                     }`}
@@ -208,15 +214,32 @@ function StoresAdminBody() {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPreset("other");
+                  setReasonText("");
+                }}
+                className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium ${
+                  selectedPreset === "other"
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                    : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)]"
+                }`}
+              >
+                {ru ? "Другое" : "Boshqa"}
+              </button>
             </div>
 
-            <input
-              required
-              value={reasonText}
-              onChange={(e) => setReasonText(e.target.value)}
-              placeholder={ru ? "Укажите причину..." : "Sababni yozing..."}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)]"
-            />
+            {selectedPreset === "other" && (
+              <input
+                required
+                autoFocus
+                value={reasonText}
+                onChange={(e) => setReasonText(e.target.value)}
+                placeholder={ru ? "Напишите причину..." : "Sababni yozing..."}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)]"
+              />
+            )}
 
             <div className="flex justify-end gap-2 pt-2">
               <button

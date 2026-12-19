@@ -7,7 +7,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { loginPanel } from "@/lib/panelApi";
 
 const DEMO_ROLES = [
-  { username: "demo_admin", uz: "Superadmin", ru: "Суперадмин", descUz: "To'liq boshqaruv + rollar", descRu: "Полный доступ и роли" },
+  { username: "demo_admin", uz: "Admin", ru: "Админ", descUz: "To'liq boshqaruv + rollar", descRu: "Полный доступ и роли" },
   { username: "demo_manager", uz: "Kontent-menejer", ru: "Контент-менеджер", descUz: "Do'konlar, aksiyalar, moderatsiya", descRu: "Магазины, акции, модерация" },
   { username: "demo_tenant", uz: "Ijarachi (Passo)", ru: "Арендатор (Passo)", descUz: "Faqat o'z do'koni kabineti", descRu: "Кабинет своего магазина" },
   { username: "demo_analyst", uz: "Analitik", ru: "Аналитик", descUz: "Hisobotlar va CSV eksport", descRu: "Отчёты и CSV-экспорт" },
@@ -83,8 +83,8 @@ export default function PanelLoginPage() {
         </h1>
         <p className="mt-1 text-sm text-[var(--ink-muted)]">
           {ru
-            ? "Откроется кабинет согласно вашей роли (Суперадмин, Менеджер, Арендатор, Аналитик)."
-            : "Rolingizga mos kabinet avtomatik ochiladi (Superadmin, Menejer, Ijarachi, Analitik)."}
+            ? "Откроется кабинет согласно вашей роли (Админ, Менеджер, Арендатор, Аналитик)."
+            : "Rolingizga mos kabinet avtomatik ochiladi (Admin, Menejer, Ijarachi, Analitik)."}
         </p>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4">

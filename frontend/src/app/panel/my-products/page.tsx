@@ -351,9 +351,9 @@ function MyProductsBody() {
                       </p>
                     )}
                   </div>
-                  <div className="mt-3 font-display text-2xl font-medium text-[var(--copper)]">
+                  <div className="mt-3 text-lg font-semibold tabular-nums text-[var(--copper)]">
                     {p.price_uzs.toLocaleString("ru-RU")}{" "}
-                    <span className="font-sans text-xs text-[var(--ink-muted)]">
+                    <span className="text-xs font-medium text-[var(--ink-muted)]">
                       {ru ? "сум" : "so'm"}
                     </span>
                   </div>

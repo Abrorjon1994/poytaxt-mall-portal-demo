@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Polish lining numerals, "Boshqa" deactivation reason & Admin label (0.10.1)
+
+### Changed
+- Switched product prices (`740 000 so'm`) and dashboard/analytics KPI numbers from serif hanging numerals to clean `Jost` lining numerals (`tabular-nums`)
+- Added `Boshqa / Другое` chip in the store deactivation modal; custom text input now appears cleanly only when `Boshqa` is selected
+- Simplified user-facing role label `Superadmin` → `Admin` (`Суперадмин` → `Админ`) across `/panel`
+
 ## 2026-12-19 — Stage 10: Tenant inbox badges, dedicated My Products, descriptions & Cancel buttons (0.10.0)
 
 ### Added
