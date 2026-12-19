@@ -1,0 +1,303 @@
+import { API_BASE_URL } from "./api";
+
+export type UserRole = "superadmin" | "content_manager" | "tenant" | "analyst";
+
+export interface PanelStoreCompact {
+  id: number;
+  slug: string;
+  name: string;
+  zone_id: string;
+  floor_number: number;
+  category_name_uz: string;
+  category_name_ru: string;
+  working_hours: string;
+  phone: string;
+  telegram_handle: string;
+  description_uz: string;
+  description_ru: string;
+  is_active: boolean;
+}
+
+export interface PanelUser {
+  id: number;
+  username: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  store: PanelStoreCompact | null;
+}
+
+export interface PanelStoreRow {
+  id: number;
+  slug: string;
+  name: string;
+  zone_id: string;
+  floor: number;
+  floor_number: number;
+  category: number;
+  category_name_uz: string;
+  working_hours: string;
+  phone: string;
+  telegram_handle: string;
+  is_active: boolean;
+}
+
+export interface PanelPromoRow {
+  id: number;
+  store: number;
+  store_name: string;
+  store_slug: string;
+  title_uz: string;
+  title_ru: string;
+  description_uz: string;
+  description_ru: string;
+  discount_label: string;
+  starts_at: string;
+  ends_at: string;
+  is_active: boolean;
+  is_currently_active: boolean;
+}
+
+export interface ModerationRow {
+  id: number;
+  store: number;
+  store_name: string;
+  store_slug: string;
+  floor_number: number;
+  submitted_by_tg_id: string;
+  payload_json: Record<string, string>;
+  status: "pending" | "approved" | "rejected";
+  reviewed_by_username: string;
+  review_note: string;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export interface AuditRow {
+  id: number;
+  actor_username: string;
+  action: string;
+  target_model: string;
+  target_id: string;
+  changes_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface AnalyticsSummary {
+  days: number;
+  total_events: number;
+  by_type: Record<string, number>;
+  by_source: Record<string, number>;
+  top_queries: Array<{ query_text: string; total: number }>;
+  top_stores: Array<{ store__slug: string; store__name: string; total: number }>;
+  daily_counts: Array<{ day: string; total: number }>;
+}
+
+export interface PanelUserRow {
+  id: number;
+  username: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  store_name: string;
+  is_active: boolean;
+}
+
+const TOKEN_KEY = "poytaxt_panel_token";
+
+export function getSavedToken(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(TOKEN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveToken(token: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+async function authFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getSavedToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (token) {
+    headers.Authorization = `Token ${token}`;
+  }
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const errData = await res.json();
+      if (errData?.detail) detail = errData.detail;
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function loginPanel(
+  username: string,
+  password: string
+): Promise<{ token: string; user: PanelUser }> {
+  const data = await authFetch<{ token: string; user: PanelUser }>("/api/auth/login/", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+  saveToken(data.token);
+  return data;
+}
+
+export async function logoutPanel(): Promise<void> {
+  try {
+    await authFetch("/api/auth/logout/", { method: "POST" });
+  } finally {
+    saveToken("");
+  }
+}
+
+export function getCurrentUser(): Promise<PanelUser> {
+  return authFetch<PanelUser>("/api/auth/me/");
+}
+
+export function getPanelOverview(): Promise<Record<string, unknown>> {
+  return authFetch<Record<string, unknown>>("/api/panel/overview/");
+}
+
+export function getPanelStores(): Promise<PanelStoreRow[]> {
+  return authFetch<PanelStoreRow[]>("/api/panel/stores/");
+}
+
+export function patchPanelStore(
+  id: number,
+  payload: Partial<PanelStoreRow>
+): Promise<PanelStoreRow> {
+  return authFetch<PanelStoreRow>(`/api/panel/stores/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getPanelPromos(): Promise<PanelPromoRow[]> {
+  return authFetch<PanelPromoRow[]>("/api/panel/promos/");
+}
+
+export function createPanelPromo(payload: {
+  store: number;
+  title_uz: string;
+  title_ru: string;
+  description_uz: string;
+  description_ru: string;
+  discount_label: string;
+  ends_at: string;
+  is_active: boolean;
+}): Promise<PanelPromoRow> {
+  return authFetch<PanelPromoRow>("/api/panel/promos/", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function patchPanelPromo(
+  id: number,
+  payload: Partial<PanelPromoRow>
+): Promise<PanelPromoRow> {
+  return authFetch<PanelPromoRow>(`/api/panel/promos/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getModerationRequests(statusFilter = ""): Promise<ModerationRow[]> {
+  const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+  return authFetch<ModerationRow[]>(`/api/panel/moderation/${qs}`);
+}
+
+export function reviewModerationRequest(
+  id: number,
+  status: "approved" | "rejected",
+  note: string
+): Promise<ModerationRow> {
+  return authFetch<ModerationRow>(`/api/panel/moderation/${id}/review/`, {
+    method: "POST",
+    body: JSON.stringify({ status, note }),
+  });
+}
+
+export function getAuditLogs(): Promise<AuditRow[]> {
+  return authFetch<AuditRow[]>("/api/panel/audit/");
+}
+
+export function getPanelUsers(): Promise<PanelUserRow[]> {
+  return authFetch<PanelUserRow[]>("/api/panel/users/");
+}
+
+export function getTenantMyStore(): Promise<{
+  store: PanelStoreCompact;
+  promotions: PanelPromoRow[];
+}> {
+  return authFetch("/api/panel/tenant/store/");
+}
+
+export function getTenantRequests(): Promise<ModerationRow[]> {
+  return authFetch<ModerationRow[]>("/api/panel/tenant/requests/");
+}
+
+export function submitTenantRequest(payload: Record<string, string>): Promise<ModerationRow> {
+  return authFetch<ModerationRow>("/api/panel/tenant/requests/", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getAnalyticsSummary(days: number): Promise<AnalyticsSummary> {
+  return authFetch<AnalyticsSummary>(`/api/analytics/summary/?days=${days}`);
+}
+
+export async function downloadAnalyticsCsv(days: number): Promise<void> {
+  const token = getSavedToken();
+  const res = await fetch(`${API_BASE_URL}/api/analytics/export/?days=${days}`, {
+    headers: token ? { Authorization: `Token ${token}` } : {},
+  });
+  if (!res.ok) throw new Error(`Export failed (${res.status})`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `poytaxt-analytics-${days}d.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function roleLabelUz(role: UserRole): string {
+  switch (role) {
+    case "superadmin":
+      return "Superadmin";
+    case "content_manager":
+      return "Kontent-menejer";
+    case "tenant":
+      return "Ijarachi";
+    case "analyst":
+      return "Analitik";
+  }
+}

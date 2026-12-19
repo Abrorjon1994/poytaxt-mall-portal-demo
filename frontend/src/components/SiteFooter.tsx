@@ -34,6 +34,9 @@ export function SiteFooter() {
           <Link href="/about" className="hover:text-[var(--copper)]">
             {t.navAbout}
           </Link>
+          <Link href="/panel" className="font-semibold text-[var(--copper)] hover:underline">
+            Kabinet
+          </Link>
         </div>
       </div>
     </footer>

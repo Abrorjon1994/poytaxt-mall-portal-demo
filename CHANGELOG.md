@@ -2,6 +2,16 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Stage 7: Modern Next.js /panel UI for 4 roles (0.7.0)
+
+### Added
+- Branded Next.js `/panel` workspace with role-based sidebar (`PanelShell`) matching the Poytaxt design system
+- `/panel/login` with 1-click demo login buttons for all 4 TZ roles (Superadmin, Kontent-menejer, Ijarachi, Analitik)
+- `/panel/analytics` visual dashboard: 1d/7d/30d period tabs, KPI strip, daily bar chart, Web vs Bot breakdown, top stores & top searches bars, and CSV download
+- `/panel/moderation` queue with 1-click Approve/Reject + review note (auto-applies store/promo updates) and Audit Log table
+- `/panel/my-store` dedicated Tenant Cabinet for store updates, promo requests, and live moderation status history
+- `/panel/stores`, `/panel/promos`, and Superadmin-only `/panel/users` pages
+
 ## 2026-12-19 — Stage 6: Backend RBAC, Role Panel API & django-unfold (0.6.0)
 
 ### Added

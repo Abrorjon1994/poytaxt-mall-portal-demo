@@ -1,6 +1,6 @@
 ## Now
-Phase 5 (Ship) — MVP code (`0.5.0`) is complete with 17 passing backend tests, clean Next.js build (9/9 routes), working Telegram bot, QR demo page, and `docs/DEPLOY.md`.
-Next: push repo to GitHub, deploy to Vercel + Railway + Neon following `docs/DEPLOY.md`, add live URL to `README.md`, then complete Phase 6 (`PORTFOLIO.md`).
+Phase 5 (Ship) — Full MVP + Hybrid Modern Admin & 4 Role Cabinets (`0.7.0`) are complete with 20 passing backend tests, clean Next.js build, Telegram bot, and `django-unfold`.
+Next: inspect `/panel` (all 4 roles) and `/admin/` locally, then push to GitHub and deploy (`docs/DEPLOY.md`).
 
 ## Open
 - [ ] Push repository and tags to GitHub (`git remote add origin <URL> && git push -u origin main --tags`)
@@ -27,3 +27,5 @@ Next: push repo to GitHub, deploy to Vercel + Railway + Neon following `docs/DEP
 - [x] Stage 3: Interactive 3-floor SVG map, realistic architecture (lifts, escalator, WC), QR demo page, routing (0.3.4)
 - [x] Stage 4: aiogram 3 Telegram bot, concierge UX, promo badges, tenant moderation queue, 15 tests (0.4.1)
 - [x] Stage 5: Analytics API/events, frontend tracking, deploy & rollback docs, 17 tests (0.5.0)
+- [x] Stage 6: Backend RBAC (4 roles), auth/panel APIs, analytics CSV, django-unfold, 20 tests (0.6.0)
+- [x] Stage 7: Modern Next.js /panel UI for Superadmin, Manager, Tenant, and Analyst (0.7.0)
