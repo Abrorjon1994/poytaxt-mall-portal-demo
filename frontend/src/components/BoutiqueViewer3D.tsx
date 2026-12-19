@@ -12,6 +12,33 @@ interface BoutiqueViewer3DProps {
   modelUrl: string;
   storeName: string;
   lang: "uz" | "ru";
+  useDynamicSign?: boolean;
+  fasciaColor?: string;
+}
+
+function createSignTexture(title: string, bgColor: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 160;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const upper = title.toUpperCase();
+    const fontSize = upper.length > 14 ? 58 : upper.length > 10 ? 70 : 82;
+    ctx.font = `600 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(255, 240, 210, 0.35)";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#FCF5E8";
+    ctx.fillText(upper, canvas.width / 2, canvas.height / 2 + 4, canvas.width - 64);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 interface PresetPose {
@@ -23,6 +50,8 @@ export default function BoutiqueViewer3D({
   modelUrl,
   storeName,
   lang,
+  useDynamicSign = false,
+  fasciaColor = "#1A212F",
 }: BoutiqueViewer3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -145,7 +174,29 @@ export default function BoutiqueViewer3D({
         const root = gltf.scene;
         loadedRoot = root;
 
+        let signReplaced = false;
+        let signTexture: THREE.CanvasTexture | null = null;
+        let signMesh: THREE.Mesh | null = null;
+
         root.traverse((child) => {
+          if (child.name.startsWith("Sign_") && useDynamicSign) {
+            // Compute original sign position to align the dynamic plaque precisely
+            const signBox = new THREE.Box3().setFromObject(child);
+            const signCenter = signBox.getCenter(new THREE.Vector3());
+            child.visible = false;
+
+            if (!signReplaced) {
+              signReplaced = true;
+              signTexture = createSignTexture(storeName, fasciaColor);
+              const plaqueGeo = new THREE.PlaneGeometry(4.2, 0.46);
+              const plaqueMat = new THREE.MeshBasicMaterial({ map: signTexture });
+              signMesh = new THREE.Mesh(plaqueGeo, plaqueMat);
+              signMesh.position.set(0, signCenter.y, signBox.max.z + 0.008);
+              scene.add(signMesh);
+            }
+            return;
+          }
+
           if (child instanceof THREE.Mesh) {
             const mat = child.material;
             const isGlass =
@@ -171,6 +222,7 @@ export default function BoutiqueViewer3D({
         // Align boutique bottom to ground
         if (Math.abs(box.min.y) > 0.001) {
           root.position.y -= box.min.y;
+          if (signMesh) (signMesh as THREE.Mesh).position.y -= box.min.y;
           center.y -= box.min.y;
         }
 
@@ -261,7 +313,7 @@ export default function BoutiqueViewer3D({
       }
       renderer.dispose();
     };
-  }, [modelUrl, lang]);
+  }, [modelUrl, storeName, useDynamicSign, fasciaColor, lang]);
 
   const presetButtons: Array<{ key: ViewPreset; label: string; icon: typeof Eye }> = [
     {

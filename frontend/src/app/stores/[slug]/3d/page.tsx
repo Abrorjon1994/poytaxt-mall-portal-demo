@@ -7,7 +7,7 @@ import { ArrowLeft, Box, Clock, MapPin } from "lucide-react";
 import BoutiqueViewer3D from "@/components/BoutiqueViewer3D";
 import { useLanguage } from "@/components/LanguageProvider";
 import { getStoreBySlug, type StoreDetail } from "@/lib/api";
-import { getBoutiqueModel } from "@/lib/boutique3d";
+import { resolveBoutiqueModel } from "@/lib/boutique3d";
 import { pickText } from "@/lib/i18n";
 
 export default function StoreBoutique3DPage() {
@@ -19,7 +19,9 @@ export default function StoreBoutique3DPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const modelInfo = getBoutiqueModel(slug);
+  const modelInfo = store
+    ? resolveBoutiqueModel(store.slug, store.category.slug)
+    : null;
 
   useEffect(() => {
     if (!slug) return;
@@ -114,35 +116,14 @@ export default function StoreBoutique3DPage() {
         </div>
       </section>
 
-      {modelInfo ? (
+      {modelInfo && (
         <BoutiqueViewer3D
           modelUrl={modelInfo.modelUrl}
           storeName={store.name}
           lang={lang}
+          useDynamicSign={!modelInfo.isCustom}
+          fasciaColor={modelInfo.fasciaColor}
         />
-      ) : (
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--copper-tint)] text-[var(--copper)]">
-            <Box className="h-6 w-6" strokeWidth={1.7} />
-          </div>
-          <h2 className="mt-4 font-display text-2xl font-medium text-[var(--ink)]">
-            {lang === "ru"
-              ? "3D модель этого бутика скоро появится"
-              : "Ushbu butikning 3D modeli tez orada qo'shiladi"}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-muted)]">
-            {lang === "ru"
-              ? "Пока вы можете посмотреть расположение магазина на общей 3D карте торгового центра."
-              : "Hozircha do'konning joylashuvini savdo majmuasining umumiy 3D xaritasida ko'rishingiz mumkin."}
-          </p>
-          <Link
-            href={`/map-3d?floor=${store.floor.number}&store=${encodeURIComponent(store.zone_id)}`}
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--copper)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--copper-hover)]"
-          >
-            <MapPin className="h-4 w-4" />
-            {lang === "ru" ? "Открыть 3D карту" : "3D xaritani ochish"}
-          </Link>
-        </div>
       )}
     </div>
   );

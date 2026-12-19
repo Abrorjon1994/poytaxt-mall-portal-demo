@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { API_BASE_URL, getStoreBySlug, trackEvent, type StoreDetail } from "@/lib/api";
-import { getBoutiqueModel } from "@/lib/boutique3d";
 import { formatShortDate, pickText } from "@/lib/i18n";
 
 export default function StoreDetailPage() {
@@ -138,15 +137,13 @@ export default function StoreDetailPage() {
                 <MapPin className="h-4 w-4" strokeWidth={1.8} />
                 {t.viewOnMap}
               </Link>
-              {getBoutiqueModel(store.slug) && (
-                <Link
-                  href={`/stores/${store.slug}/3d`}
-                  className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                >
-                  <Box className="h-4 w-4" strokeWidth={1.8} />
-                  {lang === "ru" ? "3D бутик" : "3D butik"}
-                </Link>
-              )}
+              <Link
+                href={`/stores/${store.slug}/3d`}
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              >
+                <Box className="h-4 w-4" strokeWidth={1.8} />
+                {lang === "ru" ? "3D бутик" : "3D butik"}
+              </Link>
               {store.phone && (
                 <a
                   href={`tel:${store.phone.replace(/\s+/g, "")}`}

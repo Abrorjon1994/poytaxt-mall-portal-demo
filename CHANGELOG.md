@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Enable 3D Boutiques for All 26 Stores via Category Templates & Dynamic Signage (1.5.0)
+
+### Added
+- `CATEGORY_TEMPLATES` and `resolveBoutiqueModel(storeSlug, categorySlug)` in `frontend/src/lib/boutique3d.ts` mapping all 6 Django categories (`footwear`, `food`, `perfume`, `fashion`, `accessories`, `services`) to their matching Blender `.glb` interiors
+- Dynamic high-DPI `CanvasTexture` storefront signage in `BoutiqueViewer3D.tsx`: flagship stores keep their original extruded Blender 3D lettering, while all other stores automatically swap the `Sign_*` mesh for a luxury plaque displaying their own live store name
+- Enabled the `3D butik` button and `/stores/[slug]/3d` route across all 26 stores
+
 ## 2026-12-19 — Complete All 6 Category 3D Templates: Maison Lune & TechPoint (1.4.0)
 
 ### Added
