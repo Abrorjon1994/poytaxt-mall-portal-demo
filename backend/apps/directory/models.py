@@ -1,0 +1,128 @@
+from django.db import models
+from django.utils import timezone
+
+from .translit import normalize_search_text
+
+
+class Floor(models.Model):
+    number = models.PositiveSmallIntegerField(unique=True)
+    name_uz = models.CharField(max_length=80)
+    name_ru = models.CharField(max_length=80)
+    svg_map_key = models.CharField(max_length=64, blank=True, default="")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["number"]
+
+    def __str__(self) -> str:
+        return f"{self.number} — {self.name_uz}"
+
+
+class Category(models.Model):
+    slug = models.SlugField(max_length=64, unique=True)
+    name_uz = models.CharField(max_length=100)
+    name_ru = models.CharField(max_length=100)
+    icon = models.CharField(max_length=40, blank=True, default="shopping-bag")
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "name_uz"]
+        verbose_name_plural = "Categories"
+
+    def __str__(self) -> str:
+        return self.name_uz
+
+
+class Store(models.Model):
+    slug = models.SlugField(max_length=100, unique=True)
+    name = models.CharField(max_length=120)
+    category = models.ForeignKey(
+        Category, on_delete=models.PROTECT, related_name="stores"
+    )
+    floor = models.ForeignKey(Floor, on_delete=models.PROTECT, related_name="stores")
+    zone_id = models.CharField(
+        max_length=24,
+        db_index=True,
+        help_text="SVG map zone identifier, e.g. A-01",
+    )
+    description_uz = models.TextField(blank=True, default="")
+    description_ru = models.TextField(blank=True, default="")
+    working_hours = models.CharField(max_length=60, default="10:00–22:00")
+    phone = models.CharField(max_length=32, blank=True, default="")
+    telegram_handle = models.CharField(max_length=64, blank=True, default="")
+    logo_url = models.URLField(blank=True, default="")
+    cover_url = models.URLField(blank=True, default="")
+    keywords = models.TextField(
+        blank=True,
+        default="",
+        help_text="Comma-separated Uzbek/Russian search keywords",
+    )
+    search_text = models.TextField(blank=True, default="", editable=False)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+        unique_together = [("floor", "zone_id")]
+
+    def build_search_text(self) -> str:
+        parts = [
+            self.name,
+            self.zone_id,
+            self.category.name_uz if self.category_id else "",
+            self.category.name_ru if self.category_id else "",
+            self.description_uz,
+            self.description_ru,
+            self.keywords,
+        ]
+        return normalize_search_text(" ".join(p for p in parts if p))
+
+    def save(self, *args, **kwargs):
+        self.search_text = self.build_search_text()
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.zone_id})"
+
+
+class PromotionQuerySet(models.QuerySet):
+    def active_now(self):
+        now = timezone.now()
+        return self.filter(
+            is_active=True,
+            store__is_active=True,
+            starts_at__lte=now,
+            ends_at__gte=now,
+        )
+
+
+class Promotion(models.Model):
+    store = models.ForeignKey(
+        Store, on_delete=models.CASCADE, related_name="promotions"
+    )
+    title_uz = models.CharField(max_length=160)
+    title_ru = models.CharField(max_length=160)
+    description_uz = models.TextField(blank=True, default="")
+    description_ru = models.TextField(blank=True, default="")
+    discount_label = models.CharField(
+        max_length=40, blank=True, default="", help_text="e.g. -20%, 1+1"
+    )
+    banner_url = models.URLField(blank=True, default="")
+    starts_at = models.DateTimeField(default=timezone.now)
+    ends_at = models.DateTimeField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = PromotionQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["ends_at", "-created_at"]
+
+    @property
+    def is_currently_active(self) -> bool:
+        now = timezone.now()
+        return self.is_active and self.starts_at <= now <= self.ends_at
+
+    def __str__(self) -> str:
+        return f"{self.store.name}: {self.title_uz}"

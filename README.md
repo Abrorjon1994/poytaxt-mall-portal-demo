@@ -4,7 +4,7 @@
 
 ## Holat
 
-- **Versiya:** `0.0.0` (Phase 3 Planning yakunlandi; Stage 1 Backend boshlanmoqda)
+- **Versiya:** `0.1.0` (Stage 1 Django + DRF Backend tayyor; keyingi bosqich: Stage 2 Next.js Frontend)
 - **Live URL:** _(Phase 5 Ship da qo'shiladi)_
 
 ## Asosiy imkoniyatlar (MVP)
@@ -36,10 +36,27 @@
 
 ## Ishga tushirish
 
-_(Stage 1 va Stage 2 kodlari yozilgach bu bo'lim aniq buyruqlar bilan to'ldiriladi.)_
-
-Hujjatlar formatini tekshirish:
+### Backend (Django + DRF)
 
 ```bash
+python -m venv backend/.venv
+backend/.venv/Scripts/pip install -r backend/requirements.txt
+backend/.venv/Scripts/python backend/manage.py migrate
+backend/.venv/Scripts/python backend/manage.py seed_demo
+backend/.venv/Scripts/python backend/manage.py runserver
+```
+
+Asosiy endpointlar:
+- `GET http://127.0.0.1:8000/api/health/`
+- `GET http://127.0.0.1:8000/api/floors/`
+- `GET http://127.0.0.1:8000/api/categories/`
+- `GET http://127.0.0.1:8000/api/stores/?q=оёқ`
+- `GET http://127.0.0.1:8000/api/stores/atelier-nur/`
+- `GET http://127.0.0.1:8000/api/promos/`
+
+Testlar va hujjatlar tekshiruvi:
+
+```bash
+backend/.venv/Scripts/python backend/manage.py test apps.directory
 python scripts/docs_check.py
 ```
