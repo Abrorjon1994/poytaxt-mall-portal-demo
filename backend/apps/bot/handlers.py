@@ -58,11 +58,31 @@ def _main_keyboard(lang: Lang) -> ReplyKeyboardMarkup:
     )
 
 
-def _store_inline_kb(store: Store, lang: Lang) -> InlineKeyboardMarkup:
+def _is_telegram_button_url_allowed(url: str) -> bool:
+    """Telegram rejects localhost/127.0.0.1 and non-HTTPS URLs on inline URL buttons."""
+    lower = url.lower()
+    if "localhost" in lower or "127.0.0.1" in lower:
+        return False
+    return lower.startswith("https://") or lower.startswith("http://")
+
+
+def _store_inline_kb(store: Store, lang: Lang) -> InlineKeyboardMarkup | None:
+    url = build_map_url(store)
+    if not _is_telegram_button_url_allowed(url):
+        return None
     label = "Открыть на карте" if lang == "ru" else "Xaritada ko'rish"
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=label, url=build_map_url(store))]]
+        inline_keyboard=[[InlineKeyboardButton(text=label, url=url)]]
     )
+
+
+def _store_card_text(store: Store, lang: Lang) -> str:
+    text = format_store_card(store, lang)
+    url = build_map_url(store)
+    if not _is_telegram_button_url_allowed(url):
+        label = "Карта" if lang == "ru" else "Xarita"
+        text = f"{text}\n\n{label}: {url}"
+    return text
 
 
 @router.message(CommandStart())
@@ -150,7 +170,7 @@ async def on_store_selected(callback: CallbackQuery) -> None:
     if not store:
         return
     await callback.message.answer(
-        format_store_card(store, lang),
+        _store_card_text(store, lang),
         reply_markup=_store_inline_kb(store, lang),
         parse_mode="HTML",
     )
@@ -250,7 +270,7 @@ async def handle_search(message: Message) -> None:
     if len(results) == 1:
         store = results[0]
         await message.answer(
-            format_store_card(store, lang),
+            _store_card_text(store, lang),
             reply_markup=_store_inline_kb(store, lang),
             parse_mode="HTML",
         )

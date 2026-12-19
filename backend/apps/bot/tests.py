@@ -52,3 +52,10 @@ class BotServicesTests(TestCase):
 
         with self.assertRaises(Store.DoesNotExist):
             submit_tenant_moderation("nonexistent-store", 1, "Test")
+
+    def test_inline_url_button_skips_localhost(self):
+        from apps.bot.handlers import _is_telegram_button_url_allowed
+
+        self.assertFalse(_is_telegram_button_url_allowed("http://localhost:3000/map?floor=1"))
+        self.assertFalse(_is_telegram_button_url_allowed("http://127.0.0.1:3001/map?floor=1"))
+        self.assertTrue(_is_telegram_button_url_allowed("https://poytaxt.vercel.app/map?floor=1"))
