@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Eye, Home, Layers, RotateCcw } from "lucide-react";
+import { Eye, Home, Layers, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 
 type ViewPreset = "front" | "inside" | "top";
 
@@ -53,6 +53,7 @@ export default function BoutiqueViewer3D({
   useDynamicSign = false,
   fasciaColor = "#1A212F",
 }: BoutiqueViewer3DProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -62,6 +63,29 @@ export default function BoutiqueViewer3D({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [activePreset, setActivePreset] = useState<ViewPreset>("front");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        await el.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      setIsFullscreen((prev) => !prev);
+    }
+  };
 
   const applyPreset = (preset: ViewPreset) => {
     const cam = cameraRef.current;
@@ -334,7 +358,14 @@ export default function BoutiqueViewer3D({
   ];
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)]">
+    <div
+      ref={wrapperRef}
+      className={`overflow-hidden bg-[var(--surface)] ${
+        isFullscreen
+          ? "fixed inset-0 z-50 flex h-screen w-screen flex-col rounded-none border-0"
+          : "rounded-3xl border border-[var(--border)]"
+      }`}
+    >
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -359,19 +390,43 @@ export default function BoutiqueViewer3D({
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => applyPreset("front")}
-          disabled={loading || !!error}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--ink-muted)] hover:border-[var(--copper-soft)] hover:text-[var(--ink)] disabled:opacity-50"
-        >
-          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} />
-          {lang === "ru" ? "Сброс" : "Asl holat"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--copper-soft)]"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+                {lang === "ru" ? "Свернуть" : "Chiqish"}
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+                {lang === "ru" ? "Во весь экран" : "To'liq ekran"}
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => applyPreset("front")}
+            disabled={loading || !!error}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--ink-muted)] hover:border-[var(--copper-soft)] hover:text-[var(--ink)] disabled:opacity-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} />
+            {lang === "ru" ? "Сброс" : "Asl holat"}
+          </button>
+        </div>
       </div>
 
       {/* Canvas */}
-      <div className="relative h-[440px] w-full sm:h-[540px] lg:h-[600px]">
+      <div
+        className={`relative w-full ${
+          isFullscreen ? "flex-1 min-h-0" : "h-[440px] sm:h-[540px] lg:h-[600px]"
+        }`}
+      >
         <div
           ref={containerRef}
           aria-label={`${storeName} 3D`}

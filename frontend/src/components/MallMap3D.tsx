@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RotateCcw } from "lucide-react";
+import { Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import type { Store } from "@/lib/api";
 import { BOUTIQUE_MODELS, resolveBoutiqueModel } from "@/lib/boutique3d";
 import {
@@ -155,10 +155,12 @@ function buildElevatorShaft(
   z: number,
   label: string,
   totalFloors: number,
-  dimmed: boolean
+  dimmed: boolean,
+  facingRotY: number
 ): { group: THREE.Group; cabin: THREE.Group } {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
+  group.rotation.y = facingRotY;
 
   const shaftW = 2.6;
   const shaftD = 1.9;
@@ -216,21 +218,34 @@ function buildElevatorShaft(
   cable.position.set(0, totalH / 2, -shaftD * 0.28);
   group.add(cable);
 
-  // Animated cabin car
+  // Animated cabin car (local +Z faces inward toward the atrium)
   const cabin = new THREE.Group();
   const cabBody = new THREE.Mesh(
-    new THREE.BoxGeometry(shaftW - 0.38, 2.25, shaftD - 0.36),
-    new THREE.MeshStandardMaterial({ color: "#95594A", roughness: 0.35, metalness: 0.45 })
+    new THREE.BoxGeometry(shaftW - 0.38, 2.25, shaftD - 0.38),
+    new THREE.MeshStandardMaterial({ color: "#95594A", roughness: 0.35, metalness: 0.42 })
   );
   cabBody.position.y = 1.15;
   cabin.add(cabBody);
 
-  const cabDoor = new THREE.Mesh(
-    new THREE.BoxGeometry(shaftW - 0.72, 1.95, shaftD - 0.30),
-    new THREE.MeshStandardMaterial({ color: "#E8EEF5", roughness: 0.12, metalness: 0.65 })
-  );
-  cabDoor.position.y = 1.05;
-  cabin.add(cabDoor);
+  // Twin sliding glass/brushed-steel elevator doors clearly on the +Z front face
+  const doorMat = new THREE.MeshStandardMaterial({
+    color: "#E8EEF5",
+    roughness: 0.16,
+    metalness: 0.68,
+  });
+  const doorW = (shaftW - 0.68) / 2 - 0.03;
+  const frontZ = (shaftD - 0.38) / 2 + 0.025;
+  const doorLeft = new THREE.Mesh(new THREE.BoxGeometry(doorW, 1.98, 0.04), doorMat);
+  doorLeft.position.set(-doorW / 2 - 0.02, 1.05, frontZ);
+  const doorRight = new THREE.Mesh(new THREE.BoxGeometry(doorW, 1.98, 0.04), doorMat);
+  doorRight.position.set(doorW / 2 + 0.02, 1.05, frontZ);
+  cabin.add(doorLeft, doorRight);
+
+  // Dark door frame surround + thin center seam
+  const doorFrameMat = new THREE.MeshStandardMaterial({ color: "#1A212F", roughness: 0.4, metalness: 0.5 });
+  const doorTop = new THREE.Mesh(new THREE.BoxGeometry(shaftW - 0.56, 0.09, 0.07), doorFrameMat);
+  doorTop.position.set(0, 2.08, frontZ);
+  cabin.add(doorTop);
 
   const cabGlow = new THREE.Mesh(
     new THREE.BoxGeometry(shaftW - 0.56, 0.09, shaftD - 0.56),
@@ -267,10 +282,10 @@ function buildEscalator(
   const group = new THREE.Group();
   group.position.set(x, baseY, z);
 
-  const run = 5.4;
+  const run = 5.6;
   const rise = FLOOR_HEIGHT;
-  const width = 1.25;
-  const stepCount = 14;
+  const width = 1.35;
+  const stepCount = 16;
   const length = Math.hypot(run, rise);
   const angle = Math.atan2(rise, run) * direction;
 
@@ -280,9 +295,14 @@ function buildEscalator(
     metalness: 0.78,
   });
   const stepMat = new THREE.MeshStandardMaterial({
-    color: "#64748B",
-    roughness: 0.45,
-    metalness: 0.55,
+    color: "#94A3B8",
+    roughness: 0.42,
+    metalness: 0.6,
+  });
+  const plateMat = new THREE.MeshStandardMaterial({
+    color: "#475569",
+    roughness: 0.35,
+    metalness: 0.72,
   });
   const railMat = new THREE.MeshStandardMaterial({
     color: "#111827",
@@ -292,7 +312,7 @@ function buildEscalator(
   const glassMat = new THREE.MeshStandardMaterial({
     color: "#DCE8F4",
     transparent: true,
-    opacity: 0.35,
+    opacity: 0.36,
     roughness: 0.08,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -304,14 +324,21 @@ function buildEscalator(
   });
 
   // Main diagonal steel support truss
-  const truss = new THREE.Mesh(new THREE.BoxGeometry(length, 0.38, width), trussMat);
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(length, 0.36, width), trussMat);
   truss.position.set(0, rise / 2 - 0.14, 0);
   truss.rotation.z = angle;
   truss.castShadow = true;
   group.add(truss);
 
+  // Horizontal brushed-steel bottom & top landing plates
+  const botPlate = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, width + 0.08), plateMat);
+  botPlate.position.set((-run / 2 - 0.42) * direction, 0.06, 0);
+  const topPlate = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, width + 0.08), plateMat);
+  topPlate.position.set((run / 2 + 0.42) * direction, rise + 0.04, 0);
+  group.add(botPlate, topPlate);
+
   // Individual horizontal ribbed steps
-  const stepGeo = new THREE.BoxGeometry((run / stepCount) * 0.95, 0.12, width - 0.18);
+  const stepGeo = new THREE.BoxGeometry((run / stepCount) * 0.96, 0.10, width - 0.20);
   for (let i = 0; i <= stepCount; i++) {
     const t = i / stepCount - 0.5;
     const sx = t * run * direction;
@@ -324,18 +351,18 @@ function buildEscalator(
   // Left & right glass balustrades + black handrails + subtle LED trim
   for (const side of [-1, 1]) {
     const sz = side * (width / 2 - 0.04);
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(length, 0.72, 0.04), glassMat);
-    panel.position.set(0, rise / 2 + 0.38, sz);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(length, 0.68, 0.04), glassMat);
+    panel.position.set(0, rise / 2 + 0.36, sz);
     panel.rotation.z = angle;
     group.add(panel);
 
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(length + 0.3, 0.09, 0.10), railMat);
-    rail.position.set(0, rise / 2 + 0.76, sz);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(length + 0.24, 0.08, 0.09), railMat);
+    rail.position.set(0, rise / 2 + 0.72, sz);
     rail.rotation.z = angle;
     group.add(rail);
 
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(length, 0.04, 0.04), ledMat);
-    strip.position.set(0, rise / 2 + 0.05, sz * 0.85);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(length, 0.035, 0.035), ledMat);
+    strip.position.set(0, rise / 2 + 0.06, sz * 0.85);
     strip.rotation.z = angle;
     group.add(strip);
   }
@@ -355,11 +382,35 @@ export function MallMap3D({
   const ru = lang === "ru";
 
   const [modelsReady, setModelsReady] = useState(templateCache.size > 0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const onSelectRef = useRef(onSelectStore);
   onSelectRef.current = onSelectStore;
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        await el.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      setIsFullscreen((prev) => !prev);
+    }
+  };
 
   // Preload all 6 Blender GLB boutique templates once
   useEffect(() => {
@@ -466,10 +517,10 @@ export function MallMap3D({
     const elevatorCabins: Array<{ cabin: THREE.Group; phase: number }> = [];
     const createdTextures: THREE.Texture[] = [];
 
-    // Detailed panoramic glass elevators (Lift 1 West, Lift 2 East)
+    // Detailed panoramic glass elevators (doors rotated inward toward atrium)
     const liftSpecs = [
-      { x: toWorldX(85), z: toWorldZ(318), label: "Lift 1", phase: 0 },
-      { x: toWorldX(875), z: toWorldZ(318), label: "Lift 2", phase: Math.PI },
+      { x: toWorldX(85), z: toWorldZ(318), label: "Lift 1", phase: 0, facingRotY: Math.PI / 2 },
+      { x: toWorldX(875), z: toWorldZ(318), label: "Lift 2", phase: Math.PI, facingRotY: -Math.PI / 2 },
     ];
     for (const lp of liftSpecs) {
       const { group, cabin } = buildElevatorShaft(
@@ -477,19 +528,20 @@ export function MallMap3D({
         lp.z,
         lp.label,
         3,
-        activeFloor !== 0
+        activeFloor !== 0,
+        lp.facingRotY
       );
       scene.add(group);
       elevatorCabins.push({ cabin, phase: lp.phase });
     }
 
-    // Detailed stepped escalators along south atrium edge
+    // Detailed stepped escalators placed cleanly in the open south atrium lane (no clipping with rails)
     for (let fl = 1; fl <= 2; fl++) {
       if (activeFloor !== 0 && fl >= activeFloor) continue;
       const esc = buildEscalator(
         toWorldX(480),
         (fl - 1) * FLOOR_HEIGHT,
-        toWorldZ(400),
+        toWorldZ(355),
         fl % 2 === 1 ? 1 : -1
       );
       scene.add(esc);
@@ -584,12 +636,13 @@ export function MallMap3D({
           instance.scale.set(sx, sy, sz);
           instance.position.y = -cached.minY * sy;
 
-          // Replace original Sign_* text with this store's own name when reusing a template
+          // Replace original Sign_* text with this store's own name flush on the fascia
           if (!modelInfo?.isCustom) {
             instance.traverse((child) => {
               if (child.name.startsWith("Sign_")) {
                 const sBox = new THREE.Box3().setFromObject(child);
                 const sCenter = sBox.getCenter(new THREE.Vector3());
+                const signY = (sCenter.y - cached.minY) * sy;
                 child.visible = false;
 
                 const tex = createFasciaSignTexture(
@@ -598,10 +651,10 @@ export function MallMap3D({
                 );
                 createdTextures.push(tex);
                 const plaque = new THREE.Mesh(
-                  new THREE.PlaneGeometry(slotW * 0.68, 0.34),
+                  new THREE.PlaneGeometry(slotW * 0.72, 0.34),
                   new THREE.MeshBasicMaterial({ map: tex })
                 );
-                plaque.position.set(0, sCenter.y, (slotD / 2) + 0.04);
+                plaque.position.set(0, signY, slotD / 2 + 0.045);
                 rotGroup.add(plaque);
               }
             });
@@ -797,10 +850,17 @@ export function MallMap3D({
   }, [stores, activeFloor, selectedZoneId, showRoute, startNodeId, ru, modelsReady]);
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[#F3ECE8]">
+    <div
+      ref={wrapperRef}
+      className={`relative overflow-hidden bg-[#F3ECE8] ${
+        isFullscreen
+          ? "fixed inset-0 z-50 h-screen w-screen rounded-none border-0"
+          : "rounded-3xl border border-[var(--border)]"
+      }`}
+    >
       <div
         ref={containerRef}
-        className="h-[480px] w-full sm:h-[580px]"
+        className={isFullscreen ? "h-full w-full" : "h-[480px] w-full sm:h-[580px]"}
         aria-label={ru ? "3D карта торгового центра" : "3D savdo markazi xaritasi"}
       />
 
@@ -814,15 +874,44 @@ export function MallMap3D({
           : "Aylantirish uchun suring · Zoom uchun g'ildirak"}
       </div>
 
-      <button
-        type="button"
-        onClick={resetCamera}
-        title={ru ? "Сбросить камеру" : "Kamerani asl holatga qaytarish"}
-        className="absolute bottom-3 right-3 flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-3.5 py-2 text-xs font-semibold text-[var(--ink)] shadow-sm backdrop-blur-sm hover:border-[var(--copper-soft)]"
-      >
-        <RotateCcw className="h-3.5 w-3.5" />
-        <span>{ru ? "Сброс" : "Asl holat"}</span>
-      </button>
+      <div className="absolute bottom-3 right-3 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          title={
+            isFullscreen
+              ? ru
+                ? "Выйти из полного экрана"
+                : "To'liq ekrandan chiqish"
+              : ru
+              ? "На весь экран"
+              : "To'liq ekran"
+          }
+          className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-3.5 py-2 text-xs font-semibold text-[var(--ink)] shadow-sm backdrop-blur-sm hover:border-[var(--copper-soft)]"
+        >
+          {isFullscreen ? (
+            <>
+              <Minimize2 className="h-3.5 w-3.5" />
+              <span>{ru ? "Свернуть" : "Chiqish"}</span>
+            </>
+          ) : (
+            <>
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>{ru ? "Во весь экран" : "To'liq ekran"}</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={resetCamera}
+          title={ru ? "Сбросить камеру" : "Kamerani asl holatga qaytarish"}
+          className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-3.5 py-2 text-xs font-semibold text-[var(--ink)] shadow-sm backdrop-blur-sm hover:border-[var(--copper-soft)]"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>{ru ? "Сброс" : "Asl holat"}</span>
+        </button>
+      </div>
     </div>
   );
 }

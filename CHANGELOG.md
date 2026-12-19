@@ -2,6 +2,16 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Fullscreen 3D Views, Inward-Facing Lift Doors, Flush Signs & Escalator Alignment (1.6.1)
+
+### Added
+- Native fullscreen toggle (`To'liq ekran` / `Chiqish` with CSS fallback) on both `MallMap3D.tsx` (`/map-3d`) and `BoutiqueViewer3D.tsx` (`/stores/[slug]/3d`)
+
+### Fixed
+- Rotated `Lift 1` (`+π/2`) and `Lift 2` (`-π/2`) so the twin sliding elevator doors face inward toward the central atrium instead of sideways
+- Fixed floating dynamic fascia signs in `MallMap3D.tsx` by scaling `Sign_*` Y position with `(sCenter.y - minY) * sy`, placing `CHOYXONA LOFT`, `NORDIC LIVING`, etc. flush against the storefront fascia
+- Aligned stepped escalators cleanly inside the south atrium lane with horizontal top/bottom landing plates so they no longer clip through the balustrade rail
+
 ## 2026-12-19 — Modular 3-Floor 3D Mall Assembly with Animated Glass Lifts & Stepped Escalators (1.6.0)
 
 ### Added
