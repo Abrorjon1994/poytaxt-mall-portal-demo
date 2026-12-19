@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Parallel Non-Overlapping Atrium Escalators with Flush Landing Bridges (1.6.3)
+
+### Fixed
+- Separated Floor 1→2 (`z = +1.45`, West → East) and Floor 2→3 (`z = -1.45`, East → West) escalators into **two parallel atrium lanes** (`~2.9 m` apart) so they never collide or share the same landing spot
+- Adjusted escalator geometry to realistic ~30.5° mall slope (`run = 7.8 m`, `18` steps)
+- Built explicit balustrade gaps and flush horizontal landing bridges for both the **1→2 exit** and **2→3 entry** on Floor 2 East, and the **2→3 exit** on Floor 3 West
+
 ## 2026-12-19 — Open Central Atrium Void, Escalator Exit Bridges & Closer 3D Zoom (1.6.2)
 
 ### Fixed
