@@ -180,7 +180,7 @@ function StoresCatalogContent() {
             />
           ))}
         </div>
-      ) : stores.length === 0 ? (
+      ) : error ? null : stores.length === 0 ? (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center">
           <h2 className="font-display text-2xl font-medium text-[var(--ink)]">
             {t.noStoresTitle}

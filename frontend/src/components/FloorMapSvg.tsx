@@ -368,12 +368,12 @@ export function FloorMapSvg({
               >
                 <ellipse cx="0" cy="1" rx="6" ry="2.5" fill="#000000" fillOpacity="0.22" />
                 <path
-                  d="M0 0 C-4 -9 -12 -14 -12 -23 A12 12 0 0 1 12 -23 C12 -14 4 -9 0 0 Z"
+                  d="M0 0 C-3.5 -7.5 -10 -12 -10 -19 A10 10 0 0 1 10 -19 C10 -12 3.5 -7.5 0 0 Z"
                   fill="#D92D20"
                   stroke="#FFFFFF"
                   strokeWidth="2"
                 />
-                <circle cx="0" cy="-23" r="4.5" fill="#FFFFFF" />
+                <circle cx="0" cy="-19" r="3.8" fill="#FFFFFF" />
               </g>
             )}
           </svg>

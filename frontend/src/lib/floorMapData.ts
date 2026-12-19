@@ -26,27 +26,27 @@ export const MAP_VIEWBOX = { width: 800, height: 560 };
  * Bottom row (split by main entrance): A-09, A-10 | ENTRANCE | A-11, A-12
  */
 export const FLOOR_1_ZONES: MapZoneRect[] = [
-  // Top wing
-  { zoneId: "A-01", x: 48, y: 40, w: 164, h: 98, doorNodeId: "n-a01", pinX: 130, pinY: 138 },
-  { zoneId: "A-02", x: 228, y: 40, w: 164, h: 98, doorNodeId: "n-a02", pinX: 310, pinY: 138 },
-  { zoneId: "A-03", x: 408, y: 40, w: 164, h: 98, doorNodeId: "n-a03", pinX: 490, pinY: 138 },
-  { zoneId: "A-04", x: 588, y: 40, w: 164, h: 98, doorNodeId: "n-a04", pinX: 670, pinY: 138 },
+  // Top wing (pin placed cleanly in the walkway just below the store door)
+  { zoneId: "A-01", x: 48, y: 40, w: 164, h: 98, doorNodeId: "n-a01", pinX: 130, pinY: 160 },
+  { zoneId: "A-02", x: 228, y: 40, w: 164, h: 98, doorNodeId: "n-a02", pinX: 310, pinY: 160 },
+  { zoneId: "A-03", x: 408, y: 40, w: 164, h: 98, doorNodeId: "n-a03", pinX: 490, pinY: 160 },
+  { zoneId: "A-04", x: 588, y: 40, w: 164, h: 98, doorNodeId: "n-a04", pinX: 670, pinY: 160 },
 
   // Left wing
-  { zoneId: "A-05", x: 48, y: 170, w: 136, h: 100, doorNodeId: "n-a05", pinX: 184, pinY: 220 },
-  { zoneId: "A-06", x: 48, y: 290, w: 136, h: 100, doorNodeId: "n-a06", pinX: 184, pinY: 340 },
+  { zoneId: "A-05", x: 48, y: 170, w: 136, h: 100, doorNodeId: "n-a05", pinX: 204, pinY: 220 },
+  { zoneId: "A-06", x: 48, y: 290, w: 136, h: 100, doorNodeId: "n-a06", pinX: 204, pinY: 340 },
 
   // Right wing
-  { zoneId: "A-07", x: 616, y: 170, w: 136, h: 100, doorNodeId: "n-a07", pinX: 616, pinY: 220 },
-  { zoneId: "A-08", x: 616, y: 290, w: 136, h: 100, doorNodeId: "n-a08", pinX: 616, pinY: 340 },
+  { zoneId: "A-07", x: 616, y: 170, w: 136, h: 100, doorNodeId: "n-a07", pinX: 596, pinY: 220 },
+  { zoneId: "A-08", x: 616, y: 290, w: 136, h: 100, doorNodeId: "n-a08", pinX: 596, pinY: 340 },
 
   // Bottom wing (left of main entrance)
-  { zoneId: "A-09", x: 48, y: 422, w: 136, h: 92, doorNodeId: "n-a09", pinX: 116, pinY: 422 },
-  { zoneId: "A-10", x: 200, y: 422, w: 136, h: 92, doorNodeId: "n-a10", pinX: 268, pinY: 422 },
+  { zoneId: "A-09", x: 48, y: 422, w: 136, h: 92, doorNodeId: "n-a09", pinX: 116, pinY: 410 },
+  { zoneId: "A-10", x: 200, y: 422, w: 136, h: 92, doorNodeId: "n-a10", pinX: 268, pinY: 410 },
 
   // Bottom wing (right of main entrance)
-  { zoneId: "A-11", x: 464, y: 422, w: 136, h: 92, doorNodeId: "n-a11", pinX: 532, pinY: 422 },
-  { zoneId: "A-12", x: 616, y: 422, w: 136, h: 92, doorNodeId: "n-a12", pinX: 684, pinY: 422 },
+  { zoneId: "A-11", x: 464, y: 422, w: 136, h: 92, doorNodeId: "n-a11", pinX: 532, pinY: 410 },
+  { zoneId: "A-12", x: 616, y: 422, w: 136, h: 92, doorNodeId: "n-a12", pinX: 684, pinY: 410 },
 ];
 
 export const ROUTE_NODES: Record<string, RouteNode> = {
