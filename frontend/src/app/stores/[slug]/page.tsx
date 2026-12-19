@@ -1,0 +1,200 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  Calendar,
+  Clock,
+  MapPin,
+  Phone,
+  Send,
+  Tag,
+} from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
+import { getStoreBySlug, type StoreDetail } from "@/lib/api";
+import { formatShortDate, pickText } from "@/lib/i18n";
+
+export default function StoreDetailPage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params?.slug || "";
+  const { lang, t } = useLanguage();
+  const [store, setStore] = useState<StoreDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!slug) return;
+    setLoading(true);
+    setError(false);
+    getStoreBySlug(slug)
+      .then(setStore)
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-6 w-44 animate-pulse rounded bg-[var(--surface-muted)]" />
+        <div className="h-72 animate-pulse rounded-3xl border border-[var(--border)] bg-[var(--surface)]" />
+      </div>
+    );
+  }
+
+  if (error || !store) {
+    return (
+      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center">
+        <h1 className="font-display text-3xl text-[var(--ink)]">
+          {t.noStoresTitle}
+        </h1>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">{t.loadError}</p>
+        <Link
+          href="/stores"
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--copper)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--copper-hover)]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t.backToStores}
+        </Link>
+      </div>
+    );
+  }
+
+  const categoryName = pickText(lang, store.category.name_uz, store.category.name_ru);
+  const description = pickText(lang, store.description_uz, store.description_ru);
+  const floorLabel = `${store.floor.number}-${t.floorSuffix}`;
+  const tgUrl = store.telegram_handle
+    ? `https://t.me/${store.telegram_handle.replace(/^@/, "")}`
+    : "";
+
+  return (
+    <div className="space-y-8">
+      <Link
+        href="/stores"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ink-muted)] hover:text-[var(--copper)]"
+      >
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.7} />
+        {t.backToStores}
+      </Link>
+
+      <section className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center">
+          <div className="flex h-52 items-center justify-center rounded-2xl bg-[var(--bg)] p-6 text-center md:col-span-5 md:h-64">
+            <span className="font-display text-4xl font-medium tracking-[0.08em] text-[var(--ink)] sm:text-5xl">
+              {store.name}
+            </span>
+          </div>
+
+          <div className="min-w-0 md:col-span-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[var(--bg)] px-3 py-1 text-xs font-medium text-[var(--ink-muted)]">
+                {categoryName}
+              </span>
+              <span className="rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
+                {floorLabel} · {store.zone_id}
+              </span>
+            </div>
+
+            <h1 className="mt-4 font-display text-4xl font-medium text-[var(--ink)] sm:text-5xl">
+              {store.name}
+            </h1>
+
+            {description && (
+              <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
+                {description}
+              </p>
+            )}
+
+            <dl className="mt-6 grid grid-cols-1 gap-3 border-t border-[var(--border)] pt-5 text-sm sm:grid-cols-2">
+              <div className="flex items-start gap-2.5">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--copper)]" strokeWidth={1.8} />
+                <div>
+                  <dt className="text-xs text-[var(--ink-muted)]">{t.workingHours}</dt>
+                  <dd className="font-medium text-[var(--ink)]">{store.working_hours}</dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--copper)]" strokeWidth={1.8} />
+                <div>
+                  <dt className="text-xs text-[var(--ink-muted)]">{t.location}</dt>
+                  <dd className="font-medium text-[var(--ink)]">
+                    {floorLabel} · {store.zone_id}
+                  </dd>
+                </div>
+              </div>
+            </dl>
+
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <Link
+                href={`/map?floor=${store.floor.number}&store=${encodeURIComponent(store.zone_id)}`}
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--copper)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--copper-hover)]"
+              >
+                <MapPin className="h-4 w-4" strokeWidth={1.8} />
+                {t.viewOnMap}
+              </Link>
+              {store.phone && (
+                <a
+                  href={`tel:${store.phone.replace(/\s+/g, "")}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--copper-soft)]"
+                >
+                  <Phone className="h-4 w-4" strokeWidth={1.7} />
+                  {t.callStore}
+                </a>
+              )}
+              {tgUrl && (
+                <a
+                  href={tgUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--copper-soft)]"
+                >
+                  <Send className="h-4 w-4" strokeWidth={1.7} />
+                  {t.openTelegram}
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Active Promotions for this store */}
+      <section className="space-y-4">
+        <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
+          {t.storePromosTitle}
+        </h2>
+        {store.active_promotions.length === 0 ? (
+          <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-sm text-[var(--ink-muted)]">
+            {t.noPromosNow}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {store.active_promotions.map((promo) => (
+              <article
+                key={promo.id}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--copper)] px-3 py-1 text-xs font-semibold text-white">
+                    <Tag className="h-3 w-3" />
+                    {promo.discount_label || t.promoBadge}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {t.validUntil(formatShortDate(promo.ends_at, lang))}
+                  </span>
+                </div>
+                <h3 className="mt-3 font-display text-2xl font-medium text-[var(--ink)]">
+                  {pickText(lang, promo.title_uz, promo.title_ru)}
+                </h3>
+                <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
+                  {pickText(lang, promo.description_uz, promo.description_ru)}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

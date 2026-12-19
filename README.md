@@ -4,7 +4,7 @@
 
 ## Holat
 
-- **Versiya:** `0.1.0` (Stage 1 Django + DRF Backend tayyor; keyingi bosqich: Stage 2 Next.js Frontend)
+- **Versiya:** `0.2.0` (Stage 1 Django Backend va Stage 2 Next.js Frontend tayyor; keyingi bosqich: Stage 3 Interaktiv SVG xarita)
 - **Live URL:** _(Phase 5 Ship da qo'shiladi)_
 
 ## Asosiy imkoniyatlar (MVP)
@@ -60,3 +60,12 @@ Testlar va hujjatlar tekshiruvi:
 backend/.venv/Scripts/python backend/manage.py test apps.directory
 python scripts/docs_check.py
 ```
+
+### Frontend (Next.js + Tailwind)
+
+```bash
+npm --prefix frontend install
+npm --prefix frontend run dev
+```
+
+Brauzerda oching: `http://localhost:3000` (backend `http://127.0.0.1:8000` da ishlab turishi kerak).

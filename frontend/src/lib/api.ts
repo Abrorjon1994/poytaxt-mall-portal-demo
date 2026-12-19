@@ -1,0 +1,115 @@
+export interface Floor {
+  id: number;
+  number: number;
+  name_uz: string;
+  name_ru: string;
+  svg_map_key: string;
+  store_count: number;
+}
+
+export interface Category {
+  id: number;
+  slug: string;
+  name_uz: string;
+  name_ru: string;
+  icon: string;
+  order: number;
+  store_count: number;
+}
+
+export interface PromotionBrief {
+  id: number;
+  title_uz: string;
+  title_ru: string;
+  description_uz: string;
+  description_ru: string;
+  discount_label: string;
+  banner_url: string;
+  starts_at: string;
+  ends_at: string;
+}
+
+export interface StoreSummary {
+  id: number;
+  slug: string;
+  name: string;
+  zone_id: string;
+  floor_number: number;
+}
+
+export interface Promotion extends PromotionBrief {
+  store: StoreSummary;
+}
+
+export interface Store {
+  id: number;
+  slug: string;
+  name: string;
+  category: Category;
+  floor: Floor;
+  zone_id: string;
+  working_hours: string;
+  phone: string;
+  telegram_handle: string;
+  logo_url: string;
+  cover_url: string;
+  active_promo_count: number;
+}
+
+export interface StoreDetail extends Store {
+  description_uz: string;
+  description_ru: string;
+  keywords: string;
+  active_promotions: PromotionBrief[];
+}
+
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
+).replace(/\/$/, "");
+
+async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`API error ${res.status} for ${path}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export function getFloors(): Promise<Floor[]> {
+  return fetchJson<Floor[]>("/api/floors/");
+}
+
+export function getCategories(): Promise<Category[]> {
+  return fetchJson<Category[]>("/api/categories/");
+}
+
+export interface StoreQueryParams {
+  q?: string;
+  category?: string;
+  floor?: string | number;
+  hasPromo?: boolean;
+}
+
+export function getStores(params: StoreQueryParams = {}): Promise<Store[]> {
+  const search = new URLSearchParams();
+  if (params.q?.trim()) search.set("q", params.q.trim());
+  if (params.category?.trim()) search.set("category", params.category.trim());
+  if (params.floor !== undefined && String(params.floor).trim() !== "") {
+    search.set("floor", String(params.floor).trim());
+  }
+  if (params.hasPromo) search.set("has_promo", "true");
+  const qs = search.toString();
+  return fetchJson<Store[]>(`/api/stores/${qs ? `?${qs}` : ""}`);
+}
+
+export function getStoreBySlug(slug: string): Promise<StoreDetail> {
+  return fetchJson<StoreDetail>(`/api/stores/${encodeURIComponent(slug)}/`);
+}
+
+export function getPromotions(storeSlug?: string): Promise<Promotion[]> {
+  const qs = storeSlug ? `?store=${encodeURIComponent(storeSlug)}` : "";
+  return fetchJson<Promotion[]>(`/api/promos/${qs}`);
+}

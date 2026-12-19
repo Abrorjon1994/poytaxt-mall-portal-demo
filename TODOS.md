@@ -1,15 +1,14 @@
 ## Now
-Phase 4 (Build) — Stage 2 (0.2.0): Next.js public web app (mobile + desktop).
-Stage 1 (0.1.0) Django + DRF backend core is complete with 9 passing tests, seed data, and REST API.
-Next: initialize `frontend/` Next.js + TypeScript + Tailwind app and build Home, Catalog, Store Detail, Promos, and About pages.
+Phase 4 (Build) — Stage 3 (0.3.0): Interactive SVG floor map.
+Stage 2 (0.2.0) Next.js + Tailwind public web app is complete with clean production build (`npm run build`) and UZ/RU responsive UI.
+Next: build the interactive 1st-floor SVG map (`/map`) with clickable zones (`A-01`..`A-12`), zoom/pan controls inside the frame, and selected store panel.
 
 ## Open
-- [ ] Initialize `frontend/` Next.js (App Router) + TypeScript + Tailwind CSS with C Minimal + A Klassik tokens
-- [ ] Build responsive Header/Navigation (desktop + mobile bottom nav) with UZ/RU language switcher
-- [ ] Build Home page (`/`) with hero, working hours, instant search bar, categories, and active promos
-- [ ] Build Store Catalog (`/stores`) with Latin/Cyrillic search, category/promo filters, and map link
-- [ ] Build Store Detail (`/stores/[slug]`), Promotions (`/promos`), and About (`/about`) pages
-- [ ] Verify responsive layout (360px + 1280px), WCAG 4.5:1 contrast, and clean `npm run build`
+- [ ] Build 1st-floor SVG map component (`A-01`..`A-12`, entrance, atrium, lift/escalator, WC icons)
+- [ ] Connect `/map?floor=1&store=A-04` query params with zone highlighting and bottom/side store detail panel
+- [ ] Add zoom/pan controls (`+` / `-` / reset) positioned cleanly inside the map frame
+- [ ] Add optional shortest-path routing (Dijkstra) from entrance to selected store
+- [ ] Verify mobile (360px) and desktop layouts and clean `npm run build`
 
 ## Phases
 - [ ] 4. Build: stage by stage, VERSION + CHANGELOG + git tag per stage
@@ -27,3 +26,4 @@ Next: initialize `frontend/` Next.js + TypeScript + Tailwind app and build Home,
 - [x] Phase 2 research: docs/RESEARCH.md reviewed and approved (0.0.0)
 - [x] Phase 3 planning: ARCHITECTURE.md, STAGES.md, final stack & UI decisions (0.0.0)
 - [x] Stage 1: Django + DRF backend core, transliteration search, seed data, admin, 9 tests (0.1.0)
+- [x] Stage 2: Next.js + Tailwind public web app, UZ/RU, catalog, search, store detail, promos (0.2.0)
