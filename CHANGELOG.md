@@ -2,6 +2,11 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Enforce lining numerals globally across Cormorant Garamond headings (0.10.2)
+
+### Fixed
+- Added `font-variant-numeric: lining-nums tabular-nums;` to `.font-display` in `globals.css`, fixing old-style hanging numerals in every heading across the entire site (`So'rovlarim (1)`, `Mahsulotlarim (2)`, `Do'konlar (26)`, `Aksiyalar (9)`, `Optika 20/20`)
+
 ## 2026-12-19 — Polish lining numerals, "Boshqa" deactivation reason & Admin label (0.10.1)
 
 ### Changed
