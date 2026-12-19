@@ -2,6 +2,16 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Stage 6: Backend RBAC, Role Panel API & django-unfold (0.6.0)
+
+### Added
+- `apps.accounts` Django app with `UserProfile` (`superadmin`, `content_manager`, `tenant`, `analyst`) and store assignment for tenants
+- Token Auth & RBAC endpoints: `/api/auth/login/` (rate-limited `10/min`), `/api/auth/me/`, `/api/auth/logout/`, `/api/panel/overview/`, `/api/panel/stores/`, `/api/panel/promos/`, `/api/panel/moderation/`, `/api/panel/moderation/<id>/review/`, `/api/panel/audit/`, `/api/panel/users/`, `/api/panel/tenant/store/`, `/api/panel/tenant/requests/`
+- `GET /api/analytics/summary/?days=1|7|30` (with `by_source` and `daily_counts`) and `GET /api/analytics/export/` CSV export for both `superadmin` and `analyst`
+- `django-unfold` modern Tailwind admin UI for `/admin/`
+- Local dev command `python manage.py seed_demo_panel` creating 4 demo role accounts + sample analytics & moderation data
+- 3 new comprehensive RBAC & workflow tests (total: 20 passing backend tests)
+
 ## 2026-12-19 — Stage 5: Analytics, security checklist & deploy guide (0.5.0)
 
 ### Added

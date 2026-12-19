@@ -1,0 +1,110 @@
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from rest_framework.test import APIClient
+
+from apps.accounts.models import UserProfile
+from apps.directory.models import Store
+from apps.moderation.models import AuditLog, ModerationRequest
+
+User = get_user_model()
+
+
+@override_settings(DEBUG=True)
+class AccountsRbacApiTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo")
+        call_command("seed_demo_panel")
+
+    def setUp(self):
+        self.client = APIClient()
+
+    def _login_as(self, username: str) -> str:
+        res = self.client.post(
+            reverse("auth-login"),
+            {"username": username, "password": "Demo1234!"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200)
+        token = res.data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+        return token
+
+    def test_login_me_and_logout(self):
+        self._login_as("demo_manager")
+        me = self.client.get(reverse("auth-me"))
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.data["role"], UserProfile.Role.CONTENT_MANAGER)
+
+        out = self.client.post(reverse("auth-logout"))
+        self.assertEqual(out.status_code, 200)
+
+        # Token must be invalidated after logout
+        after = self.client.get(reverse("auth-me"))
+        self.assertEqual(after.status_code, 401)
+
+    def test_rbac_enforcement_across_four_roles(self):
+        # 1. Tenant can access own store & submit moderation, but NOT manager stores or analytics
+        self._login_as("demo_tenant")
+        self.assertEqual(self.client.get(reverse("panel-tenant-store")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("panel-store-list")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("analytics-summary")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("panel-user-list")).status_code, 403)
+
+        # 2. Analyst can read analytics summary & CSV export, but NOT edit stores or review moderation
+        self._login_as("demo_analyst")
+        summary = self.client.get(reverse("analytics-summary"), {"days": 30})
+        self.assertEqual(summary.status_code, 200)
+        self.assertGreater(summary.data["total_events"], 0)
+        export = self.client.get(reverse("analytics-export"), {"days": 30})
+        self.assertEqual(export.status_code, 200)
+        self.assertIn("text/csv", export["Content-Type"])
+        self.assertEqual(self.client.get(reverse("panel-store-list")).status_code, 403)
+
+        # 3. Content Manager can list stores & review moderation, but NOT view users list
+        self._login_as("demo_manager")
+        self.assertEqual(self.client.get(reverse("panel-store-list")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("panel-moderation-list")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("panel-user-list")).status_code, 403)
+
+        # 4. Superadmin can access users list and everything else
+        self._login_as("demo_admin")
+        users = self.client.get(reverse("panel-user-list"))
+        self.assertEqual(users.status_code, 200)
+        self.assertGreaterEqual(len(users.data), 4)
+
+    def test_tenant_submission_and_manager_approval_applies_update(self):
+        # Tenant submits new working hours for Passo
+        self._login_as("demo_tenant")
+        create = self.client.post(
+            reverse("panel-tenant-requests"),
+            {
+                "request_type": "store_update",
+                "working_hours": "09:30–22:30",
+                "message": "Yangi ish vaqti",
+            },
+            format="json",
+        )
+        self.assertEqual(create.status_code, 201)
+        req_id = create.data["id"]
+
+        # Store must NOT change before approval!
+        passo = Store.objects.get(slug="passo")
+        self.assertNotEqual(passo.working_hours, "09:30–22:30")
+
+        # Content manager approves the request
+        self._login_as("demo_manager")
+        review = self.client.post(
+            reverse("panel-moderation-review", kwargs={"pk": req_id}),
+            {"status": "approved", "note": "Tasdiqlandi"},
+            format="json",
+        )
+        self.assertEqual(review.status_code, 200)
+
+        passo.refresh_from_db()
+        self.assertEqual(passo.working_hours, "09:30–22:30")
+        self.assertTrue(
+            AuditLog.objects.filter(action="moderation_approved", target_id=str(passo.id)).exists()
+        )

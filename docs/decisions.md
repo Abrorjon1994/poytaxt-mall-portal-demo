@@ -11,6 +11,11 @@ Rejected: <alternatives and why not>
 Revisit when: <the condition that would change it>
 -->
 
+## 2026-12-19 — Hybrid Admin & Role-Based Cabinets (Next.js /panel + django-unfold)
+Why: Raw Django Admin is unsuitable for non-technical mall managers, tenants, and marketing analysts. Building a branded Next.js `/panel` with strict backend RBAC (Superadmin, Content Manager, Tenant, Analyst) + visual analytics delivers a modern SaaS experience, while adding `django-unfold` upgrades `/admin/` for developer back-office tasks.
+Rejected: Django Unfold alone (still feels like a DB CRUD admin for tenants and analysts); Next.js `/panel` without Unfold (leaves `/admin/` dated).
+Revisit when: Adding 2FA or OAuth/SSO for enterprise deployment.
+
 ## 2026-12-19 — Defer Telegram HTML Widgets (Bot API 10.4) to Phase 2+
 Why: HTML Widgets are limited to 32 KB uncompressed with zero direct network access inside a strict sandbox, and rollout/client compatibility is still evolving. Our existing Next.js + 3-floor SVG map + Dijkstra routing already delivers a richer experience once deployed over HTTPS.
 Rejected: Rewriting core bot UX as inline HTML Widgets during MVP (adds risk and delays ship without helping core flows).

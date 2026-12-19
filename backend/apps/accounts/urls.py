@@ -1,0 +1,42 @@
+from django.urls import path
+
+from .views import (
+    LoginView,
+    LogoutView,
+    MeView,
+    PanelAuditLogListView,
+    PanelModerationListView,
+    PanelModerationReviewView,
+    PanelOverviewView,
+    PanelPromoDetailView,
+    PanelPromoListCreateView,
+    PanelStoreDetailView,
+    PanelStoreListCreateView,
+    PanelUserListView,
+    TenantMyStoreView,
+    TenantRequestListCreateView,
+)
+
+auth_urlpatterns = [
+    path("login/", LoginView.as_view(), name="auth-login"),
+    path("me/", MeView.as_view(), name="auth-me"),
+    path("logout/", LogoutView.as_view(), name="auth-logout"),
+]
+
+panel_urlpatterns = [
+    path("overview/", PanelOverviewView.as_view(), name="panel-overview"),
+    path("stores/", PanelStoreListCreateView.as_view(), name="panel-store-list"),
+    path("stores/<int:pk>/", PanelStoreDetailView.as_view(), name="panel-store-detail"),
+    path("promos/", PanelPromoListCreateView.as_view(), name="panel-promo-list"),
+    path("promos/<int:pk>/", PanelPromoDetailView.as_view(), name="panel-promo-detail"),
+    path("moderation/", PanelModerationListView.as_view(), name="panel-moderation-list"),
+    path(
+        "moderation/<int:pk>/review/",
+        PanelModerationReviewView.as_view(),
+        name="panel-moderation-review",
+    ),
+    path("audit/", PanelAuditLogListView.as_view(), name="panel-audit-list"),
+    path("users/", PanelUserListView.as_view(), name="panel-user-list"),
+    path("tenant/store/", TenantMyStoreView.as_view(), name="panel-tenant-store"),
+    path("tenant/requests/", TenantRequestListCreateView.as_view(), name="panel-tenant-requests"),
+]
