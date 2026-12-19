@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Open Central Atrium Void, Escalator Exit Bridges & Closer 3D Zoom (1.6.2)
+
+### Fixed
+- Replaced solid slab on floors 2 and 3 in `MallMap3D.tsx` with 4 perimeter slab strips creating a **true open central atrium void** you can look straight down through across all 3 floors
+- Added glass + copper balustrades around all 4 sides of the atrium with an **explicit open exit gap** and connecting **landing bridge deck** linking each escalator top cleanly to the upper floor corridor
+- Unlocked close-up inspection by lowering `OrbitControls.minDistance` from `8` → `1.5` (with `camera.near = 0.15` and `maxDistance = 85`)
+
 ## 2026-12-19 — Fullscreen 3D Views, Inward-Facing Lift Doors, Flush Signs & Escalator Alignment (1.6.1)
 
 ### Added

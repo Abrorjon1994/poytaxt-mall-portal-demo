@@ -448,8 +448,8 @@ export function MallMap3D({
     scene.background = new THREE.Color("#F3ECE8");
     scene.fog = new THREE.Fog("#F3ECE8", 65, 130);
 
-    // Camera
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.4, 220);
+    // Camera (tight near plane so close-up boutique inspection never clips)
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.15, 240);
     if (activeFloor === 0) {
       camera.position.set(30, 24, 36);
     } else {
@@ -469,13 +469,13 @@ export function MallMap3D({
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // OrbitControls
+    // OrbitControls — allow zooming all the way into individual boutiques
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 8;
-    controls.maxDistance = 72;
-    controls.maxPolarAngle = Math.PI / 2.05;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 85;
+    controls.maxPolarAngle = Math.PI / 2.02;
     controls.target.set(0, activeFloor === 0 ? 4.6 : (activeFloor - 1) * FLOOR_HEIGHT + 1.0, 0);
     controls.update();
     controlsRef.current = controls;
@@ -535,22 +535,26 @@ export function MallMap3D({
       elevatorCabins.push({ cabin, phase: lp.phase });
     }
 
-    // Detailed stepped escalators placed cleanly in the open south atrium lane (no clipping with rails)
+    // Atrium dimensions (real open void on floors 2 & 3)
+    const plateW = 920 * SCALE;
+    const plateD = 604 * SCALE;
+    const atriumW = 336 * SCALE;
+    const atriumD = 156 * SCALE;
+    const escZ = atriumD / 2 - 0.85; // tucked cleanly along the south edge inside the open atrium void
+
+    // Detailed stepped escalators rising cleanly inside the open atrium void (floor 1→2, floor 2→3)
     for (let fl = 1; fl <= 2; fl++) {
       if (activeFloor !== 0 && fl >= activeFloor) continue;
       const esc = buildEscalator(
-        toWorldX(480),
+        0,
         (fl - 1) * FLOOR_HEIGHT,
-        toWorldZ(355),
+        escZ,
         fl % 2 === 1 ? 1 : -1
       );
       scene.add(esc);
     }
 
     // Render all 3 floors (cutaway hides upper floors cleanly)
-    const plateW = 920 * SCALE;
-    const plateD = 604 * SCALE;
-
     for (const floorNum of [1, 2, 3]) {
       const layout = FLOOR_LAYOUTS[floorNum];
       const baseY = (floorNum - 1) * FLOOR_HEIGHT;
@@ -564,41 +568,126 @@ export function MallMap3D({
       group.position.y = baseY;
       scene.add(group);
 
-      // Floor slab
+      // Floor slab material
       const slabMat = new THREE.MeshStandardMaterial({
         color: "#F7F2F0",
         roughness: 0.88,
         transparent: floorOpacity < 1,
         opacity: floorOpacity,
       });
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(plateW, 0.26, plateD), slabMat);
-      slab.position.y = -0.13;
-      slab.receiveShadow = true;
-      group.add(slab);
 
-      // Open Atrium skylight tint ring
-      const atriumW = 336 * SCALE;
-      const atriumD = 156 * SCALE;
-      const atriumFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(atriumW, 0.30, atriumD),
-        new THREE.MeshStandardMaterial({
-          color: "#DDE6F0",
+      if (floorNum === 1) {
+        // Ground floor is solid with a subtle marble atrium centerpiece inlay
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(plateW, 0.26, plateD), slabMat);
+        slab.position.y = -0.13;
+        slab.receiveShadow = true;
+        group.add(slab);
+
+        const inlay = new THREE.Mesh(
+          new THREE.BoxGeometry(atriumW, 0.04, atriumD),
+          new THREE.MeshStandardMaterial({
+            color: "#E8E0DA",
+            roughness: 0.42,
+            metalness: 0.05,
+          })
+        );
+        inlay.position.set(0, 0.01, 0);
+        inlay.receiveShadow = true;
+        group.add(inlay);
+      } else {
+        // Floors 2 & 3: TRUE open central atrium hole built from 4 perimeter slab strips
+        const sideW = (plateW - atriumW) / 2;
+        const topBotD = (plateD - atriumD) / 2;
+
+        const northSlab = new THREE.Mesh(new THREE.BoxGeometry(plateW, 0.26, topBotD), slabMat);
+        northSlab.position.set(0, -0.13, -(atriumD / 2 + topBotD / 2));
+        northSlab.receiveShadow = true;
+
+        const southSlab = new THREE.Mesh(new THREE.BoxGeometry(plateW, 0.26, topBotD), slabMat);
+        southSlab.position.set(0, -0.13, atriumD / 2 + topBotD / 2);
+        southSlab.receiveShadow = true;
+
+        const westSlab = new THREE.Mesh(new THREE.BoxGeometry(sideW, 0.26, atriumD), slabMat);
+        westSlab.position.set(-(atriumW / 2 + sideW / 2), -0.13, 0);
+        westSlab.receiveShadow = true;
+
+        const eastSlab = new THREE.Mesh(new THREE.BoxGeometry(sideW, 0.26, atriumD), slabMat);
+        eastSlab.position.set(atriumW / 2 + sideW / 2, -0.13, 0);
+        eastSlab.receiveShadow = true;
+
+        group.add(northSlab, southSlab, westSlab, eastSlab);
+
+        // Glass atrium balustrade around all 4 sides — leaving an open gap at the escalator exit!
+        const railCapMat = new THREE.MeshStandardMaterial({
+          color: "#95594A",
+          roughness: 0.38,
+          metalness: 0.55,
+        });
+        const railGlassMat = new THREE.MeshStandardMaterial({
+          color: "#DCE8F4",
           transparent: true,
-          opacity: 0.46,
-          roughness: 0.14,
-          metalness: 0.18,
-        })
-      );
-      atriumFrame.position.set(0, -0.04, 0);
-      group.add(atriumFrame);
+          opacity: 0.30,
+          roughness: 0.08,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
 
-      // Thin atrium balustrade rail
-      const railEdgeMat = new THREE.MeshStandardMaterial({ color: "#95594A", roughness: 0.4, metalness: 0.5 });
-      const railNorth = new THREE.Mesh(new THREE.BoxGeometry(atriumW, 0.35, 0.08), railEdgeMat);
-      railNorth.position.set(0, 0.18, -atriumD / 2);
-      const railSouth = new THREE.Mesh(new THREE.BoxGeometry(atriumW, 0.35, 0.08), railEdgeMat);
-      railSouth.position.set(0, 0.18, atriumD / 2);
-      group.add(railNorth, railSouth);
+        // Helper for a balustrade segment along X or Z
+        const addRailX = (x1: number, x2: number, z: number) => {
+          const len = Math.abs(x2 - x1);
+          if (len < 0.2) return;
+          const cx = (x1 + x2) / 2;
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(len, 0.62, 0.04), railGlassMat);
+          glass.position.set(cx, 0.31, z);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.09), railCapMat);
+          cap.position.set(cx, 0.64, z);
+          group.add(glass, cap);
+        };
+
+        const addRailZ = (z1: number, z2: number, x: number) => {
+          const len = Math.abs(z2 - z1);
+          if (len < 0.2) return;
+          const cz = (z1 + z2) / 2;
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, len), railGlassMat);
+          glass.position.set(x, 0.31, cz);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, len), railCapMat);
+          cap.position.set(x, 0.64, cz);
+          group.add(glass, cap);
+        };
+
+        // North & South full edges
+        addRailX(-atriumW / 2, atriumW / 2, -atriumD / 2);
+        addRailX(-atriumW / 2, atriumW / 2, atriumD / 2);
+
+        // West & East edges — gap open wherever an escalator arrives/exits on this floor!
+        const gapHalf = 0.95; // wide comfortable exit opening for the 1.35m escalator
+        const incomingDir = (floorNum - 1) % 2 === 1 ? 1 : -1;
+        const westHasExit = floorNum >= 2 && incomingDir === -1;
+        const eastHasExit = floorNum >= 2 && incomingDir === 1;
+
+        if (westHasExit) {
+          addRailZ(-atriumD / 2, escZ - gapHalf, -atriumW / 2);
+          addRailZ(escZ + gapHalf, atriumD / 2, -atriumW / 2);
+        } else {
+          addRailZ(-atriumD / 2, atriumD / 2, -atriumW / 2);
+        }
+
+        if (eastHasExit) {
+          addRailZ(-atriumD / 2, escZ - gapHalf, atriumW / 2);
+          addRailZ(escZ + gapHalf, atriumD / 2, atriumW / 2);
+        } else {
+          addRailZ(-atriumD / 2, atriumD / 2, atriumW / 2);
+        }
+
+        // Small connecting landing bridge deck linking the escalator top directly to the corridor edge
+        const bridgeSide = incomingDir === 1 ? 1 : -1;
+        const bridgeX = bridgeSide * (atriumW / 2 - (atriumW / 2 - 3.22) / 2);
+        const bridgeLen = Math.max(atriumW / 2 - 3.22, 0.4);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen + 0.4, 0.22, 1.55), slabMat);
+        bridge.position.set(bridgeX, -0.11, escZ);
+        bridge.receiveShadow = true;
+        group.add(bridge);
+      }
 
       // Store slots — assemble real Blender GLB boutiques!
       for (const zone of layout.zones) {
