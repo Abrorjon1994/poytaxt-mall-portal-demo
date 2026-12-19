@@ -2,6 +2,15 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Stage 3: Interactive SVG floor map & routing (0.3.0)
+
+### Added
+- Interactive 1st-floor SVG map (`frontend/src/components/FloorMapSvg.tsx`) with 12 clickable, keyboard-accessible store zones (`A-01`..`A-12`) synced with live Django store data
+- Floor landmarks: Central Atrium, Main Entrance, Lift/Escalator, and WC labels
+- Docked zoom & pan controls (`+`, `-`, Reset) inside the bottom-right corner of the map frame with pointer drag when zoomed
+- Dijkstra shortest-path route calculation (`frontend/src/lib/floorMapData.ts`) from Main Entrance to any selected store door with distance estimate and red pin marker
+- Synced store detail side/bottom panel on `/map` with URL query support (`/map?floor=1&store=A-04`) and scrollable quick-jump store chips
+
 ## 2026-12-19 — Stage 2: Next.js public web app (0.2.0)
 
 ### Added

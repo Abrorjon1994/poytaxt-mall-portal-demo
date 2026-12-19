@@ -1,14 +1,13 @@
 ## Now
-Phase 4 (Build) — Stage 3 (0.3.0): Interactive SVG floor map.
-Stage 2 (0.2.0) Next.js + Tailwind public web app is complete with clean production build (`npm run build`) and UZ/RU responsive UI.
-Next: build the interactive 1st-floor SVG map (`/map`) with clickable zones (`A-01`..`A-12`), zoom/pan controls inside the frame, and selected store panel.
+Phase 4 (Build) — Stage 4 (0.4.0): Telegram bot (`aiogram 3`).
+Stage 3 (0.3.0) Interactive SVG floor map with zoom/pan, clickable zones (`A-01`..`A-12`), and Dijkstra routing is complete and verified.
+Next: build the `aiogram 3` Telegram bot (visitor search/promos/map links + tenant moderation submission).
 
 ## Open
-- [ ] Build 1st-floor SVG map component (`A-01`..`A-12`, entrance, atrium, lift/escalator, WC icons)
-- [ ] Connect `/map?floor=1&store=A-04` query params with zone highlighting and bottom/side store detail panel
-- [ ] Add zoom/pan controls (`+` / `-` / reset) positioned cleanly inside the map frame
-- [ ] Add optional shortest-path routing (Dijkstra) from entrance to selected store
-- [ ] Verify mobile (360px) and desktop layouts and clean `npm run build`
+- [ ] Add `aiogram 3` to `backend/requirements.txt` and configure `TELEGRAM_BOT_TOKEN` in `.env.example`
+- [ ] Build visitor bot menu: UZ/RU language, store search (Latin/Cyrillic), categories, active promos, address/hours, map URL button
+- [ ] Build tenant submission flow creating `ModerationRequest` (pending) for Admin review
+- [ ] Add automated tests for bot helper/service logic
 
 ## Phases
 - [ ] 4. Build: stage by stage, VERSION + CHANGELOG + git tag per stage
@@ -27,3 +26,4 @@ Next: build the interactive 1st-floor SVG map (`/map`) with clickable zones (`A-
 - [x] Phase 3 planning: ARCHITECTURE.md, STAGES.md, final stack & UI decisions (0.0.0)
 - [x] Stage 1: Django + DRF backend core, transliteration search, seed data, admin, 9 tests (0.1.0)
 - [x] Stage 2: Next.js + Tailwind public web app, UZ/RU, catalog, search, store detail, promos (0.2.0)
+- [x] Stage 3: Interactive 1st-floor SVG map, zoom/pan, synced panel, Dijkstra shortest-path route (0.3.0)

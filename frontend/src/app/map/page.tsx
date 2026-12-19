@@ -1,55 +1,248 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { ArrowLeft, MapPin } from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowRight,
+  Clock,
+  Navigation,
+  Phone,
+  Send,
+  Tag,
+} from "lucide-react";
+import { FloorMapSvg } from "@/components/FloorMapSvg";
 import { useLanguage } from "@/components/LanguageProvider";
+import { getStores, type Store } from "@/lib/api";
+import { pickText } from "@/lib/i18n";
 
-function MapBridgeContent() {
+function MapPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useLanguage();
-  const floor = searchParams.get("floor") || "1";
-  const storeZone = searchParams.get("store") || "";
+  const { lang, t } = useLanguage();
+
+  const queryStore = (searchParams.get("store") || "").toUpperCase();
+
+  const [stores, setStores] = useState<Store[]>([]);
+  const [selectedZoneId, setSelectedZoneId] = useState(queryStore || "A-01");
+  const [showRoute, setShowRoute] = useState(Boolean(queryStore));
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const loadStores = useCallback(() => {
+    setLoading(true);
+    setError(false);
+    getStores({ floor: 1 })
+      .then((data) => {
+        setStores(data);
+        if (queryStore) {
+          setSelectedZoneId(queryStore);
+        } else if (data.length > 0 && !selectedZoneId) {
+          setSelectedZoneId(data[0].zone_id);
+        }
+      })
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, [queryStore, selectedZoneId]);
+
+  useEffect(() => {
+    loadStores();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (queryStore) {
+      setSelectedZoneId(queryStore);
+    }
+  }, [queryStore]);
+
+  const handleSelectZone = (zoneId: string) => {
+    setSelectedZoneId(zoneId);
+    router.replace(`/map?floor=1&store=${encodeURIComponent(zoneId)}`, {
+      scroll: false,
+    });
+  };
+
+  const selectedStore = useMemo(
+    () =>
+      stores.find(
+        (s) => s.zone_id.toUpperCase() === selectedZoneId.toUpperCase()
+      ) || null,
+    [stores, selectedZoneId]
+  );
+
+  const tgUrl = selectedStore?.telegram_handle
+    ? `https://t.me/${selectedStore.telegram_handle.replace(/^@/, "")}`
+    : "";
 
   return (
-    <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10">
-      <span className="inline-flex items-center rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
-        {t.mapStageBadge}
-      </span>
-      <h1 className="mt-4 font-display text-4xl font-medium text-[var(--ink)] sm:text-5xl">
-        {t.mapStageTitle}
-      </h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-        {t.mapStageDesc}
-      </p>
-
-      {storeZone && (
-        <div className="mt-6 inline-flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-sm font-medium text-[var(--ink)]">
-          <MapPin className="h-4 w-4 text-[var(--copper)]" strokeWidth={1.8} />
-          <span>
-            {t.selectedZone}: {floor}-{t.floorSuffix} · {storeZone}
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span className="inline-flex items-center rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
+            {t.mapStageBadge}
           </span>
+          <h1 className="mt-2 font-display text-4xl font-medium text-[var(--ink)] sm:text-5xl">
+            {t.mapStageTitle}
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-[var(--ink-muted)]">
+            {t.mapStageDesc}
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-[var(--copper-soft)] bg-[var(--copper-tint)] p-4 sm:flex-row sm:items-center">
+          <p className="text-sm text-[var(--ink)]">{t.loadError}</p>
+          <button
+            type="button"
+            onClick={loadStores}
+            className="cursor-pointer rounded-full bg-[var(--copper)] px-4 py-1.5 text-xs font-semibold text-white"
+          >
+            {t.retry}
+          </button>
         </div>
       )}
 
-      <div className="mt-8">
-        <Link
-          href="/stores"
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t.backToStores}
-        </Link>
+      {/* Map + Synced Store Detail Panel */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+        <div className="lg:col-span-8">
+          <FloorMapSvg
+            stores={stores}
+            selectedZoneId={selectedZoneId}
+            showRoute={showRoute}
+            onSelectZone={handleSelectZone}
+          />
+        </div>
+
+        <aside className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-4">
+          {loading ? (
+            <div className="h-56 animate-pulse rounded-2xl bg-[var(--bg)]" />
+          ) : selectedStore ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-full bg-[var(--copper-tint)] px-3 py-1 text-xs font-semibold text-[var(--copper)]">
+                  {selectedStore.floor.number}-{t.floorSuffix} · {selectedStore.zone_id}
+                </span>
+                {selectedStore.active_promo_count > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--copper)] px-2.5 py-1 text-xs font-medium text-white">
+                    <Tag className="h-3 w-3" />
+                    {t.promoBadge}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
+                  {selectedStore.name}
+                </h2>
+                <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                  {pickText(
+                    lang,
+                    selectedStore.category.name_uz,
+                    selectedStore.category.name_ru
+                  )}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm text-[var(--ink)]">
+                <Clock
+                  className="h-4 w-4 shrink-0 text-[var(--copper)]"
+                  strokeWidth={1.8}
+                />
+                <span>{selectedStore.working_hours}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowRoute((v) => !v)}
+                className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors ${
+                  showRoute
+                    ? "border border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--bg)]"
+                    : "bg-[var(--copper)] text-white hover:bg-[var(--copper-hover)]"
+                }`}
+              >
+                <Navigation className="h-4 w-4" strokeWidth={1.8} />
+                {showRoute ? t.hideRoute : t.showRoute}
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                {selectedStore.phone && (
+                  <a
+                    href={`tel:${selectedStore.phone.replace(/\s+/g, "")}`}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--copper-soft)]"
+                  >
+                    <Phone className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    {t.phone}
+                  </a>
+                )}
+                {tgUrl && (
+                  <a
+                    href={tgUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--copper-soft)]"
+                  >
+                    <Send className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    {t.telegram}
+                  </a>
+                )}
+              </div>
+
+              <Link
+                href={`/stores/${selectedStore.slug}`}
+                className="inline-flex w-full items-center justify-center gap-1.5 border-t border-[var(--border)] pt-3.5 text-sm font-semibold text-[var(--copper)] hover:text-[var(--copper-hover)] hover:underline"
+              >
+                <span>{t.storeDetails}</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+              </Link>
+            </div>
+          ) : (
+            <p className="text-sm text-[var(--ink-muted)]">{t.mapHintSelect}</p>
+          )}
+        </aside>
       </div>
-    </section>
+
+      {/* Quick-jump store chips (scrollable, never clipped) */}
+      {stores.length > 0 && (
+        <section className="space-y-2.5">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+            {t.quickJump}
+          </h2>
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+            {stores.map((s) => {
+              const active =
+                s.zone_id.toUpperCase() === selectedZoneId.toUpperCase();
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => handleSelectZone(s.zone_id)}
+                  className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--copper-soft)]"
+                  }`}
+                >
+                  {s.zone_id} · {s.name}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
   );
 }
 
 export default function MapPage() {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-[var(--surface)]" />}>
-      <MapBridgeContent />
+    <Suspense
+      fallback={
+        <div className="h-96 animate-pulse rounded-3xl border border-[var(--border)] bg-[var(--surface)]" />
+      }
+    >
+      <MapPageContent />
     </Suspense>
   );
 }

@@ -1,0 +1,418 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { Minus, Plus, RotateCcw } from "lucide-react";
+import type { Store } from "@/lib/api";
+import {
+  FLOOR_1_ZONES,
+  MAP_VIEWBOX,
+  findShortestPath,
+  pathDistanceMeters,
+  pathToSvgPoints,
+} from "@/lib/floorMapData";
+import { useLanguage } from "./LanguageProvider";
+
+interface FloorMapSvgProps {
+  stores: Store[];
+  selectedZoneId: string;
+  showRoute: boolean;
+  onSelectZone: (zoneId: string) => void;
+}
+
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 2.4;
+
+export function FloorMapSvg({
+  stores,
+  selectedZoneId,
+  showRoute,
+  onSelectZone,
+}: FloorMapSvgProps) {
+  const { t } = useLanguage();
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  }>({ active: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+
+  const storeByZone = useMemo(() => {
+    const map = new Map<string, Store>();
+    for (const s of stores) {
+      map.set(s.zone_id.toUpperCase(), s);
+    }
+    return map;
+  }, [stores]);
+
+  const selectedZone = useMemo(
+    () =>
+      FLOOR_1_ZONES.find(
+        (z) => z.zoneId.toUpperCase() === selectedZoneId.toUpperCase()
+      ) || null,
+    [selectedZoneId]
+  );
+
+  const routePath = useMemo(() => {
+    if (!showRoute || !selectedZone) return [];
+    return findShortestPath("entrance", selectedZone.doorNodeId);
+  }, [showRoute, selectedZone]);
+
+  const distanceMeters = useMemo(
+    () => (routePath.length > 1 ? pathDistanceMeters(routePath) : 0),
+    [routePath]
+  );
+
+  const clampZoom = (next: number) => {
+    const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(next.toFixed(2))));
+    setZoom(clamped);
+    if (clamped === 1) {
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
+  const handleReset = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (zoom <= 1) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: pan.x,
+      origY: pan.y,
+    };
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    setPan({
+      x: dragRef.current.origX + dx,
+      y: dragRef.current.origY + dy,
+    });
+  };
+
+  const stopDrag = () => {
+    dragRef.current.active = false;
+  };
+
+  return (
+    <div className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)]">
+      {/* Top-left route distance badge inside frame */}
+      {showRoute && distanceMeters > 0 && (
+        <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-3 py-1 text-xs font-semibold text-[var(--ink)] shadow-sm">
+          {t.routeDistance(distanceMeters)}
+        </div>
+      )}
+
+      {/* Zoomable SVG Viewport */}
+      <div
+        className={`relative select-none touch-none ${
+          zoom > 1 ? "cursor-grab active:cursor-grabbing" : ""
+        }`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={stopDrag}
+        onPointerLeave={stopDrag}
+      >
+        <div
+          style={{
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            transformOrigin: "center center",
+            transition: dragRef.current.active ? "none" : "transform 160ms ease-out",
+          }}
+        >
+          <svg
+            viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`}
+            className="block h-auto w-full"
+            role="img"
+            aria-label={t.mapStageTitle}
+          >
+            {/* Outer building floorplate */}
+            <rect
+              x="20"
+              y="18"
+              width="760"
+              height="524"
+              rx="28"
+              fill="#F7F2F0"
+              stroke="#E2D6D0"
+              strokeWidth="2"
+            />
+
+            {/* Walkway hint paths */}
+            <rect
+              x="196"
+              y="150"
+              width="408"
+              height="258"
+              rx="24"
+              fill="#EFE7E3"
+              fillOpacity="0.55"
+            />
+
+            {/* Central Atrium */}
+            <ellipse
+              cx="400"
+              cy="280"
+              rx="132"
+              ry="74"
+              fill="#FFFFFF"
+              stroke="#D5C6BF"
+              strokeWidth="1.5"
+              strokeDasharray="6 6"
+            />
+            <text
+              x="400"
+              y="275"
+              textAnchor="middle"
+              fontSize="13"
+              fontWeight="600"
+              letterSpacing="3"
+              fill="#575D68"
+            >
+              {t.atriumLabel}
+            </text>
+
+            {/* Lift / Escalator landmark (top-center of atrium) */}
+            <g transform="translate(332, 294)">
+              <rect
+                x="0"
+                y="0"
+                width="136"
+                height="26"
+                rx="13"
+                fill="#F7F2F0"
+                stroke="#D5C6BF"
+              />
+              <text
+                x="68"
+                y="17"
+                textAnchor="middle"
+                fontSize="10.5"
+                fontWeight="500"
+                fill="#575D68"
+              >
+                {t.liftLabel}
+              </text>
+            </g>
+
+            {/* WC Landmark (left walkway corner) */}
+            <g transform="translate(362, 166)">
+              <rect
+                x="0"
+                y="0"
+                width="76"
+                height="24"
+                rx="12"
+                fill="#FFFFFF"
+                stroke="#D5C6BF"
+              />
+              <text
+                x="38"
+                y="16"
+                textAnchor="middle"
+                fontSize="10.5"
+                fontWeight="600"
+                fill="#575D68"
+              >
+                {t.wcLabel}
+              </text>
+            </g>
+
+            {/* Main Entrance landmark (bottom center) */}
+            <g transform="translate(340, 496)">
+              <rect
+                x="0"
+                y="0"
+                width="120"
+                height="28"
+                rx="14"
+                fill="#1A212F"
+              />
+              <text
+                x="60"
+                y="18"
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="600"
+                fill="#FFFFFF"
+              >
+                {t.entranceLabel}
+              </text>
+            </g>
+
+            {/* Store Zones A-01 .. A-12 */}
+            {FLOOR_1_ZONES.map((zone) => {
+              const store = storeByZone.get(zone.zoneId.toUpperCase());
+              const isSelected =
+                selectedZoneId.toUpperCase() === zone.zoneId.toUpperCase();
+              const hasPromo = (store?.active_promo_count || 0) > 0;
+              const cx = zone.x + zone.w / 2;
+              const cy = zone.y + zone.h / 2;
+              const shortName = store
+                ? store.name.length > 14
+                  ? `${store.name.slice(0, 13)}…`
+                  : store.name
+                : zone.zoneId;
+
+              return (
+                <g
+                  key={zone.zoneId}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${zone.zoneId} ${store?.name || ""}`}
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectZone(zone.zoneId)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectZone(zone.zoneId);
+                    }
+                  }}
+                  className="cursor-pointer outline-none"
+                >
+                  <rect
+                    x={zone.x}
+                    y={zone.y}
+                    width={zone.w}
+                    height={zone.h}
+                    rx="14"
+                    fill={isSelected ? "#95594A" : "#FFFFFF"}
+                    stroke={isSelected ? "#7D483B" : "#D5C6BF"}
+                    strokeWidth={isSelected ? "2.5" : "1.5"}
+                  />
+
+                  {/* Small promo badge dot */}
+                  {hasPromo && (
+                    <circle
+                      cx={zone.x + zone.w - 14}
+                      cy={zone.y + 14}
+                      r="5.5"
+                      fill={isSelected ? "#FFFFFF" : "#95594A"}
+                    />
+                  )}
+
+                  {/* Zone Code */}
+                  <text
+                    x={cx}
+                    y={cy - 6}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="600"
+                    letterSpacing="0.8"
+                    fill={isSelected ? "#F7F2F0" : "#575D68"}
+                  >
+                    {zone.zoneId}
+                  </text>
+
+                  {/* Store Name */}
+                  <text
+                    x={cx}
+                    y={cy + 14}
+                    textAnchor="middle"
+                    fontSize="13.5"
+                    fontWeight="600"
+                    fill={isSelected ? "#FFFFFF" : "#1A212F"}
+                  >
+                    {shortName}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Dijkstra Shortest Path Line */}
+            {showRoute && routePath.length > 1 && (
+              <g pointerEvents="none">
+                <polyline
+                  points={pathToSvgPoints(routePath)}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <polyline
+                  points={pathToSvgPoints(routePath)}
+                  fill="none"
+                  stroke="#1A212F"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeDasharray="2 9"
+                />
+                {/* Start point circle */}
+                <circle
+                  cx={routePath[0].x}
+                  cy={routePath[0].y}
+                  r="6"
+                  fill="#FFFFFF"
+                  stroke="#1A212F"
+                  strokeWidth="3"
+                />
+              </g>
+            )}
+
+            {/* Red Pin on selected store entrance */}
+            {selectedZone && (
+              <g
+                pointerEvents="none"
+                transform={`translate(${selectedZone.pinX}, ${selectedZone.pinY})`}
+              >
+                <ellipse cx="0" cy="1" rx="6" ry="2.5" fill="#000000" fillOpacity="0.22" />
+                <path
+                  d="M0 0 C-4 -9 -12 -14 -12 -23 A12 12 0 0 1 12 -23 C12 -14 4 -9 0 0 Z"
+                  fill="#D92D20"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+                <circle cx="0" cy="-23" r="4.5" fill="#FFFFFF" />
+              </g>
+            )}
+          </svg>
+        </div>
+      </div>
+
+      {/* Zoom Controls — neatly docked INSIDE the bottom-right corner of the map frame */}
+      <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 p-1 shadow-sm backdrop-blur-sm">
+        <button
+          type="button"
+          onClick={() => clampZoom(zoom - 0.3)}
+          disabled={zoom <= MIN_ZOOM}
+          aria-label={t.zoomOut}
+          title={t.zoomOut}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--ink)] transition-colors hover:bg-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Minus className="h-4 w-4" strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={zoom === 1 && pan.x === 0 && pan.y === 0}
+          aria-label={t.zoomReset}
+          title={t.zoomReset}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          onClick={() => clampZoom(zoom + 0.3)}
+          disabled={zoom >= MAX_ZOOM}
+          aria-label={t.zoomIn}
+          title={t.zoomIn}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--ink)] transition-colors hover:bg-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Plus className="h-4 w-4" strokeWidth={2} />
+        </button>
+      </div>
+    </div>
+  );
+}

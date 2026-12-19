@@ -4,7 +4,7 @@
 
 ## Holat
 
-- **Versiya:** `0.2.0` (Stage 1 Django Backend va Stage 2 Next.js Frontend tayyor; keyingi bosqich: Stage 3 Interaktiv SVG xarita)
+- **Versiya:** `0.3.0` (Stage 1 Backend, Stage 2 Frontend va Stage 3 Interaktiv SVG xarita tayyor; keyingi bosqich: Stage 4 Telegram bot)
 - **Live URL:** _(Phase 5 Ship da qo'shiladi)_
 
 ## Asosiy imkoniyatlar (MVP)
