@@ -438,6 +438,8 @@ export function MallMap3D({
     });
   };
 
+  const DRONE_DURATION = activeFloor === 0 && showExterior ? 24 : 16;
+
   const startDroneAndRecord = () => {
     if (isRecording) {
       stopRecording();
@@ -475,7 +477,7 @@ export function MallMap3D({
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `poytaxt-mall-${activeFloor === 0 ? (showExterior ? "exterior" : "interior") : `floor-${activeFloor}`}-drone.webm`;
+        a.download = `poytaxt-mall-${activeFloor === 0 ? (showExterior ? "fpv-tour" : "interior") : `floor-${activeFloor}`}-drone.webm`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -491,8 +493,7 @@ export function MallMap3D({
       recordTimerRef.current = window.setInterval(() => {
         elapsed += 1;
         setRecordSeconds(elapsed);
-        // Auto-stop after one full 16-second cinema loop
-        if (elapsed >= 16) {
+        if (elapsed >= DRONE_DURATION) {
           stopRecording();
         }
       }, 1000);
@@ -1099,39 +1100,77 @@ export function MallMap3D({
     });
     observer.observe(container);
 
-    // Cinematic DJI-style drone flight path (16s smooth closed loop)
-    const droneCurve =
-      activeFloor === 0 && showExterior
-        ? new THREE.CatmullRomCurve3(
-            [
-              new THREE.Vector3(28, 12, 46),  // Hero plaza approach
-              new THREE.Vector3(0, 10, 35),   // POYTAXT sign & canopy reveal
-              new THREE.Vector3(-28, 14, 34), // Fountain side sweep
-              new THREE.Vector3(-34, 19, -8), // West copper louvers
-              new THREE.Vector3(0, 29, -12),  // Skylight rooftop flyover
-              new THREE.Vector3(34, 19, -6),  // East wing orbit
-              new THREE.Vector3(32, 14, 24),  // Return to plaza angle
-            ],
-            true,
-            "centripetal"
-          )
-        : new THREE.CatmullRomCurve3(
-            (() => {
-              const ty = activeFloor === 0 ? 5 : (activeFloor - 1) * FLOOR_HEIGHT + 1.2;
-              const h = activeFloor === 0 ? 22 : ty + 20;
-              const r = activeFloor === 0 ? 34 : 26;
-              return [
-                new THREE.Vector3(r, h, r * 0.85),
-                new THREE.Vector3(0, h - 3, r),
-                new THREE.Vector3(-r, h, r * 0.85),
-                new THREE.Vector3(-r * 0.9, h + 4, -r * 0.65),
-                new THREE.Vector3(0, h + 6, -r * 0.8),
-                new THREE.Vector3(r * 0.9, h + 2, -r * 0.65),
-              ];
-            })(),
-            true,
-            "centripetal"
-          );
+    // Full 24s single-take FPV drone shot (Exterior -> Main Entrance -> Floor 1 -> UP Esc 1->2 -> Floor 2 -> UP Esc 2->3 -> Floor 3 -> Vertical Atrium Dive)
+    const isFpvFull = activeFloor === 0 && showExterior;
+    const tourDuration = isFpvFull ? 24 : 16;
+
+    const droneCurve = isFpvFull
+      ? new THREE.CatmullRomCurve3(
+          [
+            new THREE.Vector3(22, 13, 42),   // 0: Hero 3-floor exterior
+            new THREE.Vector3(0, 5.2, 26),   // 1: Glide toward entrance plaza
+            new THREE.Vector3(0, 2.2, 13.5), // 2: Pass under canopy
+            new THREE.Vector3(0, 1.9, 5.4),  // 3: Inside Floor 1 atrium edge
+            new THREE.Vector3(-5.8, 1.85, 2.15), // 4: Approach 1->2 UP escalator
+            new THREE.Vector3(-3.2, 2.35, 2.15), // 5: Start riding UP 1->2
+            new THREE.Vector3(3.4, 5.95, 2.15),  // 6: Arrive Floor 2 East top
+            new THREE.Vector3(7.4, 6.2, 1.35),   // 7: Floor 2 East corridor landing
+            new THREE.Vector3(7.4, 6.2, -0.95),  // 8: Turn onto 2->3 UP escalator
+            new THREE.Vector3(3.2, 6.85, -0.95), // 9: Start riding UP 2->3
+            new THREE.Vector3(-3.4, 10.55, -0.95), // 10: Arrive Floor 3 West top
+            new THREE.Vector3(-7.6, 10.85, -0.95), // 11: Floor 3 West corridor landing
+            new THREE.Vector3(-2.5, 12.1, 0.0),    // 12: Hover over open atrium edge
+            new THREE.Vector3(0.0, 11.4, 0.0),     // 13: Center top of atrium shaft
+            new THREE.Vector3(0.0, 6.8, 0.0),      // 14: Dive straight down through Floor 2
+            new THREE.Vector3(0.0, 2.6, 0.0),      // 15: Reach Floor 1 atrium center
+            new THREE.Vector3(0.0, 2.1, 4.4),      // 16: Hero interior finish
+          ],
+          false,
+          "centripetal"
+        )
+      : new THREE.CatmullRomCurve3(
+          (() => {
+            const ty = activeFloor === 0 ? 5 : (activeFloor - 1) * FLOOR_HEIGHT + 1.2;
+            const h = activeFloor === 0 ? 22 : ty + 20;
+            const r = activeFloor === 0 ? 34 : 26;
+            return [
+              new THREE.Vector3(r, h, r * 0.85),
+              new THREE.Vector3(0, h - 3, r),
+              new THREE.Vector3(-r, h, r * 0.85),
+              new THREE.Vector3(-r * 0.9, h + 4, -r * 0.65),
+              new THREE.Vector3(0, h + 6, -r * 0.8),
+              new THREE.Vector3(r * 0.9, h + 2, -r * 0.65),
+            ];
+          })(),
+          true,
+          "centripetal"
+        );
+
+    const droneTargetCurve = isFpvFull
+      ? new THREE.CatmullRomCurve3(
+          [
+            new THREE.Vector3(0, 5.2, 4),      // 0: Whole POYTAXT building
+            new THREE.Vector3(0, 3.6, 10),     // 1: Entrance canopy
+            new THREE.Vector3(0, 2.2, 4),      // 2: Glass doorway
+            new THREE.Vector3(-3.0, 2.1, 1.5), // 3: Look toward Floor 1 & escalators
+            new THREE.Vector3(2.5, 5.0, 2.15), // 4: Look up 1->2 escalator
+            new THREE.Vector3(4.5, 6.2, 2.15), // 5: Follow 1->2 climb
+            new THREE.Vector3(8.5, 6.0, 0.2),  // 6: Floor 2 East corridor
+            new THREE.Vector3(5.0, 6.1, -1.0), // 7: Pivot on Floor 2 landing
+            new THREE.Vector3(-2.5, 9.6, -0.95), // 8: Look up 2->3 escalator
+            new THREE.Vector3(-5.0, 10.6, -0.95), // 9: Follow 2->3 climb
+            new THREE.Vector3(-8.5, 10.6, 0.4),   // 10: Floor 3 West corridor
+            new THREE.Vector3(0, 9.6, 0.0),       // 11: Look across Floor 3 atrium
+            new THREE.Vector3(0, 3.5, 0.0),       // 12: Tilt down into atrium void
+            new THREE.Vector3(0, 0.5, 0.0),       // 13: Vertical dive focus
+            new THREE.Vector3(0, 0.8, 0.0),       // 14: Falling toward marble floor
+            new THREE.Vector3(0, 2.0, -3.5),      // 15: Level out on Floor 1
+            new THREE.Vector3(0, 3.0, 0.0),       // 16: Final grand atrium reveal
+          ],
+          false,
+          "centripetal"
+        )
+      : null;
 
     const droneLookTarget = new THREE.Vector3(
       0,
@@ -1139,7 +1178,7 @@ export function MallMap3D({
       activeFloor === 0 && showExterior ? 2.5 : 0
     );
 
-    // Animation loop (gentle live elevator cabins + optional cinematic drone camera)
+    // Animation loop (gentle live elevator cabins + optional cinematic FPV drone camera)
     const clock = new THREE.Clock();
     let prevElapsed = 0;
     let animId = 0;
@@ -1155,11 +1194,14 @@ export function MallMap3D({
       }
 
       if (droneActiveRef.current) {
-        droneTimeRef.current = (droneTimeRef.current + dt) % 16;
-        const u = droneTimeRef.current / 16;
+        droneTimeRef.current = (droneTimeRef.current + dt) % tourDuration;
+        const u = droneTimeRef.current / tourDuration;
         const pos = droneCurve.getPointAt(u);
         camera.position.copy(pos);
-        controls.target.lerp(droneLookTarget, 0.08);
+        const lookAtPt = droneTargetCurve
+          ? droneTargetCurve.getPointAt(u)
+          : droneLookTarget;
+        controls.target.lerp(lookAtPt, 0.14);
       }
 
       controls.update();
@@ -1260,7 +1302,7 @@ export function MallMap3D({
           />
           <span>
             {isRecording
-              ? `${ru ? "Запись" : "Yozilmoqda"} ${recordSeconds}s / 16s`
+              ? `${ru ? "Запись" : "Yozilmoqda"} ${recordSeconds}s / ${DRONE_DURATION}s`
               : ru
               ? "Записать видео"
               : "Video yozish"}

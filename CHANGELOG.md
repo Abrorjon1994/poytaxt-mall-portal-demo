@@ -2,6 +2,16 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Single-Take 24s FPV Drone Tour Through Entrance, Escalators & Atrium Dive (1.10.0)
+
+### Changed
+- Upgraded `Dron uchishi` in exterior `3 qavat` mode (`MallMap3D.tsx`) to a **24-second single-take FPV cinema shot** with synchronized position & `lookAt` `CatmullRomCurve3` tracks:
+  1. Hero 3-floor `POYTAXT MALL` exterior reveal → main canopy & glass entrance entry
+  2. Floor 1 sweep → climbs straight up the `1→2` `UP` escalator (`z = +2.15`)
+  3. Floor 2 East landing pivot → climbs straight up the `2→3` `UP` escalator (`z = -0.95`)
+  4. Floor 3 overlook → vertical dive straight down the open central atrium shaft back to Floor 1
+- Updated `Video yozish` duration automatically to `24s` (`poytaxt-mall-fpv-tour-drone.webm`)
+
 ## 2026-12-19 — Cinematic Drone Flythrough & In-Browser `.webm` Video Recording (1.9.0)
 
 ### Added
