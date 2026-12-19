@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Complete All 6 Category 3D Templates: Maison Lune & TechPoint (1.4.0)
+
+### Added
+- Headless Blender 5.3 script (`scripts/build_maison_lune_accessories.py`) generating **Maison Lune** (`Sumka va aksessuar`, `6.2 × 4.2 × 3.2 m`) with ivory travertine floor, espresso fascia + champagne brass trim + 3D `MAISON LUNE` sign, 3 handbag gallery bays with structured leather bags, central glass-topped jewelry vitrine, checkout desk, velvet stool, mirror, drop pendants, and vase (`maison-lune-accessories.glb`, 699.3 KB)
+- Headless Blender 5.3 script (`scripts/build_techpoint_store.py`) generating **TechPoint** (`Xizmatlar va texnika`, `6.8 × 4.4 × 3.2 m`) with matte concrete floor, graphite fascia + cyan LED strip + 3D `TECHPOINT` sign, backlit slate accessory wall with product boxes, laptop & smartphone demo tables, service desk with monitor, linear suspended LED bars, and sleek planter (`techpoint-store.glb`, 427.2 KB)
+- Registered `maison-lune` and `techpoint` in `frontend/src/lib/boutique3d.ts` — completing all 6 mall category 3D templates
+
 ## 2026-12-19 — Blender 3D Perfumery & Fashion Boutiques: Nota & Atelier Nur (1.3.0)
 
 ### Added

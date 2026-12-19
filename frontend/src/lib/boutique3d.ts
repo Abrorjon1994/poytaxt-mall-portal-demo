@@ -34,6 +34,18 @@ export const BOUTIQUE_MODELS: Record<string, BoutiqueModelInfo> = {
     labelRu: "3D бутик одежды (Blender)",
     dimensions: "6.8 × 4.4 × 3.2 m",
   },
+  "maison-lune": {
+    modelUrl: "/models/maison-lune-accessories.glb",
+    labelUz: "3D sumka va aksessuarlar (Blender)",
+    labelRu: "3D сумки и аксессуары (Blender)",
+    dimensions: "6.2 × 4.2 × 3.2 m",
+  },
+  techpoint: {
+    modelUrl: "/models/techpoint-store.glb",
+    labelUz: "3D texnika do'koni (Blender)",
+    labelRu: "3D магазин техники (Blender)",
+    dimensions: "6.8 × 4.4 × 3.2 m",
+  },
 };
 
 export function getBoutiqueModel(slug: string): BoutiqueModelInfo | null {
