@@ -2,6 +2,12 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Auto-Transparent Boutique Walls & 360° Virtual Tour Mode (1.8.0)
+
+### Added
+- Sims-style **auto-transparent walls** in `BoutiqueViewer3D.tsx`: smoothly fades `Wall_Back`, `Wall_Left`, or `Wall_Right` to `0.08` opacity whenever the orbiting camera swings behind it so the interior is never blocked
+- New **`360° tur`** (`360° тур`) camera preset placing the camera at eye level inside the center of the boutique for natural drag-to-look virtual tour exploration across all 26 stores
+
 ## 2026-12-19 — Snap 3D Escalator Route Start & Unobstructed Boutique Interior Camera (1.7.1)
 
 ### Fixed

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Eye, Home, Layers, Maximize2, Minimize2, RotateCcw } from "lucide-react";
+import { Compass, Eye, Home, Layers, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 
-type ViewPreset = "front" | "inside" | "top";
+type ViewPreset = "front" | "inside" | "top" | "tour360";
 
 interface BoutiqueViewer3DProps {
   modelUrl: string;
@@ -58,6 +58,10 @@ export default function BoutiqueViewer3D({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const presetsRef = useRef<Record<ViewPreset, PresetPose> | null>(null);
+  const wallRefsRef = useRef<Array<{ mesh: THREE.Mesh; side: "back" | "left" | "right" }>>([]);
+  const boutiqueCenterRef = useRef<THREE.Vector3>(new THREE.Vector3());
+  const boutiqueHalfSizeRef = useRef<THREE.Vector3>(new THREE.Vector3(3, 1.6, 2));
+  const activePresetRef = useRef<ViewPreset>("front");
 
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -95,7 +99,22 @@ export default function BoutiqueViewer3D({
     const pose = poses[preset];
     cam.position.copy(pose.pos);
     ctrl.target.copy(pose.target);
+
+    if (preset === "tour360") {
+      // First-person 360° look-around right inside the boutique
+      ctrl.minDistance = 0.05;
+      ctrl.maxDistance = 0.35;
+      ctrl.maxPolarAngle = Math.PI * 0.85;
+      ctrl.rotateSpeed = -0.45; // natural drag-to-look direction
+    } else {
+      ctrl.minDistance = 1.0;
+      ctrl.maxDistance = 20;
+      ctrl.maxPolarAngle = Math.PI * 0.49;
+      ctrl.rotateSpeed = 0.8;
+    }
+
     ctrl.update();
+    activePresetRef.current = preset;
     setActivePreset(preset);
   };
 
@@ -201,6 +220,7 @@ export default function BoutiqueViewer3D({
         let signReplaced = false;
         let signTexture: THREE.CanvasTexture | null = null;
         let signMesh: THREE.Mesh | null = null;
+        const wallRefs: Array<{ mesh: THREE.Mesh; side: "back" | "left" | "right" }> = [];
 
         root.traverse((child) => {
           if (child.name.startsWith("Sign_") && useDynamicSign) {
@@ -222,10 +242,30 @@ export default function BoutiqueViewer3D({
           }
 
           if (child instanceof THREE.Mesh) {
+            // Clone wall materials so Sims-style auto-fade only affects the blocking wall
+            if (child.name === "Wall_Back" || child.name === "Wall_Left" || child.name === "Wall_Right") {
+              if (child.material instanceof THREE.MeshStandardMaterial) {
+                const cloned = child.material.clone();
+                cloned.transparent = true;
+                cloned.opacity = 1;
+                child.material = cloned;
+              }
+              const side =
+                child.name === "Wall_Back"
+                  ? "back"
+                  : child.name === "Wall_Left"
+                  ? "left"
+                  : "right";
+              wallRefs.push({ mesh: child, side });
+            }
+
             const mat = child.material;
             const isGlass =
               mat instanceof THREE.MeshStandardMaterial &&
-              (mat.transparent || mat.opacity < 0.95);
+              (mat.transparent || mat.opacity < 0.95) &&
+              child.name !== "Wall_Back" &&
+              child.name !== "Wall_Left" &&
+              child.name !== "Wall_Right";
             child.castShadow = !isGlass;
             child.receiveShadow = true;
             if (isGlass && mat instanceof THREE.MeshStandardMaterial) {
@@ -234,6 +274,7 @@ export default function BoutiqueViewer3D({
             }
           }
         });
+        wallRefsRef.current = wallRefs;
 
         scene.add(root);
 
@@ -279,8 +320,15 @@ export default function BoutiqueViewer3D({
             ),
             target: new THREE.Vector3(center.x, center.y * 0.45, center.z),
           },
+          tour360: {
+            // Camera sits at eye level inside the center of the boutique looking straight in
+            pos: new THREE.Vector3(center.x, Math.min(size.y * 0.50, 1.56), center.z + 0.45),
+            target: new THREE.Vector3(center.x, Math.min(size.y * 0.48, 1.50), center.z + 0.25),
+          },
         };
         presetsRef.current = presets;
+        boutiqueCenterRef.current.copy(center);
+        boutiqueHalfSizeRef.current.set(size.x / 2, size.y / 2, size.z / 2);
 
         camera.position.copy(presets.front.pos);
         controls.target.copy(presets.front.target);
@@ -319,6 +367,27 @@ export default function BoutiqueViewer3D({
       if (disposed) return;
       rafId = requestAnimationFrame(animate);
       controls.update();
+
+      // Sims-style auto-transparent walls: fade out any wall that stands between camera & interior
+      const walls = wallRefsRef.current;
+      if (walls.length > 0) {
+        const c = boutiqueCenterRef.current;
+        const h = boutiqueHalfSizeRef.current;
+        const inTour = activePresetRef.current === "tour360";
+        for (const w of walls) {
+          const mat = w.mesh.material;
+          if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+          let targetOpacity = 1;
+          if (!inTour) {
+            if (w.side === "back" && camera.position.z < c.z - h.z * 0.35) targetOpacity = 0.08;
+            if (w.side === "left" && camera.position.x < c.x - h.x * 0.45) targetOpacity = 0.08;
+            if (w.side === "right" && camera.position.x > c.x + h.x * 0.45) targetOpacity = 0.08;
+          }
+          mat.opacity += (targetOpacity - mat.opacity) * 0.14;
+          mat.depthWrite = mat.opacity > 0.6;
+        }
+      }
+
       renderer.render(scene, camera);
     };
     animate();
@@ -358,6 +427,11 @@ export default function BoutiqueViewer3D({
       key: "top",
       label: lang === "ru" ? "Сверху" : "Yuqoridan",
       icon: Layers,
+    },
+    {
+      key: "tour360",
+      label: lang === "ru" ? "360° тур" : "360° tur",
+      icon: Compass,
     },
   ];
 
