@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Realistic mall floor architecture & multi-start routing (0.3.2)
+
+### Changed
+- Upgraded SVG canvas to `960×640` with an empty sunlit open Central Atrium (glass-roof hint lines, no lifts or WC inside)
+- Placed **Lift 1** (West wing), **Lift 2** (East wing), **Escalator** (atrium edge), and **WC** (NW & NE service niches) in realistic mall positions across all 3 floors
+- Upgraded Dijkstra routing on floors 2 & 3 to automatically compute the shortest path from the **nearest** of Lift 1, Lift 2, or Escalator
+
 ## 2026-12-19 — Expand pilot mall to 3 floors (0.3.1)
 
 ### Added

@@ -5,7 +5,7 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import type { Store } from "@/lib/api";
 import {
   MAP_VIEWBOX,
-  findShortestPath,
+  findNearestShortestPath,
   getFloorLayout,
   pathDistanceMeters,
   pathToSvgPoints,
@@ -61,7 +61,7 @@ export function FloorMapSvg({
 
   const routePath = useMemo(() => {
     if (!showRoute || !selectedZone) return [];
-    return findShortestPath(layout, layout.startNodeId, selectedZone.doorNodeId);
+    return findNearestShortestPath(layout, selectedZone.doorNodeId);
   }, [layout, showRoute, selectedZone]);
 
   const distanceMeters = useMemo(
@@ -148,117 +148,116 @@ export function FloorMapSvg({
             <rect
               x="20"
               y="18"
-              width="760"
-              height="524"
-              rx="28"
+              width="920"
+              height="604"
+              rx="30"
               fill="#F7F2F0"
               stroke="#E2D6D0"
               strokeWidth="2"
             />
 
-            {/* Walkway ring */}
+            {/* Main wide promenade corridor */}
             <rect
-              x="196"
-              y="150"
-              width="408"
-              height="258"
-              rx="24"
+              x="212"
+              y="166"
+              width="536"
+              height="298"
+              rx="28"
               fill="#EFE7E3"
-              fillOpacity="0.55"
+              fillOpacity="0.65"
             />
 
-            {/* Central Atrium */}
-            <ellipse
-              cx="400"
-              cy="280"
-              rx="132"
-              ry="74"
+            {/* Open sunlit Central Atrium (EMPTY — no lifts or WC inside!) */}
+            <rect
+              x="312"
+              y="222"
+              width="336"
+              height="156"
+              rx="78"
               fill="#FFFFFF"
               stroke="#D5C6BF"
               strokeWidth="1.5"
               strokeDasharray="6 6"
             />
+            {/* Subtle skylight grid hint lines inside atrium */}
+            <line x1="480" y1="226" x2="480" y2="374" stroke="#EFE7E3" strokeWidth="1" />
+            <line x1="322" y1="300" x2="638" y2="300" stroke="#EFE7E3" strokeWidth="1" />
             <text
-              x="400"
-              y="275"
+              x="480"
+              y="296"
               textAnchor="middle"
-              fontSize="13"
+              fontSize="14"
               fontWeight="600"
-              letterSpacing="3"
+              letterSpacing="4"
               fill="#575D68"
             >
               {t.atriumLabel}
             </text>
+            <text
+              x="480"
+              y="316"
+              textAnchor="middle"
+              fontSize="11"
+              fill="#7A808B"
+            >
+              {t.atriumSub}
+            </text>
 
-            {/* Lift / Escalator landmark (highlighted as route start on floors 2 & 3) */}
-            <g transform="translate(332, 294)">
-              <rect
-                x="0"
-                y="0"
-                width="136"
-                height="26"
-                rx="13"
-                fill={layout.startKind === "lift" ? "#1A212F" : "#F7F2F0"}
-                stroke={layout.startKind === "lift" ? "#1A212F" : "#D5C6BF"}
-              />
-              <text
-                x="68"
-                y="17"
-                textAnchor="middle"
-                fontSize="10.5"
-                fontWeight="600"
-                fill={layout.startKind === "lift" ? "#FFFFFF" : "#575D68"}
-              >
-                {t.liftLabel}
-              </text>
-            </g>
+            {/* Realistic Landmarks (Lift 1 West, Lift 2 East, Escalator at Atrium Edge, WC in niches, Entrance) */}
+            {layout.landmarks.map((lm) => {
+              const isStart =
+                (layout.startKind === "entrance" && lm.kind === "entrance") ||
+                (layout.startKind === "lift" &&
+                  (lm.kind === "lift" || lm.kind === "escalator"));
 
-            {/* WC Landmark */}
-            <g transform="translate(362, 198)">
-              <rect
-                x="0"
-                y="0"
-                width="76"
-                height="24"
-                rx="12"
-                fill="#FFFFFF"
-                stroke="#D5C6BF"
-              />
-              <text
-                x="38"
-                y="16"
-                textAnchor="middle"
-                fontSize="10.5"
-                fontWeight="600"
-                fill="#575D68"
-              >
-                {t.wcLabel}
-              </text>
-            </g>
+              const fill =
+                lm.kind === "wc"
+                  ? "#FFFFFF"
+                  : isStart
+                  ? "#1A212F"
+                  : "#EDE3DD";
+              const stroke =
+                lm.kind === "wc"
+                  ? "#C9B9B0"
+                  : isStart
+                  ? "#1A212F"
+                  : "#C9B9B0";
+              const textFill = isStart && lm.kind !== "wc" ? "#FFFFFF" : "#3E4450";
 
-            {/* Main Entrance landmark (Floor 1 only) */}
-            {layout.startKind === "entrance" && (
-              <g transform="translate(340, 496)">
-                <rect
-                  x="0"
-                  y="0"
-                  width="120"
-                  height="28"
-                  rx="14"
-                  fill="#1A212F"
-                />
-                <text
-                  x="60"
-                  y="18"
-                  textAnchor="middle"
-                  fontSize="11"
-                  fontWeight="600"
-                  fill="#FFFFFF"
-                >
-                  {t.entranceLabel}
-                </text>
-              </g>
-            )}
+              const labelText =
+                lm.kind === "wc"
+                  ? t.wcLabel
+                  : lm.kind === "entrance"
+                  ? t.entranceLabel
+                  : lm.kind === "escalator"
+                  ? t.escalatorLabel
+                  : lm.label;
+
+              return (
+                <g key={lm.id} transform={`translate(${lm.x}, ${lm.y})`}>
+                  <rect
+                    x="0"
+                    y="0"
+                    width={lm.w}
+                    height={lm.h}
+                    rx={lm.h / 2}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x={lm.w / 2}
+                    y={lm.h / 2 + 4}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="600"
+                    fill={textFill}
+                  >
+                    {labelText}
+                  </text>
+                </g>
+              );
+            })}
 
             {/* Store Zones */}
             {layout.zones.map((zone) => {
@@ -268,7 +267,7 @@ export function FloorMapSvg({
               const hasPromo = (store?.active_promo_count || 0) > 0;
               const cx = zone.x + zone.w / 2;
               const cy = zone.y + zone.h / 2;
-              const maxLen = zone.w >= 180 ? 18 : 14;
+              const maxLen = zone.w >= 190 ? 18 : 14;
               const shortName = store
                 ? store.name.length > maxLen
                   ? `${store.name.slice(0, maxLen - 1)}…`
