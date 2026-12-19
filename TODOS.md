@@ -1,14 +1,17 @@
 ## Now
-Phase 2 (Research): docs/RESEARCH.md first version written (2026-12-13): 7 similar products, map/route/search/bot approaches, 2 stacks, free hosting limits.
-Developer constraints added (Django, learn frontend, $5 hosting, AI card filling); recommendation: Django+DRF + Next.js + aiogram. Next: developer reviews RESEARCH.md, then Phase 3 (Planning).
+Phase 4 (Build) — Stage 1 (0.1.0): Django + DRF backend core.
+Phase 2 (Research) and Phase 3 (Planning: ARCHITECTURE.md, STAGES.md, final stack & UI decisions) are complete.
+Next: initialize `backend/` Django + DRF project, models, transliteration search, seed data, API endpoints, and tests.
 
 ## Open
-- [ ] Review docs/RESEARCH.md and approve or correct it
-- [ ] Check by hand: other Uzbek mall sites and Telegram bots (RESEARCH 1)
+- [ ] Initialize `backend/` Django 5 + DRF project with `.env.example`, CORS, throttling, and `GET /api/health/`
+- [ ] Create models: Floor, Category, Store, Promotion, ModerationRequest, AuditLog
+- [ ] Implement Uzbek Cyrillic-to-Latin transliteration and store search endpoint
+- [ ] Build public REST API (`/api/floors/`, `/api/categories/`, `/api/stores/`, `/api/promos/`)
+- [ ] Add `seed_demo` management command (1 floor, 6 categories, 12 stores, 5 promos) and Django Admin
+- [ ] Write and run automated tests for API, search, and expired promo filtering
 
 ## Phases
-- [ ] 2. Research: docs/RESEARCH.md (similar products, tools, stack, with sources)
-- [ ] 3. Planning: detailed PRD, docs/ARCHITECTURE.md, docs/STAGES.md, docs/decisions.md, project README
 - [ ] 4. Build: stage by stage, VERSION + CHANGELOG + git tag per stage
 - [ ] 5. Ship: live URL, docs/DEPLOY.md with rollback steps
 - [ ] 6. Reflect: PORTFOLIO.md, ai-log/PROGRESS.md
@@ -21,3 +24,5 @@ Developer constraints added (Django, learn frontend, $5 hosting, AI card filling
 - [x] Scope decided: TZ MVP + route as Should (0.0.0)
 - [x] Phase 1 brainstorm (0.0.0)
 - [x] Stack constraints answered: Django, learn frontend, up to $5/month, AI card filling (0.0.0)
+- [x] Phase 2 research: docs/RESEARCH.md reviewed and approved (0.0.0)
+- [x] Phase 3 planning: ARCHITECTURE.md, STAGES.md, final stack & UI decisions (0.0.0)

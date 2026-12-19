@@ -11,6 +11,16 @@ Rejected: <alternatives and why not>
 Revisit when: <the condition that would change it>
 -->
 
+## 2026-12-19 — UI direction: C Minimal layout + A Klassik palette, built directly in Next.js + Tailwind
+Why: C Minimal has the cleanest hierarchy, visible UZ/RU switch, and navigation clarity, while A Klassik brings the warm tcmall.uz luxury palette (#F7F2F0 blush, #1A212F navy, #95594A dark copper for 4.5:1 contrast, Cormorant Garamond + Jost). Building directly in Tailwind components eliminates costly HTML mockup rework and covers both desktop and mobile (360px+) required by MVP.
+Rejected: Editing legacy 100 KB `.dc.html` Mini App mockups (high token cost, missing desktop/store-card/promos screens); B Kechki dark-only theme (lower daytime readability and contrast issues).
+Revisit when: Stakeholder supplies an official brand book or requests dark mode.
+
+## 2026-12-19 — Final Phase 3 stack: Django 5 + DRF + Next.js (TS/Tailwind) + PostgreSQL + aiogram 3
+Why: Matches developer's Python/Django strength while focusing learning on modern React/Next.js frontend and SVG maps; fits $5/month hosting budget (Vercel Hobby + Railway Hobby + Neon Free + Cloudflare R2). Use SQLite for zero-friction local dev and PostgreSQL (`pg_trgm`) in production via `DATABASE_URL`.
+Rejected: All-TypeScript Next.js + Payload CMS (steep backend learning curve); Django templates + HTMX (does not teach React/Next.js frontend).
+Revisit when: Moving to real commercial production in Uzbekistan (requires local hosting per ZRU-547 and paid Vercel/hosting plan).
+
 ## 2026-12-19 — Enable token-saver mode in AGENTS.md and fix Windows Codex hooks
 Why: Per-message logging to 4–5 files plus reading 100 KB legacy HTML mockups multiplied Codex token usage 3–5x while slowing real progress. Also `python3` and POSIX `$(git rev-parse ...)` failed on Windows in `.codex/hooks.json`. Batching logs to session end (`saqla`) and ignoring `docs/design/mockups/*.dc.html` keeps portfolio evidence intact while unblocking fast Phase 3–4 execution.
 Rejected: Keeping strict per-message journaling during active coding (too slow and expensive); deleting `AGENTS.md` entirely (loses portfolio/mentor structure).
