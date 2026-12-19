@@ -2,6 +2,15 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Stage 4: Telegram bot (aiogram 3) (0.4.0)
+
+### Added
+- `aiogram 3` Telegram bot app in `backend/apps/bot/` sharing Django ORM and Uzbek/Russian Cyrillic-to-Latin search
+- Visitor bot features (`handlers.py`): UZ/RU language switcher, free-text search, category browsing, active promotions, address/hours info, and "Xaritada ko'rish" URL button linking to `/map?floor=...&store=...`
+- Tenant mode (`/ijarachi` & `/update store-slug | text`) creating `ModerationRequest (pending)` entries in Django Admin
+- Management command `python manage.py run_bot` (reads `TELEGRAM_BOT_TOKEN` from `.env`)
+- 4 new automated unit tests in `apps/bot/tests.py` (total: 13 passing backend tests)
+
 ## 2026-12-19 — Hide internal zone codes & add QR demo page (0.3.4)
 
 ### Added

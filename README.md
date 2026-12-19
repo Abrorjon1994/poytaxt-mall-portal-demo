@@ -4,7 +4,7 @@
 
 ## Holat
 
-- **Versiya:** `0.3.0` (Stage 1 Backend, Stage 2 Frontend va Stage 3 Interaktiv SVG xarita tayyor; keyingi bosqich: Stage 4 Telegram bot)
+- **Versiya:** `0.4.0` (Stage 1 Backend, Stage 2 Frontend, Stage 3 3-qavatli SVG xarita + QR demo va Stage 4 Telegram bot tayyor; keyingi bosqich: Stage 5 Analitika va Deploy)
 - **Live URL:** _(Phase 5 Ship da qo'shiladi)_
 
 ## Asosiy imkoniyatlar (MVP)
@@ -66,6 +66,14 @@ python scripts/docs_check.py
 ```bash
 npm --prefix frontend install
 npm --prefix frontend run dev
+```
+
+### Telegram bot (aiogram 3)
+
+`.env` fayliga `TELEGRAM_BOT_TOKEN=<sizning_tokeningiz>` va `PUBLIC_WEB_URL=http://localhost:3000` qo'shib, ishga tushiring:
+
+```bash
+backend/.venv/Scripts/python backend/manage.py run_bot
 ```
 
 Brauzerda oching: `http://localhost:3000` (backend `http://127.0.0.1:8000` da ishlab turishi kerak).
