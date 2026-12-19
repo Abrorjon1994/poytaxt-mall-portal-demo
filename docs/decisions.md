@@ -11,6 +11,11 @@ Rejected: <alternatives and why not>
 Revisit when: <the condition that would change it>
 -->
 
+## 2026-12-19 — Defer Telegram HTML Widgets (Bot API 10.4) to Phase 2+
+Why: HTML Widgets are limited to 32 KB uncompressed with zero direct network access inside a strict sandbox, and rollout/client compatibility is still evolving. Our existing Next.js + 3-floor SVG map + Dijkstra routing already delivers a richer experience once deployed over HTTPS.
+Rejected: Rewriting core bot UX as inline HTML Widgets during MVP (adds risk and delays ship without helping core flows).
+Revisit when: After Stage 5 live deploy, optionally add a lightweight widget card for quick store/promo previews.
+
 ## 2026-12-19 — UI direction: C Minimal layout + A Klassik palette, built directly in Next.js + Tailwind
 Why: C Minimal has the cleanest hierarchy, visible UZ/RU switch, and navigation clarity, while A Klassik brings the warm tcmall.uz luxury palette (#F7F2F0 blush, #1A212F navy, #95594A dark copper for 4.5:1 contrast, Cormorant Garamond + Jost). Building directly in Tailwind components eliminates costly HTML mockup rework and covers both desktop and mobile (360px+) required by MVP.
 Rejected: Editing legacy 100 KB `.dc.html` Mini App mockups (high token cost, missing desktop/store-card/promos screens); B Kechki dark-only theme (lower daytime readability and contrast issues).

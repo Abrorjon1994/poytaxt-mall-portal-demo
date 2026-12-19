@@ -10,5 +10,6 @@ admin.site.index_title = "Boshqaruv paneli"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", health_check, name="api-health"),
+    path("api/analytics/", include("apps.analytics.urls")),
     path("api/", include("apps.directory.urls")),
 ]

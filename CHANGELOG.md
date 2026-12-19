@@ -2,6 +2,14 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Stage 5: Analytics, security checklist & deploy guide (0.5.0)
+
+### Added
+- `apps.analytics` Django app with `AnalyticsEvent` model, read-only Django Admin view, public rate-limited `POST /api/analytics/events/`, and admin-only `GET /api/analytics/summary/`
+- Non-blocking frontend `trackEvent()` helper wired to store detail views and phone contact clicks
+- Production deployment & rollback guide in `docs/DEPLOY.md` (Vercel + Railway + Neon)
+- 2 new automated tests for analytics endpoints and admin permission check (total: 17 passing backend tests)
+
 ## 2026-12-19 — Concierge-style Telegram bot responses (0.4.1)
 
 ### Changed

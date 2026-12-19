@@ -4,8 +4,8 @@
 
 ## Holat
 
-- **Versiya:** `0.4.0` (Stage 1 Backend, Stage 2 Frontend, Stage 3 3-qavatli SVG xarita + QR demo va Stage 4 Telegram bot tayyor; keyingi bosqich: Stage 5 Analitika va Deploy)
-- **Live URL:** _(Phase 5 Ship da qo'shiladi)_
+- **Versiya:** `0.5.0` (MVP barcha 5 bosqichi tayyor! Keyingi qadam: GitHub'ga push va live deploy — [docs/DEPLOY.md](docs/DEPLOY.md))
+- **Live URL:** _(deploy qilingach shu yerga qo'shiladi)_
 
 ## Asosiy imkoniyatlar (MVP)
 

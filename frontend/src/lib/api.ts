@@ -113,3 +113,29 @@ export function getPromotions(storeSlug?: string): Promise<Promotion[]> {
   const qs = storeSlug ? `?store=${encodeURIComponent(storeSlug)}` : "";
   return fetchJson<Promotion[]>(`/api/promos/${qs}`);
 }
+
+export type AnalyticsEventType =
+  | "search"
+  | "store_view"
+  | "contact_click"
+  | "promo_view";
+
+export function trackEvent(payload: {
+  event_type: AnalyticsEventType;
+  store_slug?: string;
+  query_text?: string;
+  source?: "web" | "bot";
+}): void {
+  if (typeof window === "undefined") return;
+  void fetch(`${API_BASE_URL}/api/analytics/events/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      source: "web",
+      ...payload,
+    }),
+    keepalive: true,
+  }).catch(() => {
+    // Analytics must never interrupt the user experience.
+  });
+}

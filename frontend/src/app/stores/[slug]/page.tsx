@@ -13,7 +13,7 @@ import {
   Tag,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { getStoreBySlug, type StoreDetail } from "@/lib/api";
+import { getStoreBySlug, trackEvent, type StoreDetail } from "@/lib/api";
 import { formatShortDate, pickText } from "@/lib/i18n";
 
 export default function StoreDetailPage() {
@@ -29,7 +29,10 @@ export default function StoreDetailPage() {
     setLoading(true);
     setError(false);
     getStoreBySlug(slug)
-      .then(setStore)
+      .then((data) => {
+        setStore(data);
+        trackEvent({ event_type: "store_view", store_slug: data.slug });
+      })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, [slug]);
@@ -136,6 +139,9 @@ export default function StoreDetailPage() {
               {store.phone && (
                 <a
                   href={`tel:${store.phone.replace(/\s+/g, "")}`}
+                  onClick={() =>
+                    trackEvent({ event_type: "contact_click", store_slug: store.slug })
+                  }
                   className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--copper-soft)]"
                 >
                   <Phone className="h-4 w-4" strokeWidth={1.7} />

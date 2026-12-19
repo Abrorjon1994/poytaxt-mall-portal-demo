@@ -1,16 +1,14 @@
 ## Now
-Phase 4 (Build) — Stage 5 (0.5.0): Analytics, Security & Deploy (Phase 5 Ship).
-Stage 4 (0.4.0) `aiogram 3` Telegram bot is complete with visitor search/promos/map links, tenant moderation submission, and 13 passing backend tests.
-Next: add basic analytics events, write `docs/DEPLOY.md` with rollback steps, and prepare deployment config for Vercel + Railway + Neon.
+Phase 5 (Ship) — MVP code (`0.5.0`) is complete with 17 passing backend tests, clean Next.js build (9/9 routes), working Telegram bot, QR demo page, and `docs/DEPLOY.md`.
+Next: push repo to GitHub, deploy to Vercel + Railway + Neon following `docs/DEPLOY.md`, add live URL to `README.md`, then complete Phase 6 (`PORTFOLIO.md`).
 
 ## Open
-- [ ] Add `AnalyticsEvent` model & API endpoint (`POST /api/analytics/events/`) + Admin stats view
-- [ ] Write `docs/DEPLOY.md` with step-by-step deploy & rollback guide (Vercel + Railway + Neon)
-- [ ] Review `.env.example`, security checklist, and `GET /api/health/`
-- [ ] Move into Phase 5 (Ship) & Phase 6 (Reflect / PORTFOLIO.md)
+- [ ] Push repository and tags to GitHub (`git remote add origin <URL> && git push -u origin main --tags`)
+- [ ] Deploy backend + bot on Railway, PostgreSQL on Neon, frontend on Vercel (`docs/DEPLOY.md`)
+- [ ] Add live URL and screenshots to `README.md`
+- [ ] Fill `PORTFOLIO.md` in your own words (Phase 6 Reflect)
 
 ## Phases
-- [ ] 4. Build: stage by stage, VERSION + CHANGELOG + git tag per stage
 - [ ] 5. Ship: live URL, docs/DEPLOY.md with rollback steps
 - [ ] 6. Reflect: PORTFOLIO.md, ai-log/PROGRESS.md
 
@@ -27,4 +25,5 @@ Next: add basic analytics events, write `docs/DEPLOY.md` with rollback steps, an
 - [x] Stage 1: Django + DRF backend core, transliteration search, seed data, admin, 9 tests (0.1.0)
 - [x] Stage 2: Next.js + Tailwind public web app, UZ/RU, catalog, search, store detail, promos (0.2.0)
 - [x] Stage 3: Interactive 3-floor SVG map, realistic architecture (lifts, escalator, WC), QR demo page, routing (0.3.4)
-- [x] Stage 4: aiogram 3 Telegram bot, visitor search/promos/map links, tenant moderation queue, 13 tests (0.4.0)
+- [x] Stage 4: aiogram 3 Telegram bot, concierge UX, promo badges, tenant moderation queue, 15 tests (0.4.1)
+- [x] Stage 5: Analytics API/events, frontend tracking, deploy & rollback docs, 17 tests (0.5.0)
