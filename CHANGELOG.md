@@ -2,6 +2,15 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Twin UP + DOWN Paired Atrium Escalators with Direction Indicators (1.6.4)
+
+### Changed
+- Upgraded both atrium escalator banks in `MallMap3D.tsx` to full **UP + DOWN pairs** (4 escalators total):
+  - Pair 1 (`1 ↔ 2`, south bank `z = +1.55`, West ↔ East): UP (`+2.15`) & DOWN (`+0.95`)
+  - Pair 2 (`2 ↔ 3`, north bank `z = -1.55`, East ↔ West): UP (`-0.95`) & DOWN (`-2.15`)
+- Widened landing bridges (`2.65 m`) and balustrade openings (`gapHalf = 1.38 m`) to accommodate each full UP+DOWN pair cleanly
+- Added subtle green (UP) and amber-copper (DOWN) directional indicator bars on each escalator landing plate
+
 ## 2026-12-19 — Parallel Non-Overlapping Atrium Escalators with Flush Landing Bridges (1.6.3)
 
 ### Fixed

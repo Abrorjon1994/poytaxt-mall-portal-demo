@@ -277,14 +277,15 @@ function buildEscalator(
   x: number,
   baseY: number,
   z: number,
-  direction: 1 | -1
+  direction: 1 | -1,
+  mode: "up" | "down" = "up"
 ): THREE.Group {
   const group = new THREE.Group();
   group.position.set(x, baseY, z);
 
   const run = 7.8; // exact ~30.5° real-world mall escalator slope for 4.6m rise
   const rise = FLOOR_HEIGHT;
-  const width = 1.35;
+  const width = 1.10;
   const stepCount = 18;
   const length = Math.hypot(run, rise);
   const angle = Math.atan2(rise, run) * direction;
@@ -366,6 +367,18 @@ function buildEscalator(
     strip.rotation.z = angle;
     group.add(strip);
   }
+
+  // Subtle UP (emerald) / DOWN (copper-amber) entry indicator bars on landing plates
+  const dirMat = new THREE.MeshStandardMaterial({
+    color: mode === "up" ? "#10B981" : "#D97706",
+    emissive: mode === "up" ? "#059669" : "#B45309",
+    emissiveIntensity: 0.9,
+  });
+  const botIndicator = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, width * 0.65), dirMat);
+  botIndicator.position.set((-run / 2 - 0.78) * direction, 0.13, 0);
+  const topIndicator = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, width * 0.65), dirMat);
+  topIndicator.position.set((run / 2 + 0.78) * direction, rise + 0.11, 0);
+  group.add(botIndicator, topIndicator);
 
   return group;
 }
@@ -541,22 +554,22 @@ export function MallMap3D({
     const atriumW = 336 * SCALE; // 13.44 -> X from -6.72 to +6.72
     const atriumD = 156 * SCALE; // 6.24 -> Z from -3.12 to +3.12
 
-    // Separate parallel lanes inside the open atrium so 1->2 and 2->3 NEVER overlap!
-    // Lane 1 (Floor 1 -> 2): South lane (z = +1.45), climbs West -> East (direction = +1)
-    // Lane 2 (Floor 2 -> 3): North lane (z = -1.45), climbs East -> West (direction = -1)
-    const escLaneZ: Record<number, number> = { 1: 1.45, 2: -1.45 };
+    // Two FULL twin-lane escalator pairs (UP + DOWN) inside the open atrium void:
+    // Pair 1 (Floor 1 <-> 2): South bank centered at z = +1.55 (UP: +2.15, DOWN: +0.95)
+    // Pair 2 (Floor 2 <-> 3): North bank centered at z = -1.55 (UP: -0.95, DOWN: -2.15)
+    const escPairCenterZ: Record<number, number> = { 1: 1.55, 2: -1.55 };
     const escRun = 7.8;
     const escHalfRun = escRun / 2; // 3.9
 
     for (let fl = 1; fl <= 2; fl++) {
       if (activeFloor !== 0 && fl >= activeFloor) continue;
-      const esc = buildEscalator(
-        0,
-        (fl - 1) * FLOOR_HEIGHT,
-        escLaneZ[fl],
-        fl === 1 ? 1 : -1
-      );
-      scene.add(esc);
+      const cz = escPairCenterZ[fl];
+      const dir: 1 | -1 = fl === 1 ? 1 : -1;
+      const baseY = (fl - 1) * FLOOR_HEIGHT;
+      // UP escalator
+      scene.add(buildEscalator(0, baseY, cz + 0.60, dir, "up"));
+      // DOWN escalator paired cleanly right beside it
+      scene.add(buildEscalator(0, baseY, cz - 0.60, dir, "down"));
     }
 
     // Render all 3 floors (cutaway hides upper floors cleanly)
@@ -664,29 +677,29 @@ export function MallMap3D({
         addRailX(-atriumW / 2, atriumW / 2, -atriumD / 2);
         addRailX(-atriumW / 2, atriumW / 2, atriumD / 2);
 
-        // Helper to draw a vertical balustrade segment along Z with optional open gaps
+        // Helper to draw a vertical balustrade segment along Z with optional open gaps for pairs
         const addRailZWithGaps = (x: number, gapCenters: number[]) => {
-          const gapHalf = 0.92;
+          const gapHalf = 1.38; // wide opening fitting both UP + DOWN paired escalators cleanly
           const sorted = [...gapCenters].sort((a, b) => a - b);
           let cursor = -atriumD / 2;
           for (const g of sorted) {
             const gStart = Math.max(cursor, g - gapHalf);
-            if (gStart - cursor > 0.2) addRailZ(cursor, gStart, x);
+            if (gStart - cursor > 0.15) addRailZ(cursor, gStart, x);
             cursor = Math.min(atriumD / 2, g + gapHalf);
           }
-          if (atriumD / 2 - cursor > 0.2) addRailZ(cursor, atriumD / 2, x);
+          if (atriumD / 2 - cursor > 0.15) addRailZ(cursor, atriumD / 2, x);
         };
 
-        // Helper for a clean horizontal landing bridge connecting an escalator end flush to the perimeter slab
-        const addLandingBridge = (side: -1 | 1, zLane: number) => {
+        // Helper for a wide horizontal landing bridge connecting an UP+DOWN escalator pair flush to the slab
+        const addLandingBridge = (side: -1 | 1, zPairCenter: number) => {
           const innerEdge = side * (escHalfRun + 0.55);
           const outerEdge = side * (atriumW / 2);
           const len = Math.abs(outerEdge - innerEdge);
           const bridge = new THREE.Mesh(
-            new THREE.BoxGeometry(len + 0.2, 0.24, 1.56),
+            new THREE.BoxGeometry(len + 0.2, 0.24, 2.65),
             slabMat
           );
-          bridge.position.set((innerEdge + outerEdge) / 2, -0.12, zLane);
+          bridge.position.set((innerEdge + outerEdge) / 2, -0.12, zPairCenter);
           bridge.receiveShadow = true;
           group.add(bridge);
         };
@@ -696,16 +709,16 @@ export function MallMap3D({
         addRailX(-atriumW / 2, atriumW / 2, atriumD / 2);
 
         if (floorNum === 2) {
-          // Floor 2: East side has BOTH the exit of 1->2 (south lane) AND the entry of 2->3 (north lane)
+          // Floor 2 East edge: open decks for BOTH Pair 1 (1<->2) AND Pair 2 (2<->3)
           addRailZWithGaps(-atriumW / 2, []);
-          addRailZWithGaps(atriumW / 2, [escLaneZ[1], escLaneZ[2]]);
-          addLandingBridge(1, escLaneZ[1]); // 1->2 top exit deck
-          addLandingBridge(1, escLaneZ[2]); // 2->3 bottom entry deck
+          addRailZWithGaps(atriumW / 2, [escPairCenterZ[1], escPairCenterZ[2]]);
+          addLandingBridge(1, escPairCenterZ[1]);
+          addLandingBridge(1, escPairCenterZ[2]);
         } else {
-          // Floor 3: West side has the exit of 2->3 (north lane)
-          addRailZWithGaps(-atriumW / 2, [escLaneZ[2]]);
+          // Floor 3 West edge: open deck for Pair 2 (2<->3)
+          addRailZWithGaps(-atriumW / 2, [escPairCenterZ[2]]);
           addRailZWithGaps(atriumW / 2, []);
-          addLandingBridge(-1, escLaneZ[2]); // 2->3 top exit deck
+          addLandingBridge(-1, escPairCenterZ[2]);
         }
       }
 
