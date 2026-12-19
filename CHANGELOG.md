@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Blender 3D Perfumery & Fashion Boutiques: Nota & Atelier Nur (1.3.0)
+
+### Added
+- Headless Blender 5.3 script (`scripts/build_nota_perfumery.py`) generating the **Nota** luxury perfumery (`6.2 × 4.2 × 3.2 m`) with blush marble floor, plum fascia + brushed gold trim + 3D `NOTA` signage, 3 backlit fragrance bays with amber/rose/emerald/noir flacons, round marble testing island, dusty-rose velvet pouf, checkout desk, tall gold mirror, 3 halo pendant rings, and white orchid (`nota-perfumery.glb`, 882.9 KB)
+- Headless Blender 5.3 script (`scripts/build_atelier_nur_boutique.py`) generating the **Atelier Nur** fashion boutique (`6.8 × 4.4 × 3.2 m`) with light oak floor, linen walls, charcoal fascia + champagne brass trim + 3D `ATELIER NUR` signage, 2 brass garment racks with hanging garments, folded knitwear display table, fitting room curtain, checkout counter, ottoman, full-length mirror, track spotlights, and olive tree (`atelier-nur-boutique.glb`, 451.2 KB)
+- Registered `nota` and `atelier-nur` in `frontend/src/lib/boutique3d.ts` (enables `/stores/nota/3d` and `/stores/atelier-nur/3d` + `3D butik` buttons)
+
 ## 2026-12-19 — Blender 3D Cafe Model: Silk Road Coffee (1.2.0)
 
 ### Added

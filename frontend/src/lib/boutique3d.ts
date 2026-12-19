@@ -22,6 +22,18 @@ export const BOUTIQUE_MODELS: Record<string, BoutiqueModelInfo> = {
     labelRu: "3D кафе (Blender)",
     dimensions: "6.8 × 4.6 × 3.2 m",
   },
+  nota: {
+    modelUrl: "/models/nota-perfumery.glb",
+    labelUz: "3D parfyumeriya (Blender)",
+    labelRu: "3D парфюмерия (Blender)",
+    dimensions: "6.2 × 4.2 × 3.2 m",
+  },
+  "atelier-nur": {
+    modelUrl: "/models/atelier-nur-boutique.glb",
+    labelUz: "3D kiyim butigi (Blender)",
+    labelRu: "3D бутик одежды (Blender)",
+    dimensions: "6.8 × 4.4 × 3.2 m",
+  },
 };
 
 export function getBoutiqueModel(slug: string): BoutiqueModelInfo | null {
