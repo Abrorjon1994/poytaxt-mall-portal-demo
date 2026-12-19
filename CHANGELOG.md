@@ -2,6 +2,15 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Modular 3-Floor 3D Mall Assembly with Animated Glass Lifts & Stepped Escalators (1.6.0)
+
+### Added
+- Preloaded & cached all 6 Blender `.glb` category templates once inside `MallMap3D.tsx`, cloning them into every store slot across all 3 floors (`A-01..A-12`, `B-01..B-08`, `C-01..C-06`) oriented inward toward the atrium corridor
+- Dynamic fascia `CanvasTexture` signage per zone when reusing a category template in the full building view
+- Panoramic glass elevator shafts (`Lift 1`, `Lift 2`) with steel corner mullions, floor collar frames, hoist cables, warm-lit cabins smoothly animating between floors 1–3, and top badge labels
+- Detailed stepped escalators linking floors along the south atrium edge with brushed steel trusses, individual steps, glass balustrades, dark handrails, and warm LED trim
+- Clean cutaway focus mode hiding upper floors above `activeFloor` plus atrium balustrade rails
+
 ## 2026-12-19 — Enable 3D Boutiques for All 26 Stores via Category Templates & Dynamic Signage (1.5.0)
 
 ### Added

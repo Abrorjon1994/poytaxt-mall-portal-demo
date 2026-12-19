@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RotateCcw } from "lucide-react";
 import type { Store } from "@/lib/api";
+import { BOUTIQUE_MODELS, resolveBoutiqueModel } from "@/lib/boutique3d";
 import {
   FLOOR_LAYOUTS,
   MAP_VIEWBOX,
@@ -24,8 +26,48 @@ interface MallMap3DProps {
 }
 
 const SCALE = 0.04; // 960px -> 38.4 world units, 640px -> 25.6 world units
-const FLOOR_HEIGHT = 4.2;
-const STORE_HEIGHT = 2.0;
+const FLOOR_HEIGHT = 4.6;
+const STORE_HEIGHT = 2.65;
+
+interface CachedTemplate {
+  scene: THREE.Group;
+  size: THREE.Vector3;
+  minY: number;
+}
+
+// Module-level cache so switching floors or re-selecting stores never re-downloads GLBs
+const templateCache = new Map<string, CachedTemplate>();
+let preloadPromise: Promise<void> | null = null;
+
+function preloadTemplates(): Promise<void> {
+  if (preloadPromise) return preloadPromise;
+  const loader = new GLTFLoader();
+  const urls = Array.from(new Set(Object.values(BOUTIQUE_MODELS).map((m) => m.modelUrl)));
+  preloadPromise = Promise.all(
+    urls.map(
+      (url) =>
+        new Promise<void>((resolve) => {
+          if (templateCache.has(url)) {
+            resolve();
+            return;
+          }
+          loader.load(
+            url,
+            (gltf) => {
+              const root = gltf.scene;
+              const box = new THREE.Box3().setFromObject(root);
+              const size = box.getSize(new THREE.Vector3());
+              templateCache.set(url, { scene: root, size, minY: box.min.y });
+              resolve();
+            },
+            undefined,
+            () => resolve() // gracefully skip if one model fails
+          );
+        })
+    )
+  ).then(() => undefined);
+  return preloadPromise;
+}
 
 function toWorldX(svgX: number): number {
   return (svgX - MAP_VIEWBOX.width / 2) * SCALE;
@@ -33,6 +75,28 @@ function toWorldX(svgX: number): number {
 
 function toWorldZ(svgY: number): number {
   return (svgY - MAP_VIEWBOX.height / 2) * SCALE;
+}
+
+/**
+ * Determine which direction a store's glass storefront should face
+ * so its open front always looks inward toward the atrium / corridor.
+ */
+function getStoreFrontRotationY(zoneCenterX: number, zoneCenterY: number): number {
+  const cx = MAP_VIEWBOX.width / 2;
+  const cy = MAP_VIEWBOX.height / 2;
+  const dx = zoneCenterX - cx;
+  const dy = zoneCenterY - cy;
+
+  // Compare normalized distance from atrium center
+  const normX = Math.abs(dx) / (MAP_VIEWBOX.width * 0.5);
+  const normY = Math.abs(dy) / (MAP_VIEWBOX.height * 0.5);
+
+  if (normX > normY * 1.15) {
+    // Side wings face inward horizontally
+    return dx < 0 ? Math.PI / 2 : -Math.PI / 2;
+  }
+  // Top rows face +Z (south, 0), bottom rows face -Z (north, PI)
+  return dy < 0 ? 0 : Math.PI;
 }
 
 function createTextSprite(text: string, bg: string, color: string): THREE.Sprite {
@@ -50,14 +114,233 @@ function createTextSprite(text: string, bg: string, color: string): THREE.Sprite
     ctx.font = "600 22px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, 128, 33);
+    ctx.fillText(text, 128, 33, 212);
   }
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
   const mat = new THREE.SpriteMaterial({ map: texture, depthTest: false });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(4.6, 1.15, 1);
   return sprite;
+}
+
+function createFasciaSignTexture(title: string, bgColor: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 88;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const upper = title.toUpperCase();
+    const fontSize = upper.length > 14 ? 32 : upper.length > 10 ? 38 : 44;
+    ctx.font = `600 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#FCF5E8";
+    ctx.fillText(upper, canvas.width / 2, canvas.height / 2 + 2, canvas.width - 28);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Detailed panoramic glass elevator shaft with steel frame + animated cabin.
+ */
+function buildElevatorShaft(
+  x: number,
+  z: number,
+  label: string,
+  totalFloors: number,
+  dimmed: boolean
+): { group: THREE.Group; cabin: THREE.Group } {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+
+  const shaftW = 2.6;
+  const shaftD = 1.9;
+  const totalH = FLOOR_HEIGHT * totalFloors + 0.55;
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: "#1A212F",
+    roughness: 0.32,
+    metalness: 0.72,
+    transparent: dimmed,
+    opacity: dimmed ? 0.35 : 1,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: "#DCE8F4",
+    transparent: true,
+    opacity: dimmed ? 0.12 : 0.24,
+    roughness: 0.08,
+    metalness: 0.15,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  // Transparent glass enclosure
+  const glassBox = new THREE.Mesh(new THREE.BoxGeometry(shaftW, totalH, shaftD), glassMat);
+  glassBox.position.y = totalH / 2 - 0.15;
+  group.add(glassBox);
+
+  // 4 steel corner mullions
+  const corners = [
+    [-shaftW / 2, -shaftD / 2],
+    [shaftW / 2, -shaftD / 2],
+    [-shaftW / 2, shaftD / 2],
+    [shaftW / 2, shaftD / 2],
+  ];
+  for (const [cx, cz] of corners) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.11, totalH + 0.1, 0.11), frameMat);
+    col.position.set(cx, totalH / 2 - 0.15, cz);
+    group.add(col);
+  }
+
+  // Horizontal steel collar rings at every floor level + top crown
+  for (let f = 0; f <= totalFloors; f++) {
+    const fy = f * FLOOR_HEIGHT + (f === totalFloors ? 0.38 : 0.0);
+    const ring = new THREE.Mesh(
+      new THREE.BoxGeometry(shaftW + 0.16, 0.14, shaftD + 0.16),
+      frameMat
+    );
+    ring.position.y = fy;
+    group.add(ring);
+  }
+
+  // Center hoist cable
+  const cableMat = new THREE.MeshStandardMaterial({ color: "#64748B", metalness: 0.8, roughness: 0.3 });
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, totalH, 8), cableMat);
+  cable.position.set(0, totalH / 2, -shaftD * 0.28);
+  group.add(cable);
+
+  // Animated cabin car
+  const cabin = new THREE.Group();
+  const cabBody = new THREE.Mesh(
+    new THREE.BoxGeometry(shaftW - 0.38, 2.25, shaftD - 0.36),
+    new THREE.MeshStandardMaterial({ color: "#95594A", roughness: 0.35, metalness: 0.45 })
+  );
+  cabBody.position.y = 1.15;
+  cabin.add(cabBody);
+
+  const cabDoor = new THREE.Mesh(
+    new THREE.BoxGeometry(shaftW - 0.72, 1.95, shaftD - 0.30),
+    new THREE.MeshStandardMaterial({ color: "#E8EEF5", roughness: 0.12, metalness: 0.65 })
+  );
+  cabDoor.position.y = 1.05;
+  cabin.add(cabDoor);
+
+  const cabGlow = new THREE.Mesh(
+    new THREE.BoxGeometry(shaftW - 0.56, 0.09, shaftD - 0.56),
+    new THREE.MeshStandardMaterial({
+      color: "#FFF4E0",
+      emissive: "#FFDDA8",
+      emissiveIntensity: 1.6,
+    })
+  );
+  cabGlow.position.y = 2.30;
+  cabin.add(cabGlow);
+
+  cabin.position.y = 0.2;
+  group.add(cabin);
+
+  // Label badge
+  const badge = createTextSprite(label, "#1A212F", "#FFFFFF");
+  badge.scale.set(3.2, 0.8, 1);
+  badge.position.set(0, totalH + 0.9, 0);
+  group.add(badge);
+
+  return { group, cabin };
+}
+
+/**
+ * Detailed stepped escalator with brushed steel trusses, glass balustrades, and dark handrails.
+ */
+function buildEscalator(
+  x: number,
+  baseY: number,
+  z: number,
+  direction: 1 | -1
+): THREE.Group {
+  const group = new THREE.Group();
+  group.position.set(x, baseY, z);
+
+  const run = 5.4;
+  const rise = FLOOR_HEIGHT;
+  const width = 1.25;
+  const stepCount = 14;
+  const length = Math.hypot(run, rise);
+  const angle = Math.atan2(rise, run) * direction;
+
+  const trussMat = new THREE.MeshStandardMaterial({
+    color: "#334155",
+    roughness: 0.35,
+    metalness: 0.78,
+  });
+  const stepMat = new THREE.MeshStandardMaterial({
+    color: "#64748B",
+    roughness: 0.45,
+    metalness: 0.55,
+  });
+  const railMat = new THREE.MeshStandardMaterial({
+    color: "#111827",
+    roughness: 0.5,
+    metalness: 0.2,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: "#DCE8F4",
+    transparent: true,
+    opacity: 0.35,
+    roughness: 0.08,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const ledMat = new THREE.MeshStandardMaterial({
+    color: "#FDE68A",
+    emissive: "#F59E0B",
+    emissiveIntensity: 0.9,
+  });
+
+  // Main diagonal steel support truss
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(length, 0.38, width), trussMat);
+  truss.position.set(0, rise / 2 - 0.14, 0);
+  truss.rotation.z = angle;
+  truss.castShadow = true;
+  group.add(truss);
+
+  // Individual horizontal ribbed steps
+  const stepGeo = new THREE.BoxGeometry((run / stepCount) * 0.95, 0.12, width - 0.18);
+  for (let i = 0; i <= stepCount; i++) {
+    const t = i / stepCount - 0.5;
+    const sx = t * run * direction;
+    const sy = (i / stepCount) * rise;
+    const step = new THREE.Mesh(stepGeo, stepMat);
+    step.position.set(sx, sy + 0.06, 0);
+    group.add(step);
+  }
+
+  // Left & right glass balustrades + black handrails + subtle LED trim
+  for (const side of [-1, 1]) {
+    const sz = side * (width / 2 - 0.04);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(length, 0.72, 0.04), glassMat);
+    panel.position.set(0, rise / 2 + 0.38, sz);
+    panel.rotation.z = angle;
+    group.add(panel);
+
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(length + 0.3, 0.09, 0.10), railMat);
+    rail.position.set(0, rise / 2 + 0.76, sz);
+    rail.rotation.z = angle;
+    group.add(rail);
+
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(length, 0.04, 0.04), ledMat);
+    strip.position.set(0, rise / 2 + 0.05, sz * 0.85);
+    strip.rotation.z = angle;
+    group.add(strip);
+  }
+
+  return group;
 }
 
 export function MallMap3D({
@@ -71,21 +354,33 @@ export function MallMap3D({
   const { lang } = useLanguage();
   const ru = lang === "ru";
 
+  const [modelsReady, setModelsReady] = useState(templateCache.size > 0);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const onSelectRef = useRef(onSelectStore);
   onSelectRef.current = onSelectStore;
 
+  // Preload all 6 Blender GLB boutique templates once
+  useEffect(() => {
+    let alive = true;
+    preloadTemplates().then(() => {
+      if (alive) setModelsReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const resetCamera = () => {
     if (!cameraRef.current || !controlsRef.current) return;
     if (activeFloor === 0) {
-      cameraRef.current.position.set(28, 22, 34);
-      controlsRef.current.target.set(0, 4.2, 0);
+      cameraRef.current.position.set(30, 24, 36);
+      controlsRef.current.target.set(0, 4.6, 0);
     } else {
       const y = (activeFloor - 1) * FLOOR_HEIGHT;
-      cameraRef.current.position.set(0, y + 26, 20);
-      controlsRef.current.target.set(0, y, 0);
+      cameraRef.current.position.set(0, y + 25, 22);
+      controlsRef.current.target.set(0, y + 1.0, 0);
     }
     controlsRef.current.update();
   };
@@ -100,24 +395,26 @@ export function MallMap3D({
     // Scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#F3ECE8");
-    scene.fog = new THREE.Fog("#F3ECE8", 55, 115);
+    scene.fog = new THREE.Fog("#F3ECE8", 65, 130);
 
     // Camera
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 200);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.4, 220);
     if (activeFloor === 0) {
-      camera.position.set(28, 22, 34);
+      camera.position.set(30, 24, 36);
     } else {
       const y = (activeFloor - 1) * FLOOR_HEIGHT;
-      camera.position.set(0, y + 26, 20);
+      camera.position.set(0, y + 25, 22);
     }
     cameraRef.current = camera;
 
     // Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
@@ -125,34 +422,34 @@ export function MallMap3D({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 12;
-    controls.maxDistance = 68;
-    controls.maxPolarAngle = Math.PI / 2.08;
-    controls.target.set(0, activeFloor === 0 ? 4.2 : (activeFloor - 1) * FLOOR_HEIGHT, 0);
+    controls.minDistance = 8;
+    controls.maxDistance = 72;
+    controls.maxPolarAngle = Math.PI / 2.05;
+    controls.target.set(0, activeFloor === 0 ? 4.6 : (activeFloor - 1) * FLOOR_HEIGHT + 1.0, 0);
     controls.update();
     controlsRef.current = controls;
 
-    // Lighting (sunlit luxury clay style)
-    const hemi = new THREE.HemisphereLight("#FFFBF8", "#D7C9C0", 1.1);
+    // Sunlit architectural lighting
+    const hemi = new THREE.HemisphereLight("#FFFBF8", "#D7C9C0", 1.25);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight("#FFF5EB", 1.25);
-    sun.position.set(24, 38, 22);
+    const sun = new THREE.DirectionalLight("#FFF5EB", 1.45);
+    sun.position.set(24, 42, 24);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -28;
-    sun.shadow.camera.right = 28;
-    sun.shadow.camera.top = 24;
-    sun.shadow.camera.bottom = -24;
+    sun.shadow.camera.left = -30;
+    sun.shadow.camera.right = 30;
+    sun.shadow.camera.top = 26;
+    sun.shadow.camera.bottom = -26;
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight("#D6E0EE", 0.45);
+    const fill = new THREE.DirectionalLight("#D6E0EE", 0.55);
     fill.position.set(-22, 16, -18);
     scene.add(fill);
 
     // Ground plinth
     const ground = new THREE.Mesh(
-      new THREE.CylinderGeometry(42, 42, 0.4, 48),
+      new THREE.CylinderGeometry(44, 44, 0.4, 48),
       new THREE.MeshStandardMaterial({ color: "#E8DDD7", roughness: 0.95 })
     );
     ground.position.y = -0.5;
@@ -166,43 +463,39 @@ export function MallMap3D({
     }
 
     const clickableMeshes: THREE.Mesh[] = [];
+    const elevatorCabins: Array<{ cabin: THREE.Group; phase: number }> = [];
+    const createdTextures: THREE.Texture[] = [];
 
-    // Continuous vertical elevator shafts (Lift 1 West, Lift 2 East)
-    const shaftMat = new THREE.MeshStandardMaterial({
-      color: "#1A212F",
-      transparent: true,
-      opacity: activeFloor === 0 ? 0.22 : 0.14,
-      roughness: 0.2,
-      metalness: 0.3,
-    });
-    const liftPositions = [
-      { x: toWorldX(85), z: toWorldZ(318), label: "Lift 1" },
-      { x: toWorldX(875), z: toWorldZ(318), label: "Lift 2" },
+    // Detailed panoramic glass elevators (Lift 1 West, Lift 2 East)
+    const liftSpecs = [
+      { x: toWorldX(85), z: toWorldZ(318), label: "Lift 1", phase: 0 },
+      { x: toWorldX(875), z: toWorldZ(318), label: "Lift 2", phase: Math.PI },
     ];
-    for (const lp of liftPositions) {
-      const shaft = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, FLOOR_HEIGHT * 3 + 0.8, 1.8),
-        shaftMat
+    for (const lp of liftSpecs) {
+      const { group, cabin } = buildElevatorShaft(
+        lp.x,
+        lp.z,
+        lp.label,
+        3,
+        activeFloor !== 0
       );
-      shaft.position.set(lp.x, (FLOOR_HEIGHT * 3) / 2 - 0.2, lp.z);
-      scene.add(shaft);
+      scene.add(group);
+      elevatorCabins.push({ cabin, phase: lp.phase });
     }
 
-    // Slanted escalator linking floors along south atrium edge
-    const escMat = new THREE.MeshStandardMaterial({
-      color: "#95594A",
-      roughness: 0.4,
-      metalness: 0.2,
-    });
+    // Detailed stepped escalators along south atrium edge
     for (let fl = 1; fl <= 2; fl++) {
-      if (activeFloor !== 0 && fl > activeFloor) continue;
-      const ramp = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.24, 1.1), escMat);
-      ramp.position.set(toWorldX(480), (fl - 1) * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, toWorldZ(400));
-      ramp.rotation.z = fl % 2 === 1 ? 0.72 : -0.72;
-      scene.add(ramp);
+      if (activeFloor !== 0 && fl >= activeFloor) continue;
+      const esc = buildEscalator(
+        toWorldX(480),
+        (fl - 1) * FLOOR_HEIGHT,
+        toWorldZ(400),
+        fl % 2 === 1 ? 1 : -1
+      );
+      scene.add(esc);
     }
 
-    // Render all 3 floors (cutaway fade for floors above activeFloor)
+    // Render all 3 floors (cutaway hides upper floors cleanly)
     const plateW = 920 * SCALE;
     const plateD = 604 * SCALE;
 
@@ -211,41 +504,51 @@ export function MallMap3D({
       const baseY = (floorNum - 1) * FLOOR_HEIGHT;
       const isHiddenAbove = activeFloor !== 0 && floorNum > activeFloor;
       const isFocused = activeFloor === 0 || floorNum === activeFloor;
-      const floorOpacity = isHiddenAbove ? 0.08 : isFocused ? 1.0 : 0.35;
+      if (isHiddenAbove) continue; // cleanly reveal interior when focusing a lower floor!
+
+      const floorOpacity = isFocused ? 1.0 : 0.42;
 
       const group = new THREE.Group();
-      group.position.y = isHiddenAbove ? baseY + 6.0 : baseY;
+      group.position.y = baseY;
       scene.add(group);
 
-      // Floor slab with open central atrium visual frame
+      // Floor slab
       const slabMat = new THREE.MeshStandardMaterial({
         color: "#F7F2F0",
-        roughness: 0.9,
+        roughness: 0.88,
         transparent: floorOpacity < 1,
         opacity: floorOpacity,
       });
       const slab = new THREE.Mesh(new THREE.BoxGeometry(plateW, 0.26, plateD), slabMat);
       slab.position.y = -0.13;
-      slab.receiveShadow = !isHiddenAbove;
+      slab.receiveShadow = true;
       group.add(slab);
 
       // Open Atrium skylight tint ring
       const atriumW = 336 * SCALE;
       const atriumD = 156 * SCALE;
       const atriumFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(atriumW, 0.3, atriumD),
+        new THREE.BoxGeometry(atriumW, 0.30, atriumD),
         new THREE.MeshStandardMaterial({
           color: "#DDE6F0",
           transparent: true,
-          opacity: isHiddenAbove ? 0.05 : 0.48,
-          roughness: 0.15,
-          metalness: 0.15,
+          opacity: 0.46,
+          roughness: 0.14,
+          metalness: 0.18,
         })
       );
-      atriumFrame.position.set(0, -0.05, 0);
+      atriumFrame.position.set(0, -0.04, 0);
       group.add(atriumFrame);
 
-      // Store blocks
+      // Thin atrium balustrade rail
+      const railEdgeMat = new THREE.MeshStandardMaterial({ color: "#95594A", roughness: 0.4, metalness: 0.5 });
+      const railNorth = new THREE.Mesh(new THREE.BoxGeometry(atriumW, 0.35, 0.08), railEdgeMat);
+      railNorth.position.set(0, 0.18, -atriumD / 2);
+      const railSouth = new THREE.Mesh(new THREE.BoxGeometry(atriumW, 0.35, 0.08), railEdgeMat);
+      railSouth.position.set(0, 0.18, atriumD / 2);
+      group.add(railNorth, railSouth);
+
+      // Store slots — assemble real Blender GLB boutiques!
       for (const zone of layout.zones) {
         const store = storeByZone.get(zone.zoneId.toUpperCase());
         const isSelected =
@@ -257,60 +560,118 @@ export function MallMap3D({
         const d = zone.h * SCALE;
         const x = toWorldX(zone.x + zone.w / 2);
         const z = toWorldZ(zone.y + zone.h / 2);
+        const rotY = getStoreFrontRotationY(zone.x + zone.w / 2, zone.y + zone.h / 2);
 
-        const bodyMat = new THREE.MeshStandardMaterial({
-          color: isSelected ? "#95594A" : "#FFFFFF",
-          roughness: isSelected ? 0.45 : 0.72,
-          transparent: floorOpacity < 1,
-          opacity: floorOpacity,
-        });
+        const modelInfo = store
+          ? resolveBoutiqueModel(store.slug, store.category.slug)
+          : null;
+        const cached = modelInfo ? templateCache.get(modelInfo.modelUrl) : undefined;
 
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, STORE_HEIGHT, d), bodyMat);
-        mesh.position.set(x, STORE_HEIGHT / 2, z);
-        mesh.castShadow = !isHiddenAbove;
-        mesh.receiveShadow = !isHiddenAbove;
-        mesh.userData = { floorNumber: floorNum, zoneId: zone.zoneId };
-        group.add(mesh);
-        if (!isHiddenAbove) {
-          clickableMeshes.push(mesh);
-        }
+        if (cached && store && isFocused) {
+          // Place the real cloned Blender GLB boutique scaled neatly to the zone slot
+          const instance = cached.scene.clone(true);
+          const rotGroup = new THREE.Group();
+          rotGroup.position.set(x, 0, z);
+          rotGroup.rotation.y = rotY;
 
-        // Subtle dark roof cap rim
-        const cap = new THREE.Mesh(
-          new THREE.BoxGeometry(w + 0.06, 0.08, d + 0.06),
-          new THREE.MeshStandardMaterial({
-            color: isSelected ? "#7D483B" : "#D6C8C0",
+          const rotatedXZ = Math.abs(Math.sin(rotY)) > 0.5;
+          const slotW = (rotatedXZ ? d : w) * 0.94;
+          const slotD = (rotatedXZ ? w : d) * 0.92;
+
+          const sx = slotW / Math.max(cached.size.x, 0.1);
+          const sz = slotD / Math.max(cached.size.z, 0.1);
+          const sy = STORE_HEIGHT / Math.max(cached.size.y, 0.1);
+          instance.scale.set(sx, sy, sz);
+          instance.position.y = -cached.minY * sy;
+
+          // Replace original Sign_* text with this store's own name when reusing a template
+          if (!modelInfo?.isCustom) {
+            instance.traverse((child) => {
+              if (child.name.startsWith("Sign_")) {
+                const sBox = new THREE.Box3().setFromObject(child);
+                const sCenter = sBox.getCenter(new THREE.Vector3());
+                child.visible = false;
+
+                const tex = createFasciaSignTexture(
+                  store.name,
+                  modelInfo?.fasciaColor || "#1A212F"
+                );
+                createdTextures.push(tex);
+                const plaque = new THREE.Mesh(
+                  new THREE.PlaneGeometry(slotW * 0.68, 0.34),
+                  new THREE.MeshBasicMaterial({ map: tex })
+                );
+                plaque.position.set(0, sCenter.y, (slotD / 2) + 0.04);
+                rotGroup.add(plaque);
+              }
+            });
+          }
+
+          rotGroup.add(instance);
+          group.add(rotGroup);
+        } else {
+          // Fallback clay placeholder (while GLBs preload or for dimmed lower floors)
+          const bodyMat = new THREE.MeshStandardMaterial({
+            color: isSelected ? "#95594A" : "#FFFFFF",
+            roughness: 0.72,
             transparent: floorOpacity < 1,
             opacity: floorOpacity,
-          })
+          });
+          const fallbackBox = new THREE.Mesh(new THREE.BoxGeometry(w * 0.94, STORE_HEIGHT, d * 0.92), bodyMat);
+          fallbackBox.position.set(x, STORE_HEIGHT / 2, z);
+          fallbackBox.castShadow = isFocused;
+          fallbackBox.receiveShadow = isFocused;
+          group.add(fallbackBox);
+        }
+
+        // Invisible click hitbox matching the exact zone footprint
+        const hitMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(w, STORE_HEIGHT + 0.1, d),
+          new THREE.MeshBasicMaterial({ visible: false })
         );
-        cap.position.set(x, STORE_HEIGHT + 0.04, z);
-        group.add(cap);
+        hitMesh.position.set(x, STORE_HEIGHT / 2, z);
+        hitMesh.userData = { floorNumber: floorNum, zoneId: zone.zoneId };
+        group.add(hitMesh);
+        clickableMeshes.push(hitMesh);
+
+        // Selection highlight frame around the active store
+        if (isSelected) {
+          const highlight = new THREE.Mesh(
+            new THREE.BoxGeometry(w + 0.18, 0.14, d + 0.18),
+            new THREE.MeshStandardMaterial({
+              color: "#95594A",
+              emissive: "#95594A",
+              emissiveIntensity: 0.5,
+            })
+          );
+          highlight.position.set(x, 0.08, z);
+          group.add(highlight);
+        }
 
         // Promo glowing dot above store
-        if (hasPromo && !isHiddenAbove) {
+        if (hasPromo) {
           const dot = new THREE.Mesh(
             new THREE.SphereGeometry(0.28, 16, 16),
             new THREE.MeshStandardMaterial({
               color: isSelected ? "#FFFFFF" : "#BC7D6B",
               emissive: "#95594A",
-              emissiveIntensity: 0.45,
+              emissiveIntensity: 0.55,
             })
           );
-          dot.position.set(x + w / 2 - 0.5, STORE_HEIGHT + 0.45, z - d / 2 + 0.5);
+          dot.position.set(x + w / 2 - 0.5, STORE_HEIGHT + 0.52, z - d / 2 + 0.5);
           group.add(dot);
         }
 
-        // Selected store floating label sprite
-        if (isSelected && store && !isHiddenAbove) {
+        // Floating store label for selected store
+        if (isSelected && store) {
           const sprite = createTextSprite(store.name, "#1A212F", "#FFFFFF");
-          sprite.position.set(x, STORE_HEIGHT + 1.45, z);
+          sprite.position.set(x, STORE_HEIGHT + 1.5, z);
           group.add(sprite);
         }
       }
 
       // Main entrance awning on floor 1
-      if (floorNum === 1 && !isHiddenAbove) {
+      if (floorNum === 1) {
         const awning = new THREE.Mesh(
           new THREE.BoxGeometry(5.6, 0.35, 1.8),
           new THREE.MeshStandardMaterial({ color: "#1A212F", roughness: 0.5 })
@@ -337,7 +698,7 @@ export function MallMap3D({
       (z) => z.zoneId.toUpperCase() === selectedZoneId.toUpperCase()
     );
 
-    if (showRoute && routeZone) {
+    if (showRoute && routeZone && (activeFloor === 0 || routeFloorNum <= activeFloor)) {
       const pathNodes = findNearestShortestPath(
         routeLayout,
         routeZone.doorNodeId,
@@ -354,12 +715,11 @@ export function MallMap3D({
           new THREE.MeshStandardMaterial({
             color: "#1A212F",
             emissive: "#95594A",
-            emissiveIntensity: 0.2,
+            emissiveIntensity: 0.25,
           })
         );
         scene.add(tube);
 
-        // Destination red pin sphere
         const last = pts[pts.length - 1];
         const pin = new THREE.Mesh(
           new THREE.SphereGeometry(0.38, 16, 16),
@@ -381,7 +741,7 @@ export function MallMap3D({
 
     const onPointerUp = (e: PointerEvent) => {
       const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-      if (moved > 6) return; // user dragged to rotate
+      if (moved > 6) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -410,10 +770,16 @@ export function MallMap3D({
     });
     observer.observe(container);
 
-    // Animation loop
+    // Animation loop (gentle live elevator cabins moving between floors 1-3)
+    const clock = new THREE.Clock();
     let animId = 0;
     const animate = () => {
       animId = window.requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      for (const { cabin, phase } of elevatorCabins) {
+        const wave = (Math.sin(t * 0.42 + phase) + 1) / 2;
+        cabin.position.y = 0.2 + wave * (FLOOR_HEIGHT * 2);
+      }
       controls.update();
       renderer.render(scene, camera);
     };
@@ -424,21 +790,28 @@ export function MallMap3D({
       observer.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      for (const tex of createdTextures) tex.dispose();
       controls.dispose();
       renderer.dispose();
     };
-  }, [stores, activeFloor, selectedZoneId, showRoute, startNodeId, ru]);
+  }, [stores, activeFloor, selectedZoneId, showRoute, startNodeId, ru, modelsReady]);
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[#F3ECE8]">
       <div
         ref={containerRef}
-        className="h-[460px] w-full sm:h-[540px]"
+        className="h-[480px] w-full sm:h-[580px]"
         aria-label={ru ? "3D карта торгового центра" : "3D savdo markazi xaritasi"}
       />
 
       <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-[var(--border)] bg-[var(--surface)]/90 px-3 py-1 text-xs font-medium text-[var(--ink-muted)] backdrop-blur-sm">
-        {ru ? "Перетаскивайте для вращения · Колёсико для зума" : "Aylantirish uchun suring · Zoom uchun g'ildirak"}
+        {!modelsReady
+          ? ru
+            ? "Загрузка 3D бутиков..."
+            : "3D butiklar yuklanmoqda..."
+          : ru
+          ? "Перетаскивайте для вращения · Колёсико для зума"
+          : "Aylantirish uchun suring · Zoom uchun g'ildirak"}
       </div>
 
       <button
