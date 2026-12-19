@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  Box,
   Clock,
   Navigation,
   Phone,
@@ -136,7 +137,16 @@ function MapPageContent() {
           </p>
         </div>
 
-        {/* Uniform Floor Selector Tabs */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/map-3d?floor=${selectedFloor}&store=${encodeURIComponent(selectedZoneId)}`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--copper-soft)] sm:text-sm"
+          >
+            <Box className="h-4 w-4 text-[var(--copper)]" strokeWidth={1.8} />
+            <span>{lang === "ru" ? "3D вид" : "3D ko'rinish"}</span>
+          </Link>
+
+          {/* Uniform Floor Selector Tabs */}
         <div
           className="inline-flex shrink-0 items-center rounded-full border border-[var(--border)] bg-[var(--surface)] p-1"
           role="tablist"
@@ -161,6 +171,7 @@ function MapPageContent() {
               </button>
             );
           })}
+        </div>
         </div>
       </div>
 

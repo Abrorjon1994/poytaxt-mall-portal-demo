@@ -4,7 +4,7 @@
 
 ## Holat
 
-- **Versiya:** `0.10.0` (MVP to'liq yakunlandi: 23/23 test `OK`, 3 qavatli xarita + QR, Telegram bot, 4 ta rol kabineti, pochta-uslubidagi bildirishnomalar va WebP rasmlar! Keyingi bosqich: 3D/360°/Video + Deploy)
+- **Versiya:** `1.0.0` (To'liq MVP + **3D interaktiv 3 qavatli bino `/map-3d`**, 2D SVG xarita + QR, Telegram bot, 4 ta rol kabineti, WebP mahsulot rasmlari va `/dev-console/` tayyor! Keyingi qadam: Blender `.glb` individual do'konlar + 360° sfera + dron video)
 - **Live URL:** _(deploy qilingach shu yerga qo'shiladi)_
 
 ## Asosiy imkoniyatlar (MVP)

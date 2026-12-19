@@ -2,6 +2,14 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-19 — Interactive 3D 3-floor Mall Visualization (1.0.0)
+
+### Added
+- Three.js interactive 3D mall map (`frontend/src/components/MallMap3D.tsx`) reusing the exact 1:1 coordinates of all 3 floors (26 live Django stores)
+- Dedicated `/map-3d` page with `3 qavat` (full building) and `1/2/3-qavat` cutaway focus views, 360° orbit/zoom controls, camera reset, and synced store panel
+- 3D architectural elements: open central atrium skylight, continuous Lift 1 / Lift 2 glass shafts across all 3 floors, angled escalators, entrance awning, active promo glow dots, and 3D Dijkstra route tube
+- Seamless `2D xarita ↔ 3D ko'rinish` toggle buttons between `/map` and `/map-3d`
+
 ## 2026-12-19 — Enforce lining numerals globally across Cormorant Garamond headings (0.10.2)
 
 ### Fixed
