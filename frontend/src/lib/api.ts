@@ -68,6 +68,10 @@ export interface ProductBrief {
   images?: string[];
 }
 
+export interface ProductCatalogItem extends ProductBrief {
+  store: StoreSummary;
+}
+
 export interface StoreDetail extends Store {
   description_uz: string;
   description_ru: string;
@@ -116,6 +120,27 @@ export function getStores(params: StoreQueryParams = {}): Promise<Store[]> {
   if (params.hasPromo) search.set("has_promo", "true");
   const qs = search.toString();
   return fetchJson<Store[]>(`/api/stores/${qs ? `?${qs}` : ""}`);
+}
+
+export interface ProductQueryParams {
+  q?: string;
+  category?: string;
+  floor?: string | number;
+  inStock?: boolean;
+  sort?: "name" | "price_asc" | "price_desc";
+}
+
+export function getProducts(params: ProductQueryParams = {}): Promise<ProductCatalogItem[]> {
+  const search = new URLSearchParams();
+  if (params.q?.trim()) search.set("q", params.q.trim());
+  if (params.category?.trim()) search.set("category", params.category.trim());
+  if (params.floor !== undefined && String(params.floor).trim() !== "") {
+    search.set("floor", String(params.floor).trim());
+  }
+  if (params.inStock) search.set("in_stock", "true");
+  if (params.sort && params.sort !== "name") search.set("sort", params.sort);
+  const qs = search.toString();
+  return fetchJson<ProductCatalogItem[]>(`/api/products/${qs ? `?${qs}` : ""}`);
 }
 
 export function getStoreBySlug(slug: string): Promise<StoreDetail> {

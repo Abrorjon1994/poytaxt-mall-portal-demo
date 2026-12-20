@@ -5,7 +5,7 @@ from typing import Literal
 from django.conf import settings
 from django.db.models import Prefetch
 
-from apps.directory.models import Category, Promotion, Store
+from apps.directory.models import Category, Product, Promotion, Store
 from apps.directory.translit import normalize_search_text
 from apps.moderation.models import ModerationRequest
 
@@ -73,6 +73,103 @@ def get_store_with_promos(slug: str) -> Store | None:
         .prefetch_related(_active_promos_prefetch())
         .first()
     )
+
+
+def list_store_products(slug: str, limit: int = 12) -> list[Product]:
+    return list(
+        Product.objects.filter(store__slug=slug, is_active=True, store__is_active=True)
+        .select_related("store", "store__floor")
+        .order_by("-in_stock", "price_uzs")[:limit]
+    )
+
+
+def count_store_products(slug: str) -> int:
+    return Product.objects.filter(store__slug=slug, is_active=True, store__is_active=True).count()
+
+
+def search_products(query: str, limit: int = 6) -> list[Product]:
+    normalized = normalize_search_text(query)
+    if not normalized:
+        return []
+    tokens = normalized.split()
+    qs = (
+        Product.objects.filter(
+            is_active=True, store__is_active=True, store__floor__is_active=True
+        )
+        .select_related("store", "store__floor", "store__category")
+        .order_by("-in_stock", "price_uzs")
+    )
+    matches: list[Product] = []
+    for p in qs:
+        haystack = normalize_search_text(
+            f"{p.name_uz} {p.name_ru} {p.description_uz} {p.description_ru}"
+        )
+        if all(tok in haystack for tok in tokens):
+            matches.append(p)
+            if len(matches) >= limit:
+                break
+    return matches
+
+
+def _format_price_uzs(amount: int, lang: Lang) -> str:
+    formatted = f"{amount:,}".replace(",", " ")
+    return f"{formatted} {'сум' if lang == 'ru' else 'so‘m'}"
+
+
+def format_store_products_message(
+    store: Store, products: list[Product], lang: Lang = "uz"
+) -> str:
+    if not products:
+        return (
+            f"В магазине <b>{store.name}</b> пока нет опубликованных товаров."
+            if lang == "ru"
+            else f"<b>{store.name}</b> do'konida hozircha mahsulotlar qo'shilmagan."
+        )
+
+    header = (
+        f"<b>{store.name}</b> — товары ({len(products)}):"
+        if lang == "ru"
+        else f"<b>{store.name}</b> — mahsulotlar ({len(products)}):"
+    )
+    lines = [header, ""]
+    for p in products:
+        name = (p.name_ru or p.name_uz) if lang == "ru" else p.name_uz
+        desc = (p.description_ru or p.description_uz) if lang == "ru" else (p.description_uz or "")
+        stock = (
+            ("В наличии" if p.in_stock else "Нет в наличии")
+            if lang == "ru"
+            else ("Mavjud" if p.in_stock else "Tugagan")
+        )
+        lines.append(f"• <b>{name}</b> — {_format_price_uzs(p.price_uzs, lang)} ({stock})")
+        if desc:
+            lines.append(f"  <i>{desc}</i>")
+    return "\n".join(lines)
+
+
+def format_product_search_results(
+    query: str, products: list[Product], lang: Lang = "uz"
+) -> str:
+    if lang == "ru":
+        lines = [f"По запросу «{query}» найдены товары (<b>{len(products)}</b>):", ""]
+        for p in products:
+            name = p.name_ru or p.name_uz
+            stock = "В наличии" if p.in_stock else "Нет"
+            lines.append(
+                f"• <b>{name}</b> — {_format_price_uzs(p.price_uzs, 'ru')} ({stock})\n"
+                f"  Магазин: <b>{p.store.name}</b> · {p.store.floor.number}-й этаж"
+            )
+        lines.extend(["", "Нажмите на магазин ниже, чтобы посмотреть детали:"])
+        return "\n".join(lines)
+
+    lines = [f"«{query}» bo'yicha topilgan mahsulotlar (<b>{len(products)} ta</b>):", ""]
+    for p in products:
+        stock = "Mavjud" if p.in_stock else "Tugagan"
+        lines.append(
+            f"• <b>{p.name_uz}</b> — {_format_price_uzs(p.price_uzs, 'uz')} ({stock})\n"
+            f"  Do'kon: <b>{p.store.name}</b> · {p.store.floor.number}-qavat"
+        )
+    lines.extend(["", "Batafsil ko'rish uchun pastdan do'konni tanlang:"])
+    return "\n".join(lines)
 
 
 def _short_desc(store: Store, lang: Lang, max_len: int = 64) -> str:

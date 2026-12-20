@@ -5,10 +5,11 @@ from rest_framework import generics
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 
-from .models import Category, Floor, Promotion, Store
+from .models import Category, Floor, Product, Promotion, Store
 from .serializers import (
     CategorySerializer,
     FloorSerializer,
+    ProductCatalogSerializer,
     PromotionSerializer,
     StoreDetailSerializer,
     StoreListSerializer,
@@ -110,4 +111,68 @@ class PromotionListView(generics.ListAPIView):
         store_slug = self.request.query_params.get("store", "").strip()
         if store_slug:
             qs = qs.filter(store__slug=store_slug)
+        return qs
+
+
+class ProductListView(generics.ListAPIView):
+    serializer_class = ProductCatalogSerializer
+
+    def get_queryset(self):
+        qs = (
+            Product.objects.filter(
+                is_active=True,
+                store__is_active=True,
+                store__floor__is_active=True,
+            )
+            .select_related("store", "store__floor", "store__category")
+            .prefetch_related("images")
+        )
+
+        category_slug = self.request.query_params.get("category", "").strip()
+        if category_slug:
+            qs = qs.filter(store__category__slug=category_slug)
+
+        floor_param = self.request.query_params.get("floor", "").strip()
+        if floor_param.isdigit():
+            qs = qs.filter(store__floor__number=int(floor_param))
+
+        store_slug = self.request.query_params.get("store", "").strip()
+        if store_slug:
+            qs = qs.filter(store__slug=store_slug)
+
+        in_stock = self.request.query_params.get("in_stock", "").strip().lower()
+        if in_stock in ("1", "true", "yes"):
+            qs = qs.filter(in_stock=True)
+
+        min_price = self.request.query_params.get("min_price", "").strip()
+        if min_price.isdigit():
+            qs = qs.filter(price_uzs__gte=int(min_price))
+
+        max_price = self.request.query_params.get("max_price", "").strip()
+        if max_price.isdigit():
+            qs = qs.filter(price_uzs__lte=int(max_price))
+
+        raw_query = self.request.query_params.get("q", "").strip()
+        if raw_query:
+            normalized = normalize_search_text(raw_query)
+            # Filter cleanly in Python with transliteration so Cyrillic & Latin both match
+            tokens = normalized.split()
+            matched_ids = []
+            for p in qs:
+                haystack = normalize_search_text(
+                    f"{p.name_uz} {p.name_ru} {p.description_uz} {p.description_ru} "
+                    f"{p.store.name} {p.store.category.name_uz} {p.store.category.name_ru}"
+                )
+                if all(tok in haystack for tok in tokens):
+                    matched_ids.append(p.id)
+            qs = qs.filter(id__in=matched_ids)
+
+        sort = self.request.query_params.get("sort", "").strip().lower()
+        if sort == "price_asc":
+            qs = qs.order_by("price_uzs", "name_uz")
+        elif sort == "price_desc":
+            qs = qs.order_by("-price_uzs", "name_uz")
+        else:
+            qs = qs.order_by("-in_stock", "name_uz")
+
         return qs

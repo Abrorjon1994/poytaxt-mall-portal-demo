@@ -17,15 +17,20 @@ from apps.directory.models import Store
 from .services import (
     Lang,
     build_map_url,
+    count_store_products,
     format_no_results_message,
+    format_product_search_results,
     format_promos_message,
     format_search_results_list,
     format_store_button_label,
     format_store_card,
+    format_store_products_message,
     get_store_with_promos,
     list_active_promos,
     list_categories,
+    list_store_products,
     list_stores_by_category,
+    search_products,
     search_stores,
     submit_tenant_moderation,
 )
@@ -70,14 +75,24 @@ def _is_telegram_button_url_allowed(url: str) -> bool:
     return lower.startswith("https://") or lower.startswith("http://")
 
 
-def _store_inline_kb(store: Store, lang: Lang) -> InlineKeyboardMarkup | None:
+def _store_inline_kb(
+    store: Store, lang: Lang, product_count: int = 0
+) -> InlineKeyboardMarkup | None:
+    rows: list[list[InlineKeyboardButton]] = []
+    if product_count > 0:
+        prod_label = (
+            f"Товары ({product_count})" if lang == "ru" else f"Mahsulotlar ({product_count})"
+        )
+        rows.append(
+            [InlineKeyboardButton(text=prod_label, callback_data=f"prods:{store.slug}")]
+        )
+
     url = build_map_url(store)
-    if not _is_telegram_button_url_allowed(url):
-        return None
-    label = "Открыть на карте" if lang == "ru" else "Xaritada ko'rish"
-    return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=label, url=url)]]
-    )
+    if _is_telegram_button_url_allowed(url):
+        map_label = "Открыть на карте" if lang == "ru" else "Xaritada ko'rish"
+        rows.append([InlineKeyboardButton(text=map_label, url=url)])
+
+    return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 
 def _store_card_text(store: Store, lang: Lang, query: str | None = None) -> str:
@@ -174,9 +189,36 @@ async def on_store_selected(callback: CallbackQuery) -> None:
     await callback.answer()
     if not store:
         return
+    prod_count = await sync_to_async(count_store_products)(slug)
     await callback.message.answer(
         _store_card_text(store, lang),
-        reply_markup=_store_inline_kb(store, lang),
+        reply_markup=_store_inline_kb(store, lang, product_count=prod_count),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("prods:"))
+async def show_store_products(callback: CallbackQuery) -> None:
+    if not callback.message:
+        return
+    lang = _lang(callback.from_user.id)
+    slug = (callback.data or "").split(":", 1)[1]
+    store = await sync_to_async(get_store_with_promos)(slug)
+    await callback.answer()
+    if not store:
+        return
+    products = await sync_to_async(list_store_products)(slug)
+    rows: list[list[InlineKeyboardButton]] = [
+        [
+            InlineKeyboardButton(
+                text=f"← {store.name}",
+                callback_data=f"store:{store.slug}",
+            )
+        ]
+    ]
+    await callback.message.answer(
+        format_store_products_message(store, products, lang),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )
 
@@ -262,7 +304,33 @@ async def handle_tenant_update(message: Message) -> None:
 async def handle_search(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     query = (message.text or "").strip()
+
+    # Check direct product matches first when user types a specific product (e.g. lofer, kruassan, palto)
+    product_hits = await sync_to_async(search_products)(query)
     results = await sync_to_async(search_stores)(query)
+
+    if not results and product_hits:
+        seen: set[str] = set()
+        buttons: list[list[InlineKeyboardButton]] = []
+        for p in product_hits:
+            if p.store.slug in seen:
+                continue
+            seen.add(p.store.slug)
+            buttons.append(
+                [
+                    InlineKeyboardButton(
+                        text=f"{p.store.name} · {p.store.floor.number}-{'этаж' if lang == 'ru' else 'qavat'}",
+                        callback_data=f"store:{p.store.slug}",
+                    )
+                ]
+            )
+        await message.answer(
+            format_product_search_results(query, product_hits, lang),
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+            parse_mode="HTML",
+        )
+        return
+
     if not results:
         categories = await sync_to_async(list_categories)()
         buttons = [
@@ -283,9 +351,10 @@ async def handle_search(message: Message) -> None:
 
     if len(results) == 1:
         store = results[0]
+        prod_count = await sync_to_async(count_store_products)(store.slug)
         await message.answer(
             _store_card_text(store, lang, query=query),
-            reply_markup=_store_inline_kb(store, lang),
+            reply_markup=_store_inline_kb(store, lang, product_count=prod_count),
             parse_mode="HTML",
         )
         return

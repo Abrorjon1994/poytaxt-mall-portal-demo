@@ -106,6 +106,13 @@ class ProductBriefSerializer(serializers.ModelSerializer):
         return [img.image_url for img in obj.images.all()[:3]]
 
 
+class ProductCatalogSerializer(ProductBriefSerializer):
+    store = StoreSummarySerializer(read_only=True)
+
+    class Meta(ProductBriefSerializer.Meta):
+        fields = ProductBriefSerializer.Meta.fields + ["store"]
+
+
 class StoreDetailSerializer(StoreListSerializer):
     active_promotions = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField()

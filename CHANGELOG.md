@@ -2,6 +2,16 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-20 — Phase 2 Step 1: Full `/products` Catalog, Favorites (`♡`) & Telegram Bot Products (1.13.0)
+
+### Added
+- `GET /api/products/` endpoint (`ProductListView` + `ProductCatalogSerializer`) with UZ/RU Cyrillic-to-Latin search, `category`, `floor`, `store`, `in_stock`, `min_price`, `max_price`, and `sort` (`name`, `price_asc`, `price_desc`)
+- Dedicated `/products` catalog page (`frontend/src/app/products/page.tsx`) with search, category/floor filters, `Faqat mavjud` toggle, price sorting, and persistent `localStorage` **`Sevimlilar (♡)`** filter (`frontend/src/lib/favorites.ts`)
+- Added **`Mahsulotlar` / `Товары`** link in `SiteHeader.tsx`
+- Telegram bot product browsing (`backend/apps/bot/services.py` & `handlers.py`):
+  - **`Mahsulotlar (N)`** inline button under every store card showing prices (`so'm`), stock status, and descriptions
+  - Direct product search fallback (e.g., `lofer`, `kruassan`, `круассан`, `quloqchin`) displaying matching items with store name, floor, and price
+
 ## 2026-12-20 — Luxury Editorial Images, Video-Ready Hero & 40 Enriched Products (1.12.0)
 
 ### Added

@@ -11,6 +11,7 @@ export function SiteHeader() {
   const navItems = [
     { href: "/", label: t.navHome },
     { href: "/stores", label: t.navStores },
+    { href: "/products", label: lang === "ru" ? "Товары" : "Mahsulotlar" },
     { href: "/map", label: t.navMap },
     { href: "/promos", label: t.navPromos },
     { href: "/about", label: t.navAbout },
