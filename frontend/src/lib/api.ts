@@ -35,6 +35,7 @@ export interface StoreSummary {
   name: string;
   zone_id: string;
   floor_number: number;
+  category_slug?: string;
 }
 
 export interface Promotion extends PromotionBrief {

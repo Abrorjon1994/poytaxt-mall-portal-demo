@@ -549,23 +549,66 @@ class Command(BaseCommand):
             )
 
         products = [
-            ("passo", "Italiya klassik charmli tufli", "Классические кожаные туфли", 890000, True),
-            ("passo", "Kundalik zamsh lofer", "Повседневные замшевые лоферы", 740000, True),
-            ("atelier-nur", "Kashemir palto (bej)", "Кашемировое пальто (бежевое)", 2450000, True),
-            ("atelier-nur", "Ipak bluzka", "Шёлковая блузка", 580000, True),
-            ("nota", "Santal Wood Eau de Parfum 50ml", "Santal Wood Eau de Parfum 50мл", 1150000, True),
-            ("nota", "Uy uchun diffuzor (Amber)", "Диффузор для дома (Amber)", 320000, True),
-            ("silk-road-coffee", "Flat White 250ml", "Флэт Уайт 250мл", 32000, True),
-            ("silk-road-coffee", "Bodomli kruassan", "Миндальный круассан", 28000, True),
-            ("sportline", "Yugurish krossovkasi AeroRun", "Беговые кроссовки AeroRun", 1290000, True),
-            ("pasta-bistro", "Truffle Alfredo Pasta", "Паста Альфредо с трюфелем", 95000, True),
+            # Footwear (Oyoq kiyim)
+            ("passo", "Italiya klassik charmli tufli", "Классические кожаные туфли", "Tabiiy qoramol charm, qo'l bilan tikilgan tagcharm.", "Натуральная телячья кожа, прошитая подошва.", 890000, True),
+            ("passo", "Kundalik zamsh lofer", "Повседневные замшевые лоферы", "Yengil va yumshoq italyan zamshi.", "Лёгкая и мягкая итальянская замша.", 740000, True),
+            ("passo", "Qishki chelsea etik", "Зимние ботинки челси", "Issiq jun astarli klassik etik.", "Классические ботинки с тёплой шерстяной подкладкой.", 1120000, True),
+            ("sportline", "Yugurish krossovkasi AeroRun", "Беговые кроссовки AeroRun", "Yengil nafas oladigan to'r va yumshoq amortizatsiya.", "Лёгкая дышащая сетка и мягкая амортизация.", 1290000, True),
+            ("sportline", "Shahar uchun krossovka StreetFlex", "Городские кроссовки StreetFlex", "Kundalik yurish uchun qulay model.", "Удобная модель для повседневных прогулок.", 940000, True),
+            ("urban-kicks", "Retro oq krossovka Classic 88", "Ретро белые кроссовки Classic 88", "Har qanday kiyimga mos klassik siluet.", "Классический силуэт под любой образ.", 860000, True),
+            ("urban-kicks", "Yuqori basketbol krossovkasi", "Высокие баскетбольные кроссовки", "To'piqni yaxshi ushlab turuvchi sport modeli.", "Спортивная модель с поддержкой голеностопа.", 1350000, False),
+
+            # Fashion (Kiyim-kechak)
+            ("atelier-nur", "Kashemir palto (bej)", "Кашемировое пальто (бежевое)", "Yumshoq 70% jun va 30% kashemir.", "Мягкий состав: 70% шерсть, 30% кашемир.", 2450000, True),
+            ("atelier-nur", "Ipak bluzka", "Шёлковая блузка", "Nafis oqimli tabiiy ipak mato.", "Изящный струящийся натуральный шёлк.", 580000, True),
+            ("atelier-nur", "Kundalik zig'ir kostyum", "Повседневный льняной костюм", "Yengil va nafas oladigan ikki qismli to'plam.", "Лёгкий и дышащий комплект двойка.", 1490000, True),
+            ("bolajon", "Bolalar paxta sport to'plami", "Детский хлопковый спорт-костюм", "100% organik paxta, 4–10 yosh uchun.", "100% органический хлопок, для 4–10 лет.", 320000, True),
+            ("bolajon", "Qishki bolalar kurtkasi", "Зимняя детская куртка", "Suv o'tkazmaydigan issiq kapyushonli kurtka.", "Тёплая водоотталкивающая куртка с капюшоном.", 540000, True),
+            ("navbahor-silk", "Qo'l mehnati adras ko'ylak", "Платье из адраса ручной работы", "Milliy naqshli zamonaviy bichim.", "Современный крой с национальным узором.", 890000, True),
+            ("sartoria-men", "Klassik erkaklar kostyumi (to'q ko'k)", "Классический мужской костюм (тёмно-синий)", "Italiya jundan tikilgan slim-fit bichim.", "Крой slim-fit из итальянской шерсти.", 2890000, True),
+            ("sartoria-men", "Oq paxta ko'ylak", "Белая хлопковая рубашка", "Silliq dazmollanadigan premium paxta.", "Премиальный хлопок лёгкого глажения.", 460000, True),
+            ("kids-planet", "Maktab uchun jinsi kombinezon", "Школьный джинсовый комбинезон", "Chidamli paxta denim, qulay cho'ntaklar.", "Прочный хлопковый деним с удобными карманами.", 390000, True),
+
+            # Perfume (Parfyumeriya)
+            ("nota", "Santal Wood Eau de Parfum 50ml", "Santal Wood Eau de Parfum 50мл", "Issiq sandal, amber va oq mushk notalari.", "Тёплые ноты сандала, амбры и белого мускуса.", 1150000, True),
+            ("nota", "Uy uchun diffuzor (Amber)", "Диффузор для дома (Amber)", "60 kun davomida yumshoq xushbo'y hid.", "Нежный аромат для дома до 60 дней.", 320000, True),
+            ("nota", "Velvet Rose Extrait 100ml", "Velvet Rose Extrait 100мл", "Atirgul, bergamot va vanil uyg'unligi.", "Сочетание розы, бергамота и ванили.", 1680000, True),
+            ("velvet-beauty", "Koreys namlovchi yuz kremi", "Корейский увлажняющий крем для лица", "Gialuron kislotasi bilan 24 soat namlik.", "24 часа увлажнения с гиалуроновой кислотой.", 245000, True),
+            ("velvet-beauty", "Vitamin C zardob (30ml)", "Сыворотка с витамином C (30мл)", "Yuz rangini tekislash va yorqinlik uchun.", "Для ровного тона и сияния кожи.", 290000, True),
+            ("velvet-beauty", "Sovg'a to'plami: mini parfyum va krem", "Подарочный набор: мини-парфюм и крем", "Chiroyli sovg'a qutisida tayyor to'plam.", "Готовый набор в подарочной коробке.", 420000, True),
+
+            # Accessories (Sumka va aksessuar)
+            ("maison-lune", "Tuzilgan charm sumka (konyak)", "Структурированная кожаная сумка (коньяк)", "O'rta o'lchamli, oltin furniturali premium sumka.", "Средний размер, премиальная кожа с золотой фурнитурой.", 1380000, True),
+            ("maison-lune", "Minimalist charm hamyon", "Минималистичный кожаный кошелёк", "Karta va naqd pul uchun ixcham dizayn.", "Компактный дизайн для карт и наличных.", 360000, True),
+            ("optika-2020", "UV400 quyosh ko'zoynagi", "Солнцезащитные очки UV400", "Yengil asetat ramka va polarizatsiyali linza.", "Лёгкая ацетатная оправа и поляризационные линзы.", 520000, True),
+            ("zargar-house", "Minimalist oltin uzuk 585°", "Минималистичное золотое кольцо 585°", "Nozik kundalik taqinchoq, bepul o'lcham moslash.", "Изящное украшение с бесплатной подгонкой размера.", 1950000, True),
+            ("caramel-watch", "Klassik mexanik soat (charm tasma)", "Классические механические часы (кожаный ремешок)", "Sapfir oyna va 5 ATM suvdan himoya.", "Сапфировое стекло и водозащита 5 ATM.", 2250000, True),
+            ("book-lounge", "Qattiq muqovali kundalik daftar", "Ежедневник в твёрдом переплёте", "Krem rangli qalin qog'oz, 240 sahifa.", "Плотная кремовая бумага, 240 страниц.", 115000, True),
+
+            # Food & Cafe (Ovqatlanish)
+            ("silk-road-coffee", "Flat White 250ml", "Флэт Уайт 250мл", "Ikki espreso va ipaksimon sut ko'pigi.", "Двойной эспрессо и бархатная молочная пенка.", 32000, True),
+            ("silk-road-coffee", "Bodomli kruassan", "Миндальный круассан", "Har kuni ertalab pechdan yangi pishirilgan.", "Свежая выпечка из печи каждое утро.", 28000, True),
+            ("silk-road-coffee", "Iced Caramel Latte", "Айс Карамель Латте", "Muzdek specialty qahva va tabiiy karamel.", "Освежающий спешелти кофе с натуральной карамелью.", 38000, True),
+            ("choyxona-loft", "Toshkentcha palov (porsiya)", "Ташкентский плов (порция)", "Achichuk salati va non bilan tortiladi.", "Подаётся с салатом ачик-чучук и лепёшкой.", 58000, True),
+            ("matcha-bar", "Ceremonial Matcha Latte", "Церемониальный Матча Латте", "Yaponiya Uji shahridan keltirilgan sof matcha.", "Чистая матча из региона Удзи, Япония.", 42000, True),
+            ("pasta-bistro", "Truffle Alfredo Pasta", "Паста Альфредо с трюфелем", "Qo'lda tayyorlangan fettuchini va parmezan.", "Домашний феттучини с пармезаном и трюфелем.", 95000, True),
+            ("sky-terrace", "Biznes-lanch to'plami", "Бизнес-ланч сет", "Sho'rva, asosiy taom, salat va ichimlik.", "Суп, горячее блюдо, салат и напиток.", 69000, True),
+
+            # Services & Tech (Xizmatlar va texnika)
+            ("techpoint", "Smartfon Pro 256GB", "Смартфон Pro 256GB", "Rasmiy kafolat bilan, tezkor quvvatlash.", "С официальной гарантией и быстрой зарядкой.", 9850000, True),
+            ("techpoint", "UltraBook 14\" M-Series", "Ультрабук 14\" M-Series", "Yengil alyuminiy korpus, 18 soat batareya.", "Лёгкий алюминиевый корпус, до 18 часов работы.", 14200000, True),
+            ("sound-lab", "Simsiz shovqinni bosuvchi quloqchin", "Беспроводные наушники с шумоподавлением", "ANC, 40 soat musiqa va premium tovush.", "ANC, 40 часов работы и премиальный звук.", 1890000, True),
+            ("nordic-living", "Minimalist stol lampasi", "Минималистичная настольная лампа", "Iliq LED yorug'lik va mat metall asos.", "Тёплый LED-свет и матовое металлическое основание.", 460000, True),
+            ("aura-home", "Paxta choyshablar to'plami (Evro)", "Комплект хлопкового постельного белья (Евро)", "Yumshoq satin, 100% tabiiy paxta.", "Мягкий сатин, 100% натуральный хлопок.", 780000, True),
         ]
-        for store_slug, name_uz, name_ru, price_uzs, in_stock in products:
+        for store_slug, name_uz, name_ru, desc_uz, desc_ru, price_uzs, in_stock in products:
             Product.objects.update_or_create(
                 store=store_map[store_slug],
                 name_uz=name_uz,
                 defaults={
                     "name_ru": name_ru,
+                    "description_uz": desc_uz,
+                    "description_ru": desc_ru,
                     "price_uzs": price_uzs,
                     "in_stock": in_stock,
                     "is_active": True,

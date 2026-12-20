@@ -37,10 +37,11 @@ class PromotionBriefSerializer(serializers.ModelSerializer):
 
 class StoreSummarySerializer(serializers.ModelSerializer):
     floor_number = serializers.IntegerField(source="floor.number", read_only=True)
+    category_slug = serializers.CharField(source="category.slug", read_only=True)
 
     class Meta:
         model = Store
-        fields = ["id", "slug", "name", "zone_id", "floor_number"]
+        fields = ["id", "slug", "name", "zone_id", "floor_number", "category_slug"]
 
 
 class PromotionSerializer(serializers.ModelSerializer):

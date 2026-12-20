@@ -2,6 +2,20 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-20 — Luxury Editorial Images, Video-Ready Hero & 40 Enriched Products (1.12.0)
+
+### Added
+- Generated 7 cohesive Poytaxt-palette luxury editorial images in `frontend/public/images/`:
+  - `hero-mall.jpg` (3-floor sunlit atrium matching our 3D mall architecture, ready as `poster` for a future looping hero video)
+  - `cat-fashion.jpg`, `cat-footwear.jpg`, `cat-perfume.jpg`, `cat-accessories.jpg`, `cat-food.jpg`, `cat-services.jpg`
+- Shared image resolver `frontend/src/lib/media.ts` (`HERO_IMAGE`, `getCategoryImage(categorySlug)`)
+- Exposed `category_slug` on `StoreSummarySerializer` (Django) and `StoreSummary` (TypeScript) so promo cards dynamically match their store category photo
+- Expanded `seed_demo` product catalog from 10 → **40 realistic UZ/RU products** with descriptions across all 6 categories and 3 floors
+
+### Changed
+- Upgraded `HomePage` Hero section (`frontend/src/app/page.tsx`) with full-bleed luxury atrium background and high-contrast gradient scrim
+- Upgraded `StoreCard.tsx` and `PromoCard.tsx` with edge-to-edge editorial photography, subtle hover zoom, and clean overlay badges
+
 ## 2026-12-19 — Automatic Sliding Entrance Doors, Eye-Level FPV Entry & Fountain Spacing (1.11.0)
 
 ### Added

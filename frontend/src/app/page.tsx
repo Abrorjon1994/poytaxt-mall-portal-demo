@@ -59,49 +59,61 @@ export default function HomePage() {
 
   return (
     <div className="space-y-10 sm:space-y-12">
-      {/* Hero Section */}
-      <section className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 md:p-12">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-          <span>{t.heroEyebrow}</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] px-3 py-1 text-[var(--ink)]">
-            <Clock className="h-3.5 w-3.5 text-[var(--copper)]" strokeWidth={1.8} />
-            {t.hoursLabel}: {t.hoursRange}
-          </span>
-        </div>
+      {/* Hero Section (ready for looping background <video poster={HERO_IMAGE}> later) */}
+      <section className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[#1A212F] p-6 sm:p-10 md:p-14">
+        <img
+          src="/images/hero-mall.jpg"
+          alt="Poytaxt Savdo Majmuasi"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#131823]/88 via-[#1A212F]/70 to-[#1A212F]/35"
+        />
 
-        <h1 className="mt-5 font-display text-4xl font-medium leading-[1.05] text-[var(--ink)] sm:text-5xl md:text-6xl">
-          {t.heroTitle}
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-          {t.heroDesc}
-        </p>
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium uppercase tracking-[0.14em] text-white/80">
+            <span>{t.heroEyebrow}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-white backdrop-blur-md">
+              <Clock className="h-3.5 w-3.5 text-[#E5B8A8]" strokeWidth={1.8} />
+              {t.hoursLabel}: {t.hoursRange}
+            </span>
+          </div>
 
-        {/* Immediately visible search bar */}
-        <form
-          onSubmit={handleSearch}
-          className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center"
-        >
-          <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 focus-within:border-[var(--copper)] focus-within:bg-[var(--surface)]">
-            <Search
-              className="h-5 w-5 shrink-0 text-[var(--ink-muted)]"
-              strokeWidth={1.7}
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t.searchPlaceholder}
-              aria-label={t.searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none sm:text-base"
-            />
-          </label>
-          <button
-            type="submit"
-            className="cursor-pointer rounded-2xl bg-[var(--copper)] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--copper-hover)] sm:shrink-0"
+          <h1 className="mt-5 font-display text-4xl font-medium leading-[1.05] text-white sm:text-5xl md:text-6xl">
+            {t.heroTitle}
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
+            {t.heroDesc}
+          </p>
+
+          {/* Immediately visible search bar */}
+          <form
+            onSubmit={handleSearch}
+            className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center"
           >
-            {t.searchButton}
-          </button>
-        </form>
+            <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-white/25 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm focus-within:border-[var(--copper)] focus-within:bg-white">
+              <Search
+                className="h-5 w-5 shrink-0 text-[var(--ink-muted)]"
+                strokeWidth={1.7}
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchPlaceholder}
+                className="min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none sm:text-base"
+              />
+            </label>
+            <button
+              type="submit"
+              className="cursor-pointer rounded-2xl bg-[var(--copper)] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[var(--copper-hover)] sm:shrink-0"
+            >
+              {t.searchButton}
+            </button>
+          </form>
+        </div>
       </section>
 
       {error && (
