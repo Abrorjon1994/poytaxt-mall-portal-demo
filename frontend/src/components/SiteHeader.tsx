@@ -14,6 +14,7 @@ export function SiteHeader() {
     { href: "/products", label: lang === "ru" ? "Товары" : "Mahsulotlar" },
     { href: "/map", label: t.navMap },
     { href: "/promos", label: t.navPromos },
+    { href: "/events", label: lang === "ru" ? "События" : "Tadbirlar" },
     { href: "/about", label: t.navAbout },
   ];
 

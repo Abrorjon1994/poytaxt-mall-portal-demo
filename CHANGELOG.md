@@ -2,6 +2,18 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-20 — Phase 2 Step 2: Events, Feedback Form, Telegram Mini App & Store Detail Images (1.14.0)
+
+### Added
+- `Event` and `Feedback` Django models (`0005_event_feedback.py`), `GET /api/events/` (upcoming/active), and rate-limited `POST /api/feedback/` (`10/hour`)
+- Seeded 4 realistic bilingual mall events in `seed_demo` (live music, kids workshop, fashion show, holiday market)
+- Dedicated `/events` calendar page (`frontend/src/app/events/page.tsx`) and **`Tadbirlar` / `События`** link in `SiteHeader.tsx`
+- Validated public `FeedbackForm.tsx` embedded inside `/about`
+- Mobile-first Telegram Mini App shell `/mini` (`frontend/src/app/mini/page.tsx`) ready for HTTPS `WebApp` launch
+
+### Fixed
+- Added editorial cover image and dark gradient scrim to the Store Detail hero card (`/stores/[slug]`) plus category-image fallback on product cards so no store page looks empty
+
 ## 2026-12-20 — Phase 2 Step 1: Full `/products` Catalog, Favorites (`♡`) & Telegram Bot Products (1.13.0)
 
 ### Added

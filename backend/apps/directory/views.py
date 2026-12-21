@@ -4,10 +4,13 @@ from django.utils import timezone
 from rest_framework import generics
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 
-from .models import Category, Floor, Product, Promotion, Store
+from .models import Category, Event, Feedback, Floor, Product, Promotion, Store
 from .serializers import (
     CategorySerializer,
+    EventSerializer,
+    FeedbackCreateSerializer,
     FloorSerializer,
     ProductCatalogSerializer,
     PromotionSerializer,
@@ -176,3 +179,21 @@ class ProductListView(generics.ListAPIView):
             qs = qs.order_by("-in_stock", "name_uz")
 
         return qs
+
+
+class EventListView(generics.ListAPIView):
+    serializer_class = EventSerializer
+
+    def get_queryset(self):
+        now = timezone.now()
+        return Event.objects.filter(is_active=True, ends_at__gte=now).order_by("starts_at")
+
+
+class FeedbackRateThrottle(AnonRateThrottle):
+    rate = "10/hour"
+
+
+class FeedbackCreateView(generics.CreateAPIView):
+    queryset = Feedback.objects.all()
+    serializer_class = FeedbackCreateSerializer
+    throttle_classes = [FeedbackRateThrottle]

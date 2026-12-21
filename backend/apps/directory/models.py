@@ -161,3 +161,62 @@ class ProductImage(models.Model):
 
     def __str__(self) -> str:
         return f"{self.product.name_uz} #{self.order + 1}"
+
+
+class Event(models.Model):
+    class EventType(models.TextChoices):
+        HOLIDAY = "holiday", "Holiday"
+        MUSIC = "music", "Music"
+        KIDS = "kids", "Kids"
+        FASHION = "fashion", "Fashion"
+        MARKET = "market", "Market"
+
+    title_uz = models.CharField(max_length=160)
+    title_ru = models.CharField(max_length=160)
+    description_uz = models.TextField(blank=True, default="")
+    description_ru = models.TextField(blank=True, default="")
+    location_uz = models.CharField(max_length=120, default="Markaziy atrium")
+    location_ru = models.CharField(max_length=120, default="Центральный атриум")
+    event_type = models.CharField(
+        max_length=24, choices=EventType.choices, default=EventType.HOLIDAY
+    )
+    image_url = models.CharField(max_length=300, blank=True, default="")
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["starts_at", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.title_uz} ({self.starts_at:%Y-%m-%d})"
+
+
+class Feedback(models.Model):
+    class Topic(models.TextChoices):
+        SUGGESTION = "suggestion", "Suggestion"
+        COMPLAINT = "complaint", "Complaint"
+        PARTNERSHIP = "partnership", "Partnership"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        REVIEWED = "reviewed", "Reviewed"
+
+    name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=40, blank=True, default="")
+    topic = models.CharField(
+        max_length=24, choices=Topic.choices, default=Topic.SUGGESTION
+    )
+    message = models.TextField()
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.NEW
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.name} — {self.topic} ({self.status})"

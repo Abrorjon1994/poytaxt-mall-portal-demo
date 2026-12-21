@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { FeedbackForm } from "@/components/FeedbackForm";
 import { useLanguage } from "@/components/LanguageProvider";
 
 export default function AboutPage() {
@@ -54,6 +55,7 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+      <FeedbackForm />
     </div>
   );
 }

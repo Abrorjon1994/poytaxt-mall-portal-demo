@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from apps.directory.models import Category, Floor, Product, Promotion, Store
+from apps.directory.models import Category, Event, Floor, Product, Promotion, Store
 
 
 CATEGORIES = [
@@ -615,8 +615,86 @@ class Command(BaseCommand):
                 },
             )
 
+        events = [
+            (
+                "Qishki musiqa va chiroqlar kechasi",
+                "Зимний вечер живой музыки и огней",
+                "Markaziy atriumda akustik konsert, issiq qahva va bayramona muhit.",
+                "Акустический концерт в центральном атриуме, горячий кофе и праздничная атмосфера.",
+                "1-qavat · Markaziy atrium",
+                "1-й этаж · Центральный атриум",
+                Event.EventType.MUSIC,
+                "/images/hero-mall.jpg",
+                now + timedelta(days=2),
+                now + timedelta(days=2, hours=4),
+            ),
+            (
+                "Bolalar uchun ijodiy master-klass",
+                "Творческий мастер-класс для детей",
+                "Rasm chizish, hunarmandchilik va animatorlar bilan qiziqarli o'yinlar (bepul).",
+                "Рисование, поделки и весёлые игры с аниматорами (бесплатно).",
+                "3-qavat · Wonder Play zonasi",
+                "3-й этаж · Зона Wonder Play",
+                Event.EventType.KIDS,
+                "/images/cat-fashion.jpg",
+                now + timedelta(days=5),
+                now + timedelta(days=5, hours=3),
+            ),
+            (
+                "Yangi mavsum moda taqdimoti",
+                "Показ новой сезонной коллекции",
+                "Atelier Nur, Navbahor Silk va Sartoria brendlarining kuz-qish ko'rinishlari.",
+                "Новые образы от Atelier Nur, Navbahor Silk и Sartoria.",
+                "1-qavat · Markaziy atrium",
+                "1-й этаж · Центральный атриум",
+                Event.EventType.FASHION,
+                "/images/cat-fashion.jpg",
+                now + timedelta(days=10),
+                now + timedelta(days=10, hours=3),
+            ),
+            (
+                "Bayramona yarmarka va sovg'alar",
+                "Праздничная ярмарка и подарки",
+                "Qo'l mehnati sovg'alari, atirlar va oilaviy ko'ngilochar dastur.",
+                "Подарки ручной работы, парфюмерия и семейная развлекательная программа.",
+                "1–2-qavatlar · Markaziy zal",
+                "1–2-й этажи · Центральный зал",
+                Event.EventType.HOLIDAY,
+                "/images/cat-perfume.jpg",
+                now + timedelta(days=18),
+                now + timedelta(days=21),
+            ),
+        ]
+        for (
+            title_uz,
+            title_ru,
+            desc_uz,
+            desc_ru,
+            loc_uz,
+            loc_ru,
+            ev_type,
+            img_url,
+            ev_start,
+            ev_end,
+        ) in events:
+            Event.objects.update_or_create(
+                title_uz=title_uz,
+                defaults={
+                    "title_ru": title_ru,
+                    "description_uz": desc_uz,
+                    "description_ru": desc_ru,
+                    "location_uz": loc_uz,
+                    "location_ru": loc_ru,
+                    "event_type": ev_type,
+                    "image_url": img_url,
+                    "starts_at": ev_start,
+                    "ends_at": ev_end,
+                    "is_active": True,
+                },
+            )
+
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded: {len(FLOORS)} floors, {len(CATEGORIES)} categories, {len(STORES)} stores, {len(promos)} promos (8 active, 1 expired), {len(products)} products."
+                f"Seeded: {len(FLOORS)} floors, {len(CATEGORIES)} categories, {len(STORES)} stores, {len(promos)} promos (8 active, 1 expired), {len(products)} products, {len(events)} events."
             )
         )

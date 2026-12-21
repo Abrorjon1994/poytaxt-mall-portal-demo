@@ -143,6 +143,39 @@ export function getProducts(params: ProductQueryParams = {}): Promise<ProductCat
   return fetchJson<ProductCatalogItem[]>(`/api/products/${qs ? `?${qs}` : ""}`);
 }
 
+export interface EventItem {
+  id: number;
+  title_uz: string;
+  title_ru: string;
+  description_uz: string;
+  description_ru: string;
+  location_uz: string;
+  location_ru: string;
+  event_type: "holiday" | "music" | "kids" | "fashion" | "market";
+  image_url: string;
+  starts_at: string;
+  ends_at: string;
+}
+
+export function getEvents(): Promise<EventItem[]> {
+  return fetchJson<EventItem[]>("/api/events/");
+}
+
+export interface FeedbackPayload {
+  name: string;
+  phone?: string;
+  topic: "suggestion" | "complaint" | "partnership" | "other";
+  message: string;
+}
+
+export function submitFeedback(payload: FeedbackPayload): Promise<{ id: number }> {
+  return fetchJson<{ id: number }>("/api/feedback/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getStoreBySlug(slug: string): Promise<StoreDetail> {
   return fetchJson<StoreDetail>(`/api/stores/${encodeURIComponent(slug)}/`);
 }

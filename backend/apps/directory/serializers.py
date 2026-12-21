@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Category, Floor, Product, Promotion, Store
+from .models import Category, Event, Feedback, Floor, Product, Promotion, Store
 
 
 class FloorSerializer(serializers.ModelSerializer):
@@ -111,6 +111,43 @@ class ProductCatalogSerializer(ProductBriefSerializer):
 
     class Meta(ProductBriefSerializer.Meta):
         fields = ProductBriefSerializer.Meta.fields + ["store"]
+
+
+class EventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
+        fields = [
+            "id",
+            "title_uz",
+            "title_ru",
+            "description_uz",
+            "description_ru",
+            "location_uz",
+            "location_ru",
+            "event_type",
+            "image_url",
+            "starts_at",
+            "ends_at",
+        ]
+
+
+class FeedbackCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Feedback
+        fields = ["id", "name", "phone", "topic", "message", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+    def validate_name(self, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError("Name must be at least 2 characters.")
+        return cleaned
+
+    def validate_message(self, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 5:
+            raise serializers.ValidationError("Message must be at least 5 characters.")
+        return cleaned
 
 
 class StoreDetailSerializer(StoreListSerializer):

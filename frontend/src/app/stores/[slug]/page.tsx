@@ -16,6 +16,7 @@ import {
 import { useLanguage } from "@/components/LanguageProvider";
 import { API_BASE_URL, getStoreBySlug, trackEvent, type StoreDetail } from "@/lib/api";
 import { formatShortDate, pickText } from "@/lib/i18n";
+import { getCategoryImage } from "@/lib/media";
 
 export default function StoreDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -84,8 +85,17 @@ export default function StoreDetailPage() {
 
       <section className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center">
-          <div className="flex h-52 items-center justify-center rounded-2xl bg-[var(--bg)] p-6 text-center md:col-span-5 md:h-64">
-            <span className="font-display text-4xl font-medium tracking-[0.08em] text-[var(--ink)] sm:text-5xl">
+          <div className="relative flex h-56 items-end overflow-hidden rounded-2xl bg-[var(--bg)] md:col-span-5 md:h-72">
+            <img
+              src={store.cover_url || getCategoryImage(store.category.slug)}
+              alt={store.name}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#131823]/78 via-[#131823]/22 to-transparent"
+            />
+            <span className="relative z-10 p-6 font-display text-4xl font-medium tracking-[0.06em] text-white drop-shadow-sm sm:text-5xl">
               {store.name}
             </span>
           </div>
@@ -185,20 +195,18 @@ export default function StoreDetailPage() {
                 ? firstImg.startsWith("http")
                   ? firstImg
                   : `${API_BASE_URL}${firstImg}`
-                : "";
+                : getCategoryImage(store.category.slug);
               return (
                 <article
                   key={item.id}
                   className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
                 >
-                  {imgSrc && (
-                    <img
-                      src={imgSrc}
-                      alt={pickText(lang, item.name_uz, item.name_ru)}
-                      loading="lazy"
-                      className="h-44 w-full object-cover"
-                    />
-                  )}
+                  <img
+                    src={imgSrc}
+                    alt={pickText(lang, item.name_uz, item.name_ru)}
+                    loading="lazy"
+                    className="h-44 w-full object-cover"
+                  />
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-sm font-semibold text-[var(--ink)]">
