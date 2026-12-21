@@ -5,7 +5,7 @@ from typing import Literal
 from django.conf import settings
 from django.db.models import Prefetch
 
-from apps.directory.models import Category, Product, Promotion, Store
+from apps.directory.models import Category, Order, Product, Promotion, Store
 from apps.directory.translit import normalize_search_text
 from apps.moderation.models import ModerationRequest
 
@@ -169,6 +169,72 @@ def format_product_search_results(
             f"  Do'kon: <b>{p.store.name}</b> · {p.store.floor.number}-qavat"
         )
     lines.extend(["", "Batafsil ko'rish uchun pastdan do'konni tanlang:"])
+    return "\n".join(lines)
+
+
+ORDER_STATUS_LABELS: dict[str, tuple[str, str]] = {
+    "new": ("Yangi (ko'rib chiqilmoqda)", "Новый (на рассмотрении)"),
+    "confirmed": ("Tasdiqlandi", "Подтверждён"),
+    "ready": ("Olib ketishga tayyor", "Готов к выдаче"),
+    "completed": ("Topshirildi", "Выдан"),
+    "cancelled": ("Bekor qilindi", "Отменён"),
+    "expired": ("Muddati o'tdi", "Истёк срок"),
+}
+
+
+def find_order_by_code(code: str) -> Order | None:
+    clean = code.strip().lstrip("#").upper()
+    if not clean.startswith("PX-"):
+        return None
+    return (
+        Order.objects.filter(code__iexact=clean)
+        .select_related("store", "store__floor")
+        .prefetch_related("items")
+        .first()
+    )
+
+
+def format_order_status_message(order: Order, lang: Lang = "uz") -> str:
+    label_uz, label_ru = ORDER_STATUS_LABELS.get(order.status, (order.status, order.status))
+    status_label = label_ru if lang == "ru" else label_uz
+    fulfill = (
+        ("Доставка" if order.fulfillment_type == "delivery" else "Самовывоз (бронь)")
+        if lang == "ru"
+        else ("Yetkazib berish" if order.fulfillment_type == "delivery" else "Do'kondan olib ketish (bron)")
+    )
+    items_txt = "\n".join(
+        f"  • {(it.product_name_ru if lang == 'ru' else it.product_name_uz)} × {it.quantity}"
+        for it in order.items.all()
+    )
+    if lang == "ru":
+        lines = [
+            f"<b>Заказ #{order.code}</b>",
+            f"Статус: <b>{status_label}</b>",
+            f"Магазин: <b>{order.store.name}</b> · {order.store.floor.number}-й этаж",
+            f"Получение: {fulfill}",
+            "",
+            "Товары:",
+            items_txt,
+            "",
+            f"Итого: <b>{_format_price_uzs(order.total_uzs, 'ru')}</b>",
+        ]
+        if order.reject_reason:
+            lines.append(f"Причина: {order.reject_reason}")
+        return "\n".join(lines)
+
+    lines = [
+        f"<b>Buyurtma #{order.code}</b>",
+        f"Holati: <b>{status_label}</b>",
+        f"Do'kon: <b>{order.store.name}</b> · {order.store.floor.number}-qavat",
+        f"Olish usuli: {fulfill}",
+        "",
+        "Mahsulotlar:",
+        items_txt,
+        "",
+        f"Jami: <b>{_format_price_uzs(order.total_uzs, 'uz')}</b>",
+    ]
+    if order.reject_reason:
+        lines.append(f"Sabab: {order.reject_reason}")
     return "\n".join(lines)
 
 

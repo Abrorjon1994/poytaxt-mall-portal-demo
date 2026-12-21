@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Category, Event, Feedback, Floor, Product, Promotion, Store
+from .models import Category, Event, Feedback, Floor, Order, OrderItem, Product, Promotion, Store
 
 
 class FloorSerializer(serializers.ModelSerializer):
@@ -148,6 +148,87 @@ class FeedbackCreateSerializer(serializers.ModelSerializer):
         if len(cleaned) < 5:
             raise serializers.ValidationError("Message must be at least 5 characters.")
         return cleaned
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    line_total_uzs = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = OrderItem
+        fields = [
+            "id",
+            "product_id",
+            "product_name_uz",
+            "product_name_ru",
+            "unit_price_uzs",
+            "quantity",
+            "line_total_uzs",
+        ]
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    store = StoreSummarySerializer(read_only=True)
+    items = OrderItemSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Order
+        fields = [
+            "id",
+            "code",
+            "store",
+            "customer_name",
+            "customer_phone",
+            "fulfillment_type",
+            "delivery_address",
+            "note",
+            "payment_method",
+            "payment_status",
+            "subtotal_uzs",
+            "delivery_fee_uzs",
+            "total_uzs",
+            "status",
+            "reject_reason",
+            "expires_at",
+            "created_at",
+            "updated_at",
+            "items",
+        ]
+
+
+class OrderItemInputSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField(min_value=1)
+    quantity = serializers.IntegerField(min_value=1, max_value=20)
+
+
+class OrderCreateSerializer(serializers.Serializer):
+    customer_name = serializers.CharField(max_length=120)
+    customer_phone = serializers.CharField(max_length=40)
+    fulfillment_type = serializers.ChoiceField(
+        choices=Order.FulfillmentType.choices, default=Order.FulfillmentType.PICKUP
+    )
+    delivery_address = serializers.CharField(max_length=260, required=False, allow_blank=True, default="")
+    note = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+    payment_method = serializers.ChoiceField(
+        choices=Order.PaymentMethod.choices, default=Order.PaymentMethod.ON_PICKUP
+    )
+    items = OrderItemInputSerializer(many=True, allow_empty=False)
+
+    def validate_customer_name(self, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError("Name must be at least 2 characters.")
+        return cleaned
+
+    def validate_customer_phone(self, value: str) -> str:
+        digits = "".join(ch for ch in value if ch.isdigit())
+        if len(digits) < 7:
+            raise serializers.ValidationError("Enter a valid phone number.")
+        return value.strip()
+
+    def validate(self, attrs):
+        if attrs["fulfillment_type"] == Order.FulfillmentType.DELIVERY and not attrs.get("delivery_address", "").strip():
+            raise serializers.ValidationError({"delivery_address": "Delivery address is required."})
+        return attrs
 
 
 class StoreDetailSerializer(StoreListSerializer):

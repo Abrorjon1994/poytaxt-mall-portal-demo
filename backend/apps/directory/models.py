@@ -220,3 +220,82 @@ class Feedback(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} — {self.topic} ({self.status})"
+
+
+def generate_order_code() -> str:
+    last_id = Order.objects.order_by("-id").values_list("id", flat=True).first() or 0
+    return f"PX-{1001 + last_id}"
+
+
+class Order(models.Model):
+    class FulfillmentType(models.TextChoices):
+        PICKUP = "pickup", "Pickup"
+        DELIVERY = "delivery", "Delivery"
+
+    class PaymentMethod(models.TextChoices):
+        ON_PICKUP = "on_pickup", "On pickup"
+        CLICK_DEMO = "click_demo", "Click (Demo)"
+        PAYME_DEMO = "payme_demo", "Payme (Demo)"
+
+    class PaymentStatus(models.TextChoices):
+        UNPAID = "unpaid", "Unpaid"
+        PAID_DEMO = "paid_demo", "Paid (Demo)"
+
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        CONFIRMED = "confirmed", "Confirmed"
+        READY = "ready", "Ready"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+        EXPIRED = "expired", "Expired"
+
+    code = models.CharField(max_length=24, unique=True, db_index=True)
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="orders")
+    customer_name = models.CharField(max_length=120)
+    customer_phone = models.CharField(max_length=40)
+    fulfillment_type = models.CharField(
+        max_length=16, choices=FulfillmentType.choices, default=FulfillmentType.PICKUP
+    )
+    delivery_address = models.CharField(max_length=260, blank=True, default="")
+    note = models.CharField(max_length=300, blank=True, default="")
+    payment_method = models.CharField(
+        max_length=20, choices=PaymentMethod.choices, default=PaymentMethod.ON_PICKUP
+    )
+    payment_status = models.CharField(
+        max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID
+    )
+    subtotal_uzs = models.PositiveIntegerField(default=0)
+    delivery_fee_uzs = models.PositiveIntegerField(default=0)
+    total_uzs = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
+    reject_reason = models.CharField(max_length=200, blank=True, default="")
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.code} — {self.store.name} ({self.status})"
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    product = models.ForeignKey(
+        Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="order_items"
+    )
+    product_name_uz = models.CharField(max_length=140)
+    product_name_ru = models.CharField(max_length=140)
+    unit_price_uzs = models.PositiveIntegerField()
+    quantity = models.PositiveSmallIntegerField(default=1)
+
+    class Meta:
+        ordering = ["id"]
+
+    @property
+    def line_total_uzs(self) -> int:
+        return self.unit_price_uzs * self.quantity
+
+    def __str__(self) -> str:
+        return f"{self.product_name_uz} × {self.quantity}"

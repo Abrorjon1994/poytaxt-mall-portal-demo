@@ -1,17 +1,35 @@
+from collections import defaultdict
+from datetime import timedelta
+
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
+from rest_framework.views import APIView
 
-from .models import Category, Event, Feedback, Floor, Product, Promotion, Store
+from .models import (
+    Category,
+    Event,
+    Feedback,
+    Floor,
+    Order,
+    OrderItem,
+    Product,
+    Promotion,
+    Store,
+    generate_order_code,
+)
 from .serializers import (
     CategorySerializer,
     EventSerializer,
     FeedbackCreateSerializer,
     FloorSerializer,
+    OrderCreateSerializer,
+    OrderSerializer,
     ProductCatalogSerializer,
     PromotionSerializer,
     StoreDetailSerializer,
@@ -197,3 +215,108 @@ class FeedbackCreateView(generics.CreateAPIView):
     queryset = Feedback.objects.all()
     serializer_class = FeedbackCreateSerializer
     throttle_classes = [FeedbackRateThrottle]
+
+
+class OrderRateThrottle(AnonRateThrottle):
+    rate = "15/hour"
+
+
+DELIVERY_FEE_UZS = 25000
+
+
+class OrderCreateView(APIView):
+    """Public guest checkout: validates live stock/prices server-side and auto-splits by store."""
+
+    throttle_classes = [OrderRateThrottle]
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = OrderCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        # Consolidate duplicate product IDs in cart
+        qty_by_product: dict[int, int] = defaultdict(int)
+        for item in data["items"]:
+            qty_by_product[item["product_id"]] += item["quantity"]
+
+        products = list(
+            Product.objects.filter(
+                id__in=qty_by_product.keys(),
+                is_active=True,
+                in_stock=True,
+                store__is_active=True,
+            ).select_related("store", "store__floor", "store__category")
+        )
+        if len(products) != len(qty_by_product):
+            return Response(
+                {"detail": "One or more selected products are unavailable or out of stock."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Auto-split multi-store carts so each tenant receives only their own order
+        by_store: dict[int, list[Product]] = defaultdict(list)
+        for p in products:
+            by_store[p.store_id].append(p)
+
+        now = timezone.now()
+        is_delivery = data["fulfillment_type"] == Order.FulfillmentType.DELIVERY
+        is_demo_paid = data["payment_method"] in (
+            Order.PaymentMethod.CLICK_DEMO,
+            Order.PaymentMethod.PAYME_DEMO,
+        )
+        created_orders: list[Order] = []
+
+        for store_products in by_store.values():
+            store = store_products[0].store
+            subtotal = sum(p.price_uzs * qty_by_product[p.id] for p in store_products)
+            delivery_fee = DELIVERY_FEE_UZS if is_delivery else 0
+            order = Order.objects.create(
+                code=generate_order_code(),
+                store=store,
+                customer_name=data["customer_name"],
+                customer_phone=data["customer_phone"],
+                fulfillment_type=data["fulfillment_type"],
+                delivery_address=data.get("delivery_address", "").strip(),
+                note=data.get("note", "").strip(),
+                payment_method=data["payment_method"],
+                payment_status=(
+                    Order.PaymentStatus.PAID_DEMO if is_demo_paid else Order.PaymentStatus.UNPAID
+                ),
+                subtotal_uzs=subtotal,
+                delivery_fee_uzs=delivery_fee,
+                total_uzs=subtotal + delivery_fee,
+                status=Order.Status.NEW,
+                expires_at=(now + timedelta(hours=24)) if not is_delivery else None,
+            )
+            for p in store_products:
+                OrderItem.objects.create(
+                    order=order,
+                    product=p,
+                    product_name_uz=p.name_uz,
+                    product_name_ru=p.name_ru,
+                    unit_price_uzs=p.price_uzs,
+                    quantity=qty_by_product[p.id],
+                )
+            created_orders.append(order)
+
+        out = OrderSerializer(created_orders, many=True).data
+        return Response({"orders": out}, status=status.HTTP_201_CREATED)
+
+
+class OrderTrackView(APIView):
+    """Public order lookup by code (e.g. PX-1001)."""
+
+    def get(self, request):
+        raw_code = request.query_params.get("code", "").strip().lstrip("#").upper()
+        if not raw_code:
+            return Response({"detail": "Order code is required."}, status=status.HTTP_400_BAD_REQUEST)
+        order = (
+            Order.objects.filter(code__iexact=raw_code)
+            .select_related("store", "store__floor", "store__category")
+            .prefetch_related("items")
+            .first()
+        )
+        if not order:
+            return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(OrderSerializer(order).data)

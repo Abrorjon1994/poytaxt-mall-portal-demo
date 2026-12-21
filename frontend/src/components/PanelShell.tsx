@@ -62,6 +62,13 @@ const NAV_ITEMS: NavItem[] = [
     badgeKey: "pending_moderation",
   },
   {
+    href: "/panel/orders",
+    labelUz: "Buyurtmalar",
+    labelRu: "Заказы",
+    icon: ShoppingBag,
+    roles: ["superadmin", "content_manager", "tenant"],
+  },
+  {
     href: "/panel/stores",
     labelUz: "Do'konlar",
     labelRu: "Магазины",

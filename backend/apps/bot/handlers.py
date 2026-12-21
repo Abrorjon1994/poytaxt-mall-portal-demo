@@ -18,7 +18,9 @@ from .services import (
     Lang,
     build_map_url,
     count_store_products,
+    find_order_by_code,
     format_no_results_message,
+    format_order_status_message,
     format_product_search_results,
     format_promos_message,
     format_search_results_list,
@@ -108,6 +110,18 @@ def _store_card_text(store: Store, lang: Lang, query: str | None = None) -> str:
 async def cmd_start(message: Message) -> None:
     user_id = message.from_user.id if message.from_user else None
     lang = _lang(user_id)
+    # Deep-link support: /start order_PX-1001
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) == 2 and parts[1].startswith("order_"):
+        code = parts[1].replace("order_", "", 1)
+        order = await sync_to_async(find_order_by_code)(code)
+        if order:
+            await message.answer(
+                format_order_status_message(order, lang),
+                reply_markup=_main_keyboard(lang),
+                parse_mode="HTML",
+            )
+            return
     if lang == "ru":
         text = (
             "Добро пожаловать в <b>Poytaxt</b>!\n\n"
@@ -304,6 +318,21 @@ async def handle_tenant_update(message: Message) -> None:
 async def handle_search(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     query = (message.text or "").strip()
+
+    # Check if user typed an order tracking code like #PX-1001 or PX-1001
+    cleaned_code = query.lstrip("#").upper()
+    if cleaned_code.startswith("PX-"):
+        order = await sync_to_async(find_order_by_code)(cleaned_code)
+        if order:
+            await message.answer(format_order_status_message(order, lang), parse_mode="HTML")
+        else:
+            not_found = (
+                f"Заказ #{cleaned_code} не найден. Проверьте код."
+                if lang == "ru"
+                else f"#{cleaned_code} raqamli buyurtma topilmadi. Kodni tekshiring."
+            )
+            await message.answer(not_found)
+        return
 
     # Check direct product matches first when user types a specific product (e.g. lofer, kruassan, palto)
     product_hits = await sync_to_async(search_products)(query)

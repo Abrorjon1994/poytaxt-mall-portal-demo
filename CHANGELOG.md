@@ -2,6 +2,16 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-20 — Phase 3 Step 3: Cart, Guest Checkout, `#PX-XXXX` Order Tracking & `/panel/orders` (1.15.0)
+
+### Added
+- `Order` and `OrderItem` Django models (`0006_order_orderitem.py`) with `generate_order_code()` (`PX-1001`, `PX-1002`, ...) and 24-hour pickup reservation expiration
+- Public rate-limited `POST /api/orders/` (`15/hour`): **server-side live stock & price calculation** and **automatic multi-store cart splitting** so each tenant receives only their own order
+- Public `GET /api/orders/track/?code=PX-XXXX` lookup endpoint
+- Protected `/api/panel/orders/` & `/api/panel/orders/<id>/status/` APIs scoped by role (`tenant` sees only their own store; `superadmin`/`content_manager` see all) with `AuditLog` tracking
+- Telegram bot order tracking: `/start order_PX-XXXX` deep-link and direct chat lookup by typing `#PX-1001` or `PX-1001`
+- Frontend persistent `localStorage` cart (`frontend/src/lib/cart.ts`), header cart badge (`SiteHeader.tsx`), **`Savatga`** button on `/products`, Guest Checkout page (`/cart`) with Pickup / Delivery & Click/Payme Demo options, Order Tracking page (`/orders/track`), and **`/panel/orders`** fulfillment dashboard for tenants & admins
+
 ## 2026-12-20 — Phase 2 Step 2: Events, Feedback Form, Telegram Mini App & Store Detail Images (1.14.0)
 
 ### Added

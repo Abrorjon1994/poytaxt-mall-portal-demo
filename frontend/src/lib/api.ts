@@ -176,6 +176,60 @@ export function submitFeedback(payload: FeedbackPayload): Promise<{ id: number }
   });
 }
 
+export interface OrderItemView {
+  id: number;
+  product_id: number | null;
+  product_name_uz: string;
+  product_name_ru: string;
+  unit_price_uzs: number;
+  quantity: number;
+  line_total_uzs: number;
+}
+
+export interface OrderView {
+  id: number;
+  code: string;
+  store: StoreSummary;
+  customer_name: string;
+  customer_phone: string;
+  fulfillment_type: "pickup" | "delivery";
+  delivery_address: string;
+  note: string;
+  payment_method: "on_pickup" | "click_demo" | "payme_demo";
+  payment_status: "unpaid" | "paid_demo";
+  subtotal_uzs: number;
+  delivery_fee_uzs: number;
+  total_uzs: number;
+  status: "new" | "confirmed" | "ready" | "completed" | "cancelled" | "expired";
+  reject_reason: string;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+  items: OrderItemView[];
+}
+
+export interface OrderCreatePayload {
+  customer_name: string;
+  customer_phone: string;
+  fulfillment_type: "pickup" | "delivery";
+  delivery_address?: string;
+  note?: string;
+  payment_method: "on_pickup" | "click_demo" | "payme_demo";
+  items: Array<{ product_id: number; quantity: number }>;
+}
+
+export function createOrders(payload: OrderCreatePayload): Promise<{ orders: OrderView[] }> {
+  return fetchJson<{ orders: OrderView[] }>("/api/orders/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function trackOrder(code: string): Promise<OrderView> {
+  return fetchJson<OrderView>(`/api/orders/track/?code=${encodeURIComponent(code.trim())}`);
+}
+
 export function getStoreBySlug(slug: string): Promise<StoreDetail> {
   return fetchJson<StoreDetail>(`/api/stores/${encodeURIComponent(slug)}/`);
 }

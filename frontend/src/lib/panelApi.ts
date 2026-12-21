@@ -1,4 +1,4 @@
-import { API_BASE_URL, type ProductBrief } from "./api";
+import { API_BASE_URL, type OrderView, type ProductBrief } from "./api";
 import type { Lang } from "./i18n";
 
 export type UserRole = "superadmin" | "content_manager" | "tenant" | "analyst";
@@ -232,6 +232,22 @@ export function resolveMediaUrl(url: string): string {
 
 export function getPanelOverview(): Promise<Record<string, unknown>> {
   return authFetch<Record<string, unknown>>("/api/panel/overview/");
+}
+
+export function getPanelOrders(statusFilter = ""): Promise<OrderView[]> {
+  const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+  return authFetch<OrderView[]>(`/api/panel/orders/${qs}`);
+}
+
+export function updatePanelOrderStatus(
+  id: number,
+  status: OrderView["status"],
+  reject_reason = ""
+): Promise<OrderView> {
+  return authFetch<OrderView>(`/api/panel/orders/${id}/status/`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, reject_reason }),
+  });
 }
 
 export function getPanelStores(): Promise<PanelStoreRow[]> {

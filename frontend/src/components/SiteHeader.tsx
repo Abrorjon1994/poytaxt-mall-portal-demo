@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ShoppingBag } from "lucide-react";
+import { useCart } from "@/lib/cart";
 import { useLanguage } from "./LanguageProvider";
 
 export function SiteHeader() {
   const pathname = usePathname();
   const { lang, setLang, t } = useLanguage();
+  const { totalCount } = useCart();
 
   const navItems = [
     { href: "/", label: t.navHome },
@@ -52,11 +55,21 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div
-          className="flex shrink-0 items-center rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5"
-          role="group"
-          aria-label="Language"
-        >
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/cart"
+            aria-label={lang === "ru" ? "Корзина" : "Savat"}
+            className="relative flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--copper-soft)]"
+          >
+            <ShoppingBag className="h-3.5 w-3.5 text-[var(--copper)]" strokeWidth={1.9} />
+            <span className="tabular-nums">{totalCount}</span>
+          </Link>
+
+          <div
+            className="flex shrink-0 items-center rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5"
+            role="group"
+            aria-label="Language"
+          >
           <button
             type="button"
             onClick={() => setLang("uz")}
@@ -81,6 +94,7 @@ export function SiteHeader() {
           >
             RU
           </button>
+          </div>
         </div>
       </div>
     </header>

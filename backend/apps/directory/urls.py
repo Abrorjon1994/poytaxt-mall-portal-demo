@@ -5,6 +5,8 @@ from .views import (
     EventListView,
     FeedbackCreateView,
     FloorListView,
+    OrderCreateView,
+    OrderTrackView,
     ProductListView,
     PromotionListView,
     StoreDetailView,
@@ -20,4 +22,6 @@ urlpatterns = [
     path("products/", ProductListView.as_view(), name="product-list"),
     path("events/", EventListView.as_view(), name="event-list"),
     path("feedback/", FeedbackCreateView.as_view(), name="feedback-create"),
+    path("orders/", OrderCreateView.as_view(), name="order-create"),
+    path("orders/track/", OrderTrackView.as_view(), name="order-track"),
 ]

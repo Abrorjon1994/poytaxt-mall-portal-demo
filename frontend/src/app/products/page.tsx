@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Heart, MapPin, Search, X } from "lucide-react";
+import { Check, Heart, MapPin, Search, ShoppingBag, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import {
   API_BASE_URL,
@@ -11,6 +11,7 @@ import {
   type Category,
   type ProductCatalogItem,
 } from "@/lib/api";
+import { useCart } from "@/lib/cart";
 import { useFavorites } from "@/lib/favorites";
 import { pickText } from "@/lib/i18n";
 import { getCategoryImage } from "@/lib/media";
@@ -19,6 +20,8 @@ export default function ProductsPage() {
   const { lang, t } = useLanguage();
   const ru = lang === "ru";
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
+  const { addItem, totalCount } = useCart();
+  const [addedId, setAddedId] = useState<number | null>(null);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductCatalogItem[]>([]);
@@ -80,20 +83,32 @@ export default function ProductsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setFavoritesOnly((prev) => !prev)}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
-            favoritesOnly
-              ? "border-[var(--copper)] bg-[var(--copper)] text-white"
-              : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--copper-soft)]"
-          }`}
-        >
-          <Heart className={`h-3.5 w-3.5 ${favoritesOnly ? "fill-white" : "text-[var(--copper)]"}`} />
-          <span>
-            {ru ? "Избранное" : "Sevimlilar"} ({favoriteIds.length})
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFavoritesOnly((prev) => !prev)}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+              favoritesOnly
+                ? "border-[var(--copper)] bg-[var(--copper)] text-white"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--copper-soft)]"
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${favoritesOnly ? "fill-white" : "text-[var(--copper)]"}`} />
+            <span>
+              {ru ? "Избранное" : "Sevimlilar"} ({favoriteIds.length})
+            </span>
+          </button>
+
+          <Link
+            href="/cart"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            <span>
+              {ru ? "Корзина" : "Savat"} ({totalCount})
+            </span>
+          </Link>
+        </div>
       </div>
 
       {/* Filters Bar */}
@@ -301,11 +316,50 @@ export default function ProductsPage() {
                         {pickText(lang, item.description_uz || "", item.description_ru || "")}
                       </p>
                     )}
-                    <div className="mt-3 text-lg font-semibold tabular-nums text-[var(--copper)]">
-                      {item.price_uzs.toLocaleString("ru-RU")}{" "}
-                      <span className="text-xs font-medium text-[var(--ink-muted)]">
-                        {ru ? "сум" : "so'm"}
-                      </span>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <div className="text-lg font-semibold tabular-nums text-[var(--copper)]">
+                        {item.price_uzs.toLocaleString("ru-RU")}{" "}
+                        <span className="text-xs font-medium text-[var(--ink-muted)]">
+                          {ru ? "сум" : "so'm"}
+                        </span>
+                      </div>
+
+                      {item.in_stock && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            addItem({
+                              productId: item.id,
+                              storeSlug: item.store.slug,
+                              storeName: item.store.name,
+                              floorNumber: item.store.floor_number,
+                              nameUz: item.name_uz,
+                              nameRu: item.name_ru,
+                              priceUzs: item.price_uzs,
+                              imageUrl: imgSrc,
+                            });
+                            setAddedId(item.id);
+                            window.setTimeout(() => setAddedId(null), 1200);
+                          }}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                            addedId === item.id
+                              ? "bg-emerald-600 text-white"
+                              : "bg-[var(--ink)] text-white hover:bg-[var(--copper)]"
+                          }`}
+                        >
+                          {addedId === item.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              {ru ? "Добавлено" : "Qo'shildi"}
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingBag className="h-3.5 w-3.5" />
+                              {ru ? "В корзину" : "Savatga"}
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

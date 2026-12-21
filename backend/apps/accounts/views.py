@@ -531,3 +531,75 @@ class TenantProductStockToggleView(APIView):
             changes_json={"name_uz": product.name_uz, "in_stock": product.in_stock},
         )
         return Response(ProductBriefSerializer(product).data)
+
+
+class PanelOrderListView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from apps.directory.models import Order
+        from apps.directory.serializers import OrderSerializer
+
+        profile = getattr(request.user, "profile", None)
+        if not profile:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        qs = (
+            Order.objects.select_related("store", "store__floor", "store__category")
+            .prefetch_related("items")
+            .order_by("-created_at")
+        )
+        if profile.role == "tenant":
+            if not profile.store_id:
+                return Response([])
+            qs = qs.filter(store=profile.store)
+        elif profile.role not in ("superadmin", "content_manager", "analyst"):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        status_filter = request.query_params.get("status", "").strip()
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+
+        return Response(OrderSerializer(qs[:100], many=True).data)
+
+
+class PanelOrderStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, pk: int):
+        from apps.directory.models import Order
+        from apps.directory.serializers import OrderSerializer
+
+        profile = getattr(request.user, "profile", None)
+        if not profile:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        qs = Order.objects.select_related("store", "store__floor", "store__category").prefetch_related("items")
+        if profile.role == "tenant":
+            if not profile.store_id:
+                return Response(status=status.HTTP_403_FORBIDDEN)
+            order = get_object_or_404(qs, pk=pk, store=profile.store)
+        elif profile.role in ("superadmin", "content_manager"):
+            order = get_object_or_404(qs, pk=pk)
+        else:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        next_status = str(request.data.get("status", "")).strip()
+        valid_statuses = {c[0] for c in Order.Status.choices}
+        if next_status not in valid_statuses:
+            return Response({"detail": "Invalid status."}, status=status.HTTP_400_BAD_REQUEST)
+
+        reject_reason = str(request.data.get("reject_reason", "")).strip()[:200]
+        if next_status == Order.Status.CANCELLED and reject_reason:
+            order.reject_reason = reject_reason
+        order.status = next_status
+        order.save(update_fields=["status", "reject_reason", "updated_at"])
+
+        AuditLog.objects.create(
+            actor=request.user,
+            action="order_status_updated",
+            target_model="Order",
+            target_id=order.code,
+            changes_json={"status": next_status, "reject_reason": order.reject_reason},
+        )
+        return Response(OrderSerializer(order).data)

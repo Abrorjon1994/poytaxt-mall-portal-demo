@@ -8,6 +8,8 @@ from .views import (
     PanelAuditLogListView,
     PanelModerationListView,
     PanelModerationReviewView,
+    PanelOrderListView,
+    PanelOrderStatusView,
     PanelOverviewView,
     PanelPromoDetailView,
     PanelPromoListCreateView,
@@ -59,4 +61,6 @@ panel_urlpatterns = [
         TenantProductStockToggleView.as_view(),
         name="panel-tenant-product-stock",
     ),
+    path("orders/", PanelOrderListView.as_view(), name="panel-order-list"),
+    path("orders/<int:pk>/status/", PanelOrderStatusView.as_view(), name="panel-order-status"),
 ]
