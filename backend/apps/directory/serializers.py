@@ -1,6 +1,18 @@
 from rest_framework import serializers
 
-from .models import Category, Event, Feedback, Floor, Order, OrderItem, Product, Promotion, Store
+from .models import (
+    Category,
+    Event,
+    Feedback,
+    Floor,
+    Order,
+    OrderItem,
+    PaymentTransaction,
+    Product,
+    ProductVariant,
+    Promotion,
+    Store,
+)
 
 
 class FloorSerializer(serializers.ModelSerializer):
@@ -86,8 +98,15 @@ class StoreListSerializer(serializers.ModelSerializer):
         ]
 
 
+class ProductVariantSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductVariant
+        fields = ["id", "label_uz", "label_ru", "price_uzs", "stock_qty", "order"]
+
+
 class ProductBriefSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
+    variants = ProductVariantSerializer(many=True, read_only=True)
 
     class Meta:
         model = Product
@@ -98,8 +117,10 @@ class ProductBriefSerializer(serializers.ModelSerializer):
             "description_uz",
             "description_ru",
             "price_uzs",
+            "stock_qty",
             "in_stock",
             "images",
+            "variants",
         ]
 
     def get_images(self, obj: Product) -> list[str]:
@@ -111,6 +132,21 @@ class ProductCatalogSerializer(ProductBriefSerializer):
 
     class Meta(ProductBriefSerializer.Meta):
         fields = ProductBriefSerializer.Meta.fields + ["store"]
+
+
+class ProductDetailSerializer(ProductCatalogSerializer):
+    related_products = serializers.SerializerMethodField()
+
+    class Meta(ProductCatalogSerializer.Meta):
+        fields = ProductCatalogSerializer.Meta.fields + ["related_products"]
+
+    def get_related_products(self, obj: Product):
+        qs = (
+            Product.objects.filter(store=obj.store, is_active=True)
+            .exclude(pk=obj.pk)
+            .prefetch_related("images", "variants")[:4]
+        )
+        return ProductBriefSerializer(qs, many=True).data
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -158,8 +194,11 @@ class OrderItemSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "product_id",
+            "variant_id",
             "product_name_uz",
             "product_name_ru",
+            "variant_label_uz",
+            "variant_label_ru",
             "unit_price_uzs",
             "quantity",
             "line_total_uzs",
@@ -197,6 +236,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
 class OrderItemInputSerializer(serializers.Serializer):
     product_id = serializers.IntegerField(min_value=1)
+    variant_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     quantity = serializers.IntegerField(min_value=1, max_value=20)
 
 

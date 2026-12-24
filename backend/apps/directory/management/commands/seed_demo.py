@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from apps.directory.models import Category, Event, Floor, Product, Promotion, Store
+from apps.directory.models import Category, Event, Floor, Product, ProductVariant, Promotion, Store
 
 
 CATEGORIES = [
@@ -602,7 +602,7 @@ class Command(BaseCommand):
             ("aura-home", "Paxta choyshablar to'plami (Evro)", "Комплект хлопкового постельного белья (Евро)", "Yumshoq satin, 100% tabiiy paxta.", "Мягкий сатин, 100% натуральный хлопок.", 780000, True),
         ]
         for store_slug, name_uz, name_ru, desc_uz, desc_ru, price_uzs, in_stock in products:
-            Product.objects.update_or_create(
+            prod_obj, _ = Product.objects.update_or_create(
                 store=store_map[store_slug],
                 name_uz=name_uz,
                 defaults={
@@ -610,10 +610,58 @@ class Command(BaseCommand):
                     "description_uz": desc_uz,
                     "description_ru": desc_ru,
                     "price_uzs": price_uzs,
+                    "stock_qty": 12 if in_stock else 0,
                     "in_stock": in_stock,
                     "is_active": True,
                 },
             )
+            cat_slug = store_map[store_slug].category.slug
+            variant_specs: list[tuple[str, str, int, int]] = []
+            if cat_slug == "footwear":
+                variant_specs = [
+                    ("39", "39", price_uzs, 3 if in_stock else 0),
+                    ("40", "40", price_uzs, 4 if in_stock else 0),
+                    ("41", "41", price_uzs, 5 if in_stock else 0),
+                    ("42", "42", price_uzs, 4 if in_stock else 0),
+                    ("43", "43", price_uzs, 2 if in_stock else 0),
+                ]
+            elif cat_slug == "fashion":
+                variant_specs = [
+                    ("S", "S", price_uzs, 4 if in_stock else 0),
+                    ("M", "M", price_uzs, 5 if in_stock else 0),
+                    ("L", "L", price_uzs, 4 if in_stock else 0),
+                    ("XL", "XL", price_uzs + 40000, 2 if in_stock else 0),
+                ]
+            elif cat_slug == "food" and any(k in name_uz.lower() for k in ("flat", "matcha", "latte", "lanch")):
+                variant_specs = [
+                    ("Small (250ml)", "Маленький (250мл)", price_uzs, 20),
+                    ("Medium (350ml)", "Средний (350мл)", price_uzs + 6000, 20),
+                    ("Large (450ml)", "Большой (450мл)", price_uzs + 12000, 15),
+                ]
+            elif cat_slug == "perfume" and "ml" in name_uz.lower():
+                variant_specs = [
+                    ("30 ml", "30 мл", int(price_uzs * 0.72), 6),
+                    ("50 ml", "50 мл", price_uzs, 8),
+                    ("100 ml", "100 мл", int(price_uzs * 1.48), 4),
+                ]
+            elif store_slug == "techpoint" and ("smartfon" in name_uz.lower() or "ultrabook" in name_uz.lower()):
+                variant_specs = [
+                    ("128 GB", "128 ГБ", int(price_uzs * 0.88), 4),
+                    ("256 GB", "256 ГБ", price_uzs, 6),
+                    ("512 GB", "512 ГБ", int(price_uzs * 1.18), 3),
+                ]
+
+            for order_idx, (lu, lr, vp, vq) in enumerate(variant_specs):
+                ProductVariant.objects.update_or_create(
+                    product=prod_obj,
+                    label_uz=lu,
+                    defaults={
+                        "label_ru": lr,
+                        "price_uzs": vp,
+                        "stock_qty": vq,
+                        "order": order_idx,
+                    },
+                )
 
         events = [
             (

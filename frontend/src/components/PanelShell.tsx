@@ -35,7 +35,7 @@ interface NavItem {
   labelRu: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   roles: UserRole[];
-  badgeKey?: "pending_moderation" | "unread_requests";
+  badgeKey?: "pending_moderation" | "unread_requests" | "new_orders";
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -67,6 +67,7 @@ const NAV_ITEMS: NavItem[] = [
     labelRu: "Заказы",
     icon: ShoppingBag,
     roles: ["superadmin", "content_manager", "tenant"],
+    badgeKey: "new_orders",
   },
   {
     href: "/panel/stores",
@@ -129,7 +130,8 @@ export function PanelShell({
   const [badges, setBadges] = useState<{
     pending_moderation: number;
     unread_requests: number;
-  }>({ pending_moderation: 0, unread_requests: 0 });
+    new_orders: number;
+  }>({ pending_moderation: 0, unread_requests: 0, new_orders: 0 });
 
   const refreshBadges = useCallback(() => {
     getPanelOverview()
@@ -137,6 +139,7 @@ export function PanelShell({
         setBadges({
           pending_moderation: Number(ov.pending_moderation || 0),
           unread_requests: Number(ov.unread_requests || 0),
+          new_orders: Number(ov.new_orders || 0),
         });
       })
       .catch(() => {

@@ -192,24 +192,25 @@ export default function StoreDetailPage() {
             {store.products.map((item) => {
               const firstImg = item.images && item.images.length > 0 ? item.images[0] : "";
               const imgSrc = firstImg
-                ? firstImg.startsWith("http")
+                ? firstImg.startsWith("http") || firstImg.startsWith("/images/")
                   ? firstImg
                   : `${API_BASE_URL}${firstImg}`
                 : getCategoryImage(store.category.slug);
               return (
-                <article
+                <Link
                   key={item.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+                  href={`/products/${item.id}`}
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--copper-soft)]"
                 >
                   <img
                     src={imgSrc}
                     alt={pickText(lang, item.name_uz, item.name_ru)}
                     loading="lazy"
-                    className="h-44 w-full object-cover"
+                    className="h-44 w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[var(--ink)]">
+                      <h3 className="text-sm font-semibold text-[var(--ink)] group-hover:text-[var(--copper)]">
                         {pickText(lang, item.name_uz, item.name_ru)}
                       </h3>
                       <span
@@ -240,7 +241,7 @@ export default function StoreDetailPage() {
                       </span>
                     </div>
                   </div>
-                </article>
+                </Link>
               );
             })}
           </div>

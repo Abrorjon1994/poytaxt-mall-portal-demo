@@ -128,11 +128,15 @@ export default function TelegramMiniAppPage() {
           {products.map((p) => (
             <Link
               key={p.id}
-              href={`/stores/${p.store.slug}`}
+              href={`/products/${p.id}`}
               className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
             >
               <img
-                src={getCategoryImage(p.store.category_slug)}
+                src={
+                  p.images && p.images[0]?.startsWith("/images/")
+                    ? p.images[0]
+                    : getCategoryImage(p.store.category_slug)
+                }
                 alt={pickText(lang, p.name_uz, p.name_ru)}
                 className="h-24 w-full object-cover"
               />

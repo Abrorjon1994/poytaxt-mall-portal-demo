@@ -17,16 +17,19 @@ from apps.directory.models import Store
 from .services import (
     Lang,
     build_map_url,
+    build_product_url,
     count_store_products,
     find_order_by_code,
     format_no_results_message,
     format_order_status_message,
+    format_product_detail_card,
     format_product_search_results,
     format_promos_message,
     format_search_results_list,
     format_store_button_label,
     format_store_card,
     format_store_products_message,
+    get_product_detail,
     get_store_with_promos,
     list_active_promos,
     list_categories,
@@ -225,13 +228,58 @@ async def show_store_products(callback: CallbackQuery) -> None:
     rows: list[list[InlineKeyboardButton]] = [
         [
             InlineKeyboardButton(
+                text=f"{(p.name_ru if lang == 'ru' else p.name_uz)[:32]} · {p.price_uzs:,}".replace(",", " "),
+                callback_data=f"prod:{p.id}",
+            )
+        ]
+        for p in products
+    ]
+    rows.append(
+        [
+            InlineKeyboardButton(
                 text=f"← {store.name}",
                 callback_data=f"store:{store.slug}",
             )
         ]
-    ]
+    )
     await callback.message.answer(
         format_store_products_message(store, products, lang),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("prod:"))
+async def show_product_card(callback: CallbackQuery) -> None:
+    if not callback.message:
+        return
+    lang = _lang(callback.from_user.id)
+    raw_id = (callback.data or "").split(":", 1)[1]
+    await callback.answer()
+    if not raw_id.isdigit():
+        return
+    product = await sync_to_async(get_product_detail)(int(raw_id))
+    if not product:
+        return
+    text = format_product_detail_card(product, lang)
+    url = build_product_url(product)
+    rows: list[list[InlineKeyboardButton]] = []
+    if _is_telegram_button_url_allowed(url):
+        btn_label = "Открыть и заказать" if lang == "ru" else "Ochish va savatga qo'shish"
+        rows.append([InlineKeyboardButton(text=btn_label, url=url)])
+    else:
+        lbl = "Заказать на сайте" if lang == "ru" else "Saytda ochish va buyurtma"
+        text = f"{text}\n\n{lbl}: {url}"
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text=f"← {product.store.name}",
+                callback_data=f"prods:{product.store.slug}",
+            )
+        ]
+    )
+    await callback.message.answer(
+        text,
         reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )

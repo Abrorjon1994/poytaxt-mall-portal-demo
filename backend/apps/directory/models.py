@@ -1,3 +1,5 @@
+import secrets
+
 from django.db import models
 from django.utils import timezone
 
@@ -138,6 +140,7 @@ class Product(models.Model):
     description_uz = models.TextField(blank=True, default="")
     description_ru = models.TextField(blank=True, default="")
     price_uzs = models.PositiveIntegerField(help_text="Price in UZS")
+    stock_qty = models.PositiveIntegerField(default=10, help_text="Available inventory count")
     in_stock = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -147,6 +150,23 @@ class Product(models.Model):
 
     def __str__(self) -> str:
         return f"{self.store.name} — {self.name_uz} ({self.price_uzs} UZS)"
+
+
+class ProductVariant(models.Model):
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="variants"
+    )
+    label_uz = models.CharField(max_length=60, help_text="e.g. Small (250ml), 41, M, 50ml")
+    label_ru = models.CharField(max_length=60)
+    price_uzs = models.PositiveIntegerField(help_text="Price in UZS for this variant")
+    stock_qty = models.PositiveIntegerField(default=5)
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.product.name_uz} — {self.label_uz} ({self.price_uzs} UZS)"
 
 
 class ProductImage(models.Model):
@@ -223,8 +243,12 @@ class Feedback(models.Model):
 
 
 def generate_order_code() -> str:
-    last_id = Order.objects.order_by("-id").values_list("id", flat=True).first() or 0
-    return f"PX-{1001 + last_id}"
+    """Collision-safe random order code (never duplicates after deletions)."""
+    for _ in range(20):
+        candidate = f"PX-{10000 + secrets.randbelow(90000)}"
+        if not Order.objects.filter(code=candidate).exists():
+            return candidate
+    return f"PX-{secrets.token_hex(3).upper()}"
 
 
 class Order(models.Model):
@@ -285,8 +309,13 @@ class OrderItem(models.Model):
     product = models.ForeignKey(
         Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="order_items"
     )
+    variant = models.ForeignKey(
+        ProductVariant, on_delete=models.SET_NULL, null=True, blank=True, related_name="order_items"
+    )
     product_name_uz = models.CharField(max_length=140)
     product_name_ru = models.CharField(max_length=140)
+    variant_label_uz = models.CharField(max_length=60, blank=True, default="")
+    variant_label_ru = models.CharField(max_length=60, blank=True, default="")
     unit_price_uzs = models.PositiveIntegerField()
     quantity = models.PositiveSmallIntegerField(default=1)
 
@@ -298,4 +327,31 @@ class OrderItem(models.Model):
         return self.unit_price_uzs * self.quantity
 
     def __str__(self) -> str:
-        return f"{self.product_name_uz} × {self.quantity}"
+        suffix = f" ({self.variant_label_uz})" if self.variant_label_uz else ""
+        return f"{self.product_name_uz}{suffix} × {self.quantity}"
+
+
+class PaymentTransaction(models.Model):
+    class Provider(models.TextChoices):
+        CLICK_DEMO = "click_demo", "Click (Demo)"
+        PAYME_DEMO = "payme_demo", "Payme (Demo)"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PAID_DEMO = "paid_demo", "Paid (Demo)"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="transactions")
+    provider = models.CharField(max_length=24, choices=Provider.choices)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    amount_uzs = models.PositiveIntegerField()
+    external_id = models.CharField(max_length=64, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.order.code} — {self.provider} ({self.status})"

@@ -2,6 +2,22 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Product Variants, Atomic Stock (`stock_qty`), `/products/[id]`, Demo Click/Payme & Bot Cards (1.16.0)
+
+### Added
+- `Product.stock_qty`, `ProductVariant` (sizes `39–43`, `S/M/L/XL`, `Small/Medium/Large`, `30ml/50ml/100ml`, `128/256/512 GB` with per-variant price & stock), and `PaymentTransaction` (`0007_orderitem_variant_label_ru_and_more.py`)
+- Collision-safe random `PX-XXXXX` order code generator (`secrets.randbelow`)
+- `GET /api/products/<id>/` (`ProductDetailView`) with `variants` and `related_products`
+- `POST /api/payments/demo/` sandbox gateway (`confirm` / `fail` / `cancel`) paired with `/pay/[code]` Click & Payme Demo checkout screen
+- Dedicated `/products/[id]` detail page with variant picker, live stock display, `− 1 +` quantity selector, favorites, map & 3D boutique links, and related items
+- Inline `− N +` cart stepper right on `/products` cards (plus clickable links from `/stores/[slug]` and `/mini`)
+- Live `stock_qty` `− N +` inventory control inside `/panel/my-products` and **`Buyurtmalar (N)`** sidebar badge (`new_orders`)
+- Telegram bot individual product buttons (`prod:<id>`) displaying rich card with price, stock count, description, variants, and direct product link
+- First 3 unique generated product photos (`tashkent-plov.jpg`, `truffle-pasta.jpg`, `cashmere-coat.jpg`) attached via `ProductImage`
+
+### Fixed
+- Atomic `select_for_update()` stock deduction during checkout prevents overselling, and cancelling/expiring an order automatically restores inventory
+
 ## 2026-12-20 — Phase 3 Step 3: Cart, Guest Checkout, `#PX-XXXX` Order Tracking & `/panel/orders` (1.15.0)
 
 ### Added

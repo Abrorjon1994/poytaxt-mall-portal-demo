@@ -79,8 +79,65 @@ def list_store_products(slug: str, limit: int = 12) -> list[Product]:
     return list(
         Product.objects.filter(store__slug=slug, is_active=True, store__is_active=True)
         .select_related("store", "store__floor")
+        .prefetch_related("variants", "images")
         .order_by("-in_stock", "price_uzs")[:limit]
     )
+
+
+def get_product_detail(product_id: int) -> Product | None:
+    return (
+        Product.objects.filter(pk=product_id, is_active=True, store__is_active=True)
+        .select_related("store", "store__floor")
+        .prefetch_related("variants", "images")
+        .first()
+    )
+
+
+def build_product_url(product: Product) -> str:
+    base = getattr(settings, "PUBLIC_WEB_URL", "http://localhost:3000").rstrip("/")
+    return f"{base}/products/{product.id}"
+
+
+def format_product_detail_card(product: Product, lang: Lang = "uz") -> str:
+    name = (product.name_ru or product.name_uz) if lang == "ru" else product.name_uz
+    desc = (product.description_ru or product.description_uz) if lang == "ru" else (product.description_uz or "")
+    variants = list(product.variants.all())
+    stock_qty = product.stock_qty if product.in_stock else 0
+
+    if lang == "ru":
+        stock_txt = f"В наличии: {stock_qty} шт." if product.in_stock and stock_qty > 0 else "Нет в наличии"
+        lines = [
+            f"<b>{name}</b>",
+            f"Цена: <b>{_format_price_uzs(product.price_uzs, 'ru')}</b>",
+            f"Наличие: {stock_txt}",
+            f"Магазин: <b>{product.store.name}</b> · {product.store.floor.number}-й этаж",
+        ]
+        if desc:
+            lines.extend(["", desc])
+        if variants:
+            lines.extend(["", "<b>Варианты:</b>"])
+            for v in variants:
+                lines.append(
+                    f"  • {v.label_ru} — {_format_price_uzs(v.price_uzs, 'ru')} ({v.stock_qty} шт.)"
+                )
+        return "\n".join(lines)
+
+    stock_txt = f"Omborda: {stock_qty} dona" if product.in_stock and stock_qty > 0 else "Tugagan"
+    lines = [
+        f"<b>{name}</b>",
+        f"Narxi: <b>{_format_price_uzs(product.price_uzs, 'uz')}</b>",
+        f"Holati: {stock_txt}",
+        f"Do'kon: <b>{product.store.name}</b> · {product.store.floor.number}-qavat",
+    ]
+    if desc:
+        lines.extend(["", desc])
+    if variants:
+        lines.extend(["", "<b>Variantlar:</b>"])
+        for v in variants:
+            lines.append(
+                f"  • {v.label_uz} — {_format_price_uzs(v.price_uzs, 'uz')} ({v.stock_qty} dona)"
+            )
+    return "\n".join(lines)
 
 
 def count_store_products(slug: str) -> int:

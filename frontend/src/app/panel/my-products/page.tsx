@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ImagePlus, Plus, Send, X } from "lucide-react";
+import { ImagePlus, Minus, Plus, Send, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PanelShell } from "@/components/PanelShell";
 import type { ProductBrief } from "@/lib/api";
@@ -12,6 +12,7 @@ import {
   resolveMediaUrl,
   submitTenantRequest,
   toggleTenantProductStock,
+  updateTenantProductStockQty,
   uploadProductImage,
 } from "@/lib/panelApi";
 
@@ -115,7 +116,24 @@ function MyProductsBody() {
   const handleStockToggle = async (item: ProductBrief) => {
     const updated = await toggleTenantProductStock(item.id, !item.in_stock);
     setProducts((prev) =>
-      prev.map((p) => (p.id === item.id ? { ...p, in_stock: updated.in_stock } : p))
+      prev.map((p) =>
+        p.id === item.id
+          ? { ...p, in_stock: updated.in_stock, stock_qty: updated.stock_qty }
+          : p
+      )
+    );
+  };
+
+  const handleQtyChange = async (item: ProductBrief, delta: number) => {
+    const currentQty = item.stock_qty ?? (item.in_stock ? 10 : 0);
+    const nextQty = Math.max(0, currentQty + delta);
+    const updated = await updateTenantProductStockQty(item.id, nextQty);
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === item.id
+          ? { ...p, in_stock: updated.in_stock, stock_qty: updated.stock_qty }
+          : p
+      )
     );
   };
 
@@ -351,11 +369,35 @@ function MyProductsBody() {
                       </p>
                     )}
                   </div>
-                  <div className="mt-3 text-lg font-semibold tabular-nums text-[var(--copper)]">
-                    {p.price_uzs.toLocaleString("ru-RU")}{" "}
-                    <span className="text-xs font-medium text-[var(--ink-muted)]">
-                      {ru ? "сум" : "so'm"}
-                    </span>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-lg font-semibold tabular-nums text-[var(--copper)]">
+                      {p.price_uzs.toLocaleString("ru-RU")}{" "}
+                      <span className="text-xs font-medium text-[var(--ink-muted)]">
+                        {ru ? "сум" : "so'm"}
+                      </span>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleQtyChange(p, -1)}
+                        aria-label="Decrease stock"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--copper)]"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="min-w-8 text-center text-xs font-bold tabular-nums text-[var(--ink)]">
+                        {p.stock_qty ?? (p.in_stock ? 10 : 0)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleQtyChange(p, 1)}
+                        aria-label="Increase stock"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--copper)]"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>

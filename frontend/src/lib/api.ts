@@ -57,6 +57,15 @@ export interface Store {
   active_promo_count: number;
 }
 
+export interface ProductVariantView {
+  id: number;
+  label_uz: string;
+  label_ru: string;
+  price_uzs: number;
+  stock_qty: number;
+  order: number;
+}
+
 export interface ProductBrief {
   id: number;
   name_uz: string;
@@ -64,12 +73,18 @@ export interface ProductBrief {
   description_uz?: string;
   description_ru?: string;
   price_uzs: number;
+  stock_qty?: number;
   in_stock: boolean;
   images?: string[];
+  variants?: ProductVariantView[];
 }
 
 export interface ProductCatalogItem extends ProductBrief {
   store: StoreSummary;
+}
+
+export interface ProductDetailView extends ProductCatalogItem {
+  related_products: ProductBrief[];
 }
 
 export interface StoreDetail extends Store {
@@ -179,8 +194,11 @@ export function submitFeedback(payload: FeedbackPayload): Promise<{ id: number }
 export interface OrderItemView {
   id: number;
   product_id: number | null;
+  variant_id?: number | null;
   product_name_uz: string;
   product_name_ru: string;
+  variant_label_uz?: string;
+  variant_label_ru?: string;
   unit_price_uzs: number;
   quantity: number;
   line_total_uzs: number;
@@ -215,7 +233,25 @@ export interface OrderCreatePayload {
   delivery_address?: string;
   note?: string;
   payment_method: "on_pickup" | "click_demo" | "payme_demo";
-  items: Array<{ product_id: number; quantity: number }>;
+  items: Array<{ product_id: number; variant_id?: number | null; quantity: number }>;
+}
+
+export function getProductById(id: string | number): Promise<ProductDetailView> {
+  return fetchJson<ProductDetailView>(`/api/products/${id}/`);
+}
+
+export function demoPaymentAction(
+  code: string,
+  action: "confirm" | "fail" | "cancel"
+): Promise<{
+  order: OrderView;
+  transaction: { provider: string; status: string; amount_uzs: number; external_id: string };
+}> {
+  return fetchJson("/api/payments/demo/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, action }),
+  });
 }
 
 export function createOrders(payload: OrderCreatePayload): Promise<{ orders: OrderView[] }> {

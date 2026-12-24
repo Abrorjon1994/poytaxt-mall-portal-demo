@@ -381,6 +381,16 @@ export function toggleTenantProductStock(
   });
 }
 
+export function updateTenantProductStockQty(
+  id: number,
+  stock_qty: number
+): Promise<ProductBrief> {
+  return authFetch<ProductBrief>(`/api/panel/tenant/products/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify({ stock_qty: Math.max(0, stock_qty) }),
+  });
+}
+
 export function notifyBadgeRefresh(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("poytaxt:badges-refresh"));

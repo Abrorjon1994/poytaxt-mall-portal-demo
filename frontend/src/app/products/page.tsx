@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check, Heart, MapPin, Search, ShoppingBag, X } from "lucide-react";
+import { Heart, MapPin, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import {
   API_BASE_URL,
@@ -20,8 +20,7 @@ export default function ProductsPage() {
   const { lang, t } = useLanguage();
   const ru = lang === "ru";
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
-  const { addItem, totalCount } = useCart();
-  const [addedId, setAddedId] = useState<number | null>(null);
+  const { addItem, updateQty, getItemQty, totalCount } = useCart();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductCatalogItem[]>([]);
@@ -260,11 +259,17 @@ export default function ProductsPage() {
           {visibleProducts.map((item) => {
             const firstUpload = item.images && item.images.length > 0 ? item.images[0] : "";
             const imgSrc = firstUpload
-              ? firstUpload.startsWith("http")
+              ? firstUpload.startsWith("http") || firstUpload.startsWith("/images/")
                 ? firstUpload
                 : `${API_BASE_URL}${firstUpload}`
               : getCategoryImage(item.store.category_slug);
             const liked = isFavorite(item.id);
+            const defaultVariant =
+              item.variants && item.variants.length > 0
+                ? item.variants.find((v) => v.stock_qty > 0) ?? item.variants[0]
+                : null;
+            const inCartQty = getItemQty(item.id, defaultVariant?.id ?? null);
+            const displayPrice = defaultVariant ? defaultVariant.price_uzs : item.price_uzs;
 
             return (
               <article
@@ -273,12 +278,14 @@ export default function ProductsPage() {
               >
                 <div>
                   <div className="relative h-44 overflow-hidden bg-[var(--bg)]">
-                    <img
-                      src={imgSrc}
-                      alt={pickText(lang, item.name_uz, item.name_ru)}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+                    <Link href={`/products/${item.id}`} className="block h-full w-full">
+                      <img
+                        src={imgSrc}
+                        alt={pickText(lang, item.name_uz, item.name_ru)}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </Link>
                     <span
                       className={`absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm ${
                         item.in_stock
@@ -308,9 +315,12 @@ export default function ProductsPage() {
                   </div>
 
                   <div className="p-4 pb-0">
-                    <h2 className="text-base font-semibold text-[var(--ink)]">
+                    <Link
+                      href={`/products/${item.id}`}
+                      className="block text-base font-semibold text-[var(--ink)] hover:text-[var(--copper)]"
+                    >
                       {pickText(lang, item.name_uz, item.name_ru)}
-                    </h2>
+                    </Link>
                     {(item.description_uz || item.description_ru) && (
                       <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--ink-muted)]">
                         {pickText(lang, item.description_uz || "", item.description_ru || "")}
@@ -318,48 +328,63 @@ export default function ProductsPage() {
                     )}
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <div className="text-lg font-semibold tabular-nums text-[var(--copper)]">
-                        {item.price_uzs.toLocaleString("ru-RU")}{" "}
+                        {displayPrice.toLocaleString("ru-RU")}{" "}
                         <span className="text-xs font-medium text-[var(--ink-muted)]">
                           {ru ? "сум" : "so'm"}
                         </span>
                       </div>
 
-                      {item.in_stock && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            addItem({
-                              productId: item.id,
-                              storeSlug: item.store.slug,
-                              storeName: item.store.name,
-                              floorNumber: item.store.floor_number,
-                              nameUz: item.name_uz,
-                              nameRu: item.name_ru,
-                              priceUzs: item.price_uzs,
-                              imageUrl: imgSrc,
-                            });
-                            setAddedId(item.id);
-                            window.setTimeout(() => setAddedId(null), 1200);
-                          }}
-                          className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                            addedId === item.id
-                              ? "bg-emerald-600 text-white"
-                              : "bg-[var(--ink)] text-white hover:bg-[var(--copper)]"
-                          }`}
-                        >
-                          {addedId === item.id ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" />
-                              {ru ? "Добавлено" : "Qo'shildi"}
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag className="h-3.5 w-3.5" />
-                              {ru ? "В корзину" : "Savatga"}
-                            </>
-                          )}
-                        </button>
-                      )}
+                      {item.in_stock &&
+                        (inCartQty > 0 ? (
+                          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--copper-soft)] bg-[var(--copper-tint)] p-0.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateQty(item.id, inCartQty - 1, defaultVariant?.id ?? null)
+                              }
+                              aria-label="Decrease"
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white text-[var(--ink)] shadow-sm"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <span className="min-w-5 text-center text-xs font-bold tabular-nums text-[var(--copper)]">
+                              {inCartQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateQty(item.id, inCartQty + 1, defaultVariant?.id ?? null)
+                              }
+                              aria-label="Increase"
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[var(--ink)] text-white shadow-sm"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              addItem({
+                                productId: item.id,
+                                variantId: defaultVariant?.id ?? null,
+                                variantLabelUz: defaultVariant?.label_uz ?? "",
+                                variantLabelRu: defaultVariant?.label_ru ?? "",
+                                storeSlug: item.store.slug,
+                                storeName: item.store.name,
+                                floorNumber: item.store.floor_number,
+                                nameUz: item.name_uz,
+                                nameRu: item.name_ru,
+                                priceUzs: displayPrice,
+                                imageUrl: imgSrc,
+                              })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--ink)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--copper)]"
+                          >
+                            <ShoppingBag className="h-3.5 w-3.5" />
+                            {ru ? "В корзину" : "Savatga"}
+                          </button>
+                        ))}
                     </div>
                   </div>
                 </div>

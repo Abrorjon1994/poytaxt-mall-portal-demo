@@ -160,6 +160,8 @@ class PanelOverviewView(APIView):
                     {"role": role, "store": None, "pending_requests": 0, "active_promos": 0}
                 )
             store = profile.store
+            from apps.directory.models import Order
+
             return Response(
                 {
                     "role": role,
@@ -172,6 +174,9 @@ class PanelOverviewView(APIView):
                     )
                     .exclude(status=ModerationRequest.Status.PENDING)
                     .count(),
+                    "new_orders": Order.objects.filter(
+                        store=store, status=Order.Status.NEW
+                    ).count(),
                     "active_promos": store.promotions.active_now().count(),
                     "store_views_7d": AnalyticsEvent.objects.filter(
                         store=store,
@@ -181,6 +186,8 @@ class PanelOverviewView(APIView):
                 }
             )
 
+        from apps.directory.models import Order
+
         return Response(
             {
                 "role": role,
@@ -189,6 +196,7 @@ class PanelOverviewView(APIView):
                 "pending_moderation": ModerationRequest.objects.filter(
                     status=ModerationRequest.Status.PENDING
                 ).count(),
+                "new_orders": Order.objects.filter(status=Order.Status.NEW).count(),
                 "total_events_7d": AnalyticsEvent.objects.filter(
                     created_at__gte=timezone.now() - timedelta(days=7)
                 ).count(),
@@ -520,15 +528,38 @@ class TenantProductStockToggleView(APIView):
         if not profile or not profile.store_id:
             return Response(status=status.HTTP_403_FORBIDDEN)
         product = get_object_or_404(Product, pk=pk, store=profile.store)
-        in_stock = bool(request.data.get("in_stock", not product.in_stock))
-        product.in_stock = in_stock
-        product.save(update_fields=["in_stock"])
+        update_fields: list[str] = []
+        if "stock_qty" in request.data:
+            try:
+                qty = max(0, int(request.data.get("stock_qty", 0)))
+            except (TypeError, ValueError):
+                return Response({"detail": "Invalid stock_qty."}, status=status.HTTP_400_BAD_REQUEST)
+            product.stock_qty = qty
+            product.in_stock = qty > 0
+            update_fields.extend(["stock_qty", "in_stock"])
+        elif "in_stock" in request.data:
+            product.in_stock = bool(request.data.get("in_stock"))
+            if not product.in_stock:
+                product.stock_qty = 0
+                update_fields.append("stock_qty")
+            elif product.stock_qty == 0:
+                product.stock_qty = 1
+                update_fields.append("stock_qty")
+            update_fields.append("in_stock")
+        else:
+            product.in_stock = not product.in_stock
+            update_fields.append("in_stock")
+        product.save(update_fields=list(set(update_fields)))
         AuditLog.objects.create(
             actor=request.user,
             action="product_stock_updated",
             target_model="Product",
             target_id=str(product.id),
-            changes_json={"name_uz": product.name_uz, "in_stock": product.in_stock},
+            changes_json={
+                "name_uz": product.name_uz,
+                "in_stock": product.in_stock,
+                "stock_qty": product.stock_qty,
+            },
         )
         return Response(ProductBriefSerializer(product).data)
 
@@ -589,11 +620,26 @@ class PanelOrderStatusView(APIView):
         if next_status not in valid_statuses:
             return Response({"detail": "Invalid status."}, status=status.HTTP_400_BAD_REQUEST)
 
+        prev_status = order.status
         reject_reason = str(request.data.get("reject_reason", "")).strip()[:200]
         if next_status == Order.Status.CANCELLED and reject_reason:
             order.reject_reason = reject_reason
         order.status = next_status
         order.save(update_fields=["status", "reject_reason", "updated_at"])
+
+        # Restore inventory automatically if cancelling/expiring an active order
+        if prev_status not in (Order.Status.CANCELLED, Order.Status.EXPIRED) and next_status in (
+            Order.Status.CANCELLED,
+            Order.Status.EXPIRED,
+        ):
+            for it in order.items.select_related("product", "variant"):
+                if it.variant_id:
+                    it.variant.stock_qty += it.quantity
+                    it.variant.save(update_fields=["stock_qty"])
+                elif it.product_id:
+                    it.product.stock_qty += it.quantity
+                    it.product.in_stock = it.product.stock_qty > 0
+                    it.product.save(update_fields=["stock_qty", "in_stock"])
 
         AuditLog.objects.create(
             actor=request.user,

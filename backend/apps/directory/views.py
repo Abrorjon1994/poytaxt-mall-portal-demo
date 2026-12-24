@@ -18,7 +18,9 @@ from .models import (
     Floor,
     Order,
     OrderItem,
+    PaymentTransaction,
     Product,
+    ProductVariant,
     Promotion,
     Store,
     generate_order_code,
@@ -31,6 +33,7 @@ from .serializers import (
     OrderCreateSerializer,
     OrderSerializer,
     ProductCatalogSerializer,
+    ProductDetailSerializer,
     PromotionSerializer,
     StoreDetailSerializer,
     StoreListSerializer,
@@ -146,7 +149,7 @@ class ProductListView(generics.ListAPIView):
                 store__floor__is_active=True,
             )
             .select_related("store", "store__floor", "store__category")
-            .prefetch_related("images")
+            .prefetch_related("images", "variants")
         )
 
         category_slug = self.request.query_params.get("category", "").strip()
@@ -199,6 +202,21 @@ class ProductListView(generics.ListAPIView):
         return qs
 
 
+class ProductDetailView(generics.RetrieveAPIView):
+    serializer_class = ProductDetailSerializer
+
+    def get_queryset(self):
+        return (
+            Product.objects.filter(
+                is_active=True,
+                store__is_active=True,
+                store__floor__is_active=True,
+            )
+            .select_related("store", "store__floor", "store__category")
+            .prefetch_related("images", "variants")
+        )
+
+
 class EventListView(generics.ListAPIView):
     serializer_class = EventSerializer
 
@@ -225,7 +243,7 @@ DELIVERY_FEE_UZS = 25000
 
 
 class OrderCreateView(APIView):
-    """Public guest checkout: validates live stock/prices server-side and auto-splits by store."""
+    """Public guest checkout: locks inventory with select_for_update(), validates live prices/variants, and auto-splits by store."""
 
     throttle_classes = [OrderRateThrottle]
 
@@ -235,41 +253,81 @@ class OrderCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        # Consolidate duplicate product IDs in cart
-        qty_by_product: dict[int, int] = defaultdict(int)
+        # Consolidate duplicate (product_id, variant_id) entries
+        qty_map: dict[tuple[int, int | None], int] = defaultdict(int)
         for item in data["items"]:
-            qty_by_product[item["product_id"]] += item["quantity"]
+            key = (item["product_id"], item.get("variant_id"))
+            qty_map[key] += item["quantity"]
 
-        products = list(
-            Product.objects.filter(
-                id__in=qty_by_product.keys(),
-                is_active=True,
-                in_stock=True,
-                store__is_active=True,
-            ).select_related("store", "store__floor", "store__category")
-        )
-        if len(products) != len(qty_by_product):
+        product_ids = {pid for pid, _ in qty_map.keys()}
+        products_by_id = {
+            p.id: p
+            for p in Product.objects.select_for_update()
+            .filter(id__in=product_ids, is_active=True, store__is_active=True)
+            .select_related("store", "store__floor", "store__category")
+        }
+        if len(products_by_id) != len(product_ids):
             return Response(
-                {"detail": "One or more selected products are unavailable or out of stock."},
+                {"detail": "One or more selected products are unavailable."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Auto-split multi-store carts so each tenant receives only their own order
-        by_store: dict[int, list[Product]] = defaultdict(list)
-        for p in products:
-            by_store[p.store_id].append(p)
+        variant_ids = {vid for _, vid in qty_map.keys() if vid is not None}
+        variants_by_id = (
+            {
+                v.id: v
+                for v in ProductVariant.objects.select_for_update().filter(
+                    id__in=variant_ids, product_id__in=product_ids
+                )
+            }
+            if variant_ids
+            else {}
+        )
+
+        # Validate inventory & build normalized line items grouped by store
+        lines_by_store: dict[int, list[tuple[Product, ProductVariant | None, int, int]]] = defaultdict(list)
+        for (pid, vid), qty in qty_map.items():
+            product = products_by_id[pid]
+            if vid is not None:
+                variant = variants_by_id.get(vid)
+                if not variant or variant.product_id != pid:
+                    return Response(
+                        {"detail": "Selected variant does not belong to this product."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if variant.stock_qty < qty:
+                    return Response(
+                        {"detail": f"Insufficient stock for {product.name_uz} ({variant.label_uz})."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                variant.stock_qty -= qty
+                variant.save(update_fields=["stock_qty"])
+                unit_price = variant.price_uzs
+            else:
+                if not product.in_stock or product.stock_qty < qty:
+                    return Response(
+                        {"detail": f"Insufficient stock for {product.name_uz}."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                product.stock_qty -= qty
+                product.in_stock = product.stock_qty > 0
+                product.save(update_fields=["stock_qty", "in_stock"])
+                variant = None
+                unit_price = product.price_uzs
+
+            lines_by_store[product.store_id].append((product, variant, qty, unit_price))
 
         now = timezone.now()
         is_delivery = data["fulfillment_type"] == Order.FulfillmentType.DELIVERY
-        is_demo_paid = data["payment_method"] in (
+        is_online_demo = data["payment_method"] in (
             Order.PaymentMethod.CLICK_DEMO,
             Order.PaymentMethod.PAYME_DEMO,
         )
         created_orders: list[Order] = []
 
-        for store_products in by_store.values():
-            store = store_products[0].store
-            subtotal = sum(p.price_uzs * qty_by_product[p.id] for p in store_products)
+        for store_lines in lines_by_store.values():
+            store = store_lines[0][0].store
+            subtotal = sum(unit_price * qty for _, _, qty, unit_price in store_lines)
             delivery_fee = DELIVERY_FEE_UZS if is_delivery else 0
             order = Order.objects.create(
                 code=generate_order_code(),
@@ -280,28 +338,102 @@ class OrderCreateView(APIView):
                 delivery_address=data.get("delivery_address", "").strip(),
                 note=data.get("note", "").strip(),
                 payment_method=data["payment_method"],
-                payment_status=(
-                    Order.PaymentStatus.PAID_DEMO if is_demo_paid else Order.PaymentStatus.UNPAID
-                ),
+                # Online demo orders start UNPAID until confirmed on /pay/[code]
+                payment_status=Order.PaymentStatus.UNPAID,
                 subtotal_uzs=subtotal,
                 delivery_fee_uzs=delivery_fee,
                 total_uzs=subtotal + delivery_fee,
                 status=Order.Status.NEW,
                 expires_at=(now + timedelta(hours=24)) if not is_delivery else None,
             )
-            for p in store_products:
+            for product, variant, qty, unit_price in store_lines:
                 OrderItem.objects.create(
                     order=order,
-                    product=p,
-                    product_name_uz=p.name_uz,
-                    product_name_ru=p.name_ru,
-                    unit_price_uzs=p.price_uzs,
-                    quantity=qty_by_product[p.id],
+                    product=product,
+                    variant=variant,
+                    product_name_uz=product.name_uz,
+                    product_name_ru=product.name_ru,
+                    variant_label_uz=variant.label_uz if variant else "",
+                    variant_label_ru=variant.label_ru if variant else "",
+                    unit_price_uzs=unit_price,
+                    quantity=qty,
+                )
+            if is_online_demo:
+                PaymentTransaction.objects.create(
+                    order=order,
+                    provider=data["payment_method"],
+                    status=PaymentTransaction.Status.PENDING,
+                    amount_uzs=order.total_uzs,
+                    external_id=f"DEMO-{order.code}",
                 )
             created_orders.append(order)
 
         out = OrderSerializer(created_orders, many=True).data
         return Response({"orders": out}, status=status.HTTP_201_CREATED)
+
+
+class DemoPaymentActionView(APIView):
+    """Sandbox Click/Payme payment gateway action (confirm | fail | cancel)."""
+
+    throttle_classes = [OrderRateThrottle]
+
+    @transaction.atomic
+    def post(self, request):
+        raw_code = str(request.data.get("code", "")).strip().lstrip("#").upper()
+        action = str(request.data.get("action", "")).strip().lower()
+        if not raw_code or action not in ("confirm", "fail", "cancel"):
+            return Response(
+                {"detail": "Valid code and action (confirm|fail|cancel) are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        order = (
+            Order.objects.select_for_update()
+            .filter(code__iexact=raw_code)
+            .select_related("store", "store__floor", "store__category")
+            .prefetch_related("items")
+            .first()
+        )
+        if not order:
+            return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        tx = PaymentTransaction.objects.filter(order=order).order_by("-id").first()
+        if not tx:
+            provider = (
+                order.payment_method
+                if order.payment_method in ("click_demo", "payme_demo")
+                else "click_demo"
+            )
+            tx = PaymentTransaction.objects.create(
+                order=order,
+                provider=provider,
+                status=PaymentTransaction.Status.PENDING,
+                amount_uzs=order.total_uzs,
+                external_id=f"DEMO-{order.code}",
+            )
+
+        if action == "confirm":
+            tx.status = PaymentTransaction.Status.PAID_DEMO
+            tx.save(update_fields=["status", "updated_at"])
+            order.payment_status = Order.PaymentStatus.PAID_DEMO
+            order.save(update_fields=["payment_status", "updated_at"])
+        elif action == "fail":
+            tx.status = PaymentTransaction.Status.FAILED
+            tx.save(update_fields=["status", "updated_at"])
+        else:
+            tx.status = PaymentTransaction.Status.CANCELLED
+            tx.save(update_fields=["status", "updated_at"])
+
+        return Response(
+            {
+                "order": OrderSerializer(order).data,
+                "transaction": {
+                    "provider": tx.provider,
+                    "status": tx.status,
+                    "amount_uzs": tx.amount_uzs,
+                    "external_id": tx.external_id,
+                },
+            }
+        )
 
 
 class OrderTrackView(APIView):

@@ -59,6 +59,7 @@ export default function CartPage() {
         payment_method: paymentMethod,
         items: items.map((it) => ({
           product_id: it.productId,
+          variant_id: it.variantId ?? null,
           quantity: it.quantity,
         })),
       });
@@ -136,12 +137,23 @@ export default function CartPage() {
                     {ord.total_uzs.toLocaleString("ru-RU")} {ru ? "сум" : "so'm"}
                   </span>
                 </div>
-                <Link
-                  href={`/orders/track?code=${encodeURIComponent(ord.code)}`}
-                  className="rounded-full bg-[var(--ink)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
-                >
-                  {ru ? "Отследить заказ" : "Holatini kuzatish"}
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(ord.payment_method === "click_demo" || ord.payment_method === "payme_demo") &&
+                    ord.payment_status !== "paid_demo" && (
+                      <Link
+                        href={`/pay/${encodeURIComponent(ord.code)}`}
+                        className="rounded-full bg-[#0088FF] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                      >
+                        {ord.payment_method === "payme_demo" ? "Payme (Demo)" : "Click (Demo)"} →
+                      </Link>
+                    )}
+                  <Link
+                    href={`/orders/track?code=${encodeURIComponent(ord.code)}`}
+                    className="rounded-full bg-[var(--ink)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                  >
+                    {ru ? "Отследить заказ" : "Holatini kuzatish"}
+                  </Link>
+                </div>
               </div>
             </article>
           ))}
@@ -212,7 +224,7 @@ export default function CartPage() {
 
             {items.map((it) => (
               <article
-                key={it.productId}
+                key={`${it.productId}-${it.variantId ?? "base"}`}
                 className="flex items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5"
               >
                 <img
@@ -223,6 +235,7 @@ export default function CartPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium text-[var(--ink-muted)]">
                     {it.storeName} · {it.floorNumber}-{t.floorSuffix}
+                    {it.variantLabelUz ? ` · ${ru ? it.variantLabelRu || it.variantLabelUz : it.variantLabelUz}` : ""}
                   </p>
                   <h2 className="truncate text-sm font-semibold text-[var(--ink)]">
                     {pickText(lang, it.nameUz, it.nameRu)}
@@ -238,7 +251,7 @@ export default function CartPage() {
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => updateQty(it.productId, it.quantity - 1)}
+                    onClick={() => updateQty(it.productId, it.quantity - 1, it.variantId)}
                     className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--copper)]"
                   >
                     <Minus className="h-3.5 w-3.5" />
@@ -248,14 +261,14 @@ export default function CartPage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => updateQty(it.productId, it.quantity + 1)}
+                    onClick={() => updateQty(it.productId, it.quantity + 1, it.variantId)}
                     className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--copper)]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => removeItem(it.productId)}
+                    onClick={() => removeItem(it.productId, it.variantId)}
                     aria-label="Remove"
                     className="ml-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-red-50 hover:text-red-600"
                   >
