@@ -2,6 +2,12 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — 3 More Unique 2-Tier WebP Product Image Sets (1.19.1)
+
+### Added
+- Generated and wired `passo-loafer` (`15 KB` / `94 KB`), `passo-chelsea-boot` (`12 KB` / `68 KB`), and `matcha-latte` (`18 KB` / `90 KB`) to products `#2`, `#11`, and `#34`
+- Stopped subsequent image batch cleanly after `gemini-nano-banana-3` returned `HTTP 503 UNAVAILABLE` capacity errors
+
 ## 2026-12-24 — Hero Live Search Dropdown, Spotlight Promo Band, 1-Click Telegram Link & 4 Unique WebP Sets (1.19.0)
 
 ### Added
