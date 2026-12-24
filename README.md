@@ -66,6 +66,13 @@
 - [Open Questions](docs/OPEN_QUESTIONS.md) — ochiq savollar va taxminlar
 - [TODOS](TODOS.md) — joriy holat va keyingi vazifalar
 
+## Ma'lum cheklovlar (Portfolio Demo)
+
+- **Admin 2FA va CSV/Excel import (TZ §7–§8):** portfolio demo doirasidan tashqarida qoldirilgan; real production bosqichida qo'shiladi (analitika uchun CSV eksport mavjud).
+- **Telegram bot rejimi:** Railway doimiy workerda ishlagani uchun `long polling` ishlatilgan (`docs/decisions.md`); Mini App `initData` esa serverda `HMAC-SHA256` orqali tekshiriladi (`/api/auth/telegram/webapp-verify/`).
+- **SEO:** `sitemap.xml`, `robots.txt`, OpenGraph va `ShoppingCenter` JSON-LD qo'shilgan; mobil Lighthouse o'lchovi alohida keyingi audit sifatida qoldirilgan.
+- **Media va to'lovlar:** demo suratlar, 3D modellar va Demo Click/Payme simulyatsiyasi ishlatilgan (real shaxsiy ma'lumotlar saqlanmaydi).
+
 ## Ishga tushirish
 
 ### Backend (Django + DRF)

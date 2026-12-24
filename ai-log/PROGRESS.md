@@ -14,7 +14,7 @@
 - _Eslatma:_ Build/Ship (v0.1.0–v1.21.4) paytida Token-Saver rejimi sababli har bir xabar alohida `ai-log/sessions/` ga yozilmadi, shuning uchun `prompt_stats.py` hozircha faqat `2026-12-13.md` sessiyasini qamrab oladi.
 
 ## O'rganilgan mavzular
-- Jami: **9** · understood: **0** · needs review: **9** (`ai-log/LEARNING.md` — barchasi Phase 1–2 da yozilgan; xohlasangiz `savol` buyrug'i bilan tekshirib chiqamiz).
+- Jami: **13** · understood: **0** · needs review: **13** (`ai-log/LEARNING.md` — Phase 1–2 va Phase 4–6 yozuvlari; xohlasangiz `savol` buyrug'i bilan tekshirib chiqamiz).
 
 ## Bosqichlar
 - Bajarilgan fazalar: **Phase 1 (Brainstorm), Phase 2 (Research), Phase 3 (Planning), Phase 4 (Build), Phase 5 (Ship)** — `1.21.4`

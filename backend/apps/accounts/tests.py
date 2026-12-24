@@ -326,3 +326,69 @@ class AccountsRbacApiTests(TestCase):
             format="json",
         )
         self.assertEqual(allowed_create.status_code, 201)
+
+    def test_telegram_webapp_init_data_hmac_verification(self):
+        import hashlib
+        import hmac
+        import json
+        import time
+        from urllib.parse import urlencode
+        from django.test import override_settings
+
+        bot_token = "123456:TEST_BOT_TOKEN_SECRET"
+        tenant_user = User.objects.get(username="demo_tenant")
+        tenant_user.profile.telegram_id = 987654321
+        tenant_user.profile.save(update_fields=["telegram_id"])
+
+        def make_init_data(auth_date: int, tamper_hash: bool = False) -> str:
+            payload = {
+                "auth_date": str(auth_date),
+                "query_id": "AAHdF6IQAAAAAN0XohDhrOrc",
+                "user": json.dumps(
+                    {"id": 987654321, "first_name": "Abror", "username": "abror_dev"},
+                    separators=(",", ":"),
+                ),
+            }
+            check_str = "\n".join(f"{k}={v}" for k, v in sorted(payload.items()))
+            secret = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+            sig = hmac.new(secret, check_str.encode(), hashlib.sha256).hexdigest()
+            if tamper_hash:
+                sig = "0" * 64
+            payload["hash"] = sig
+            return urlencode(payload)
+
+        url = reverse("auth-telegram-webapp-verify")
+        self.client.credentials()  # unauthenticated public endpoint
+
+        with override_settings(TELEGRAM_BOT_TOKEN=bot_token):
+            # Missing init_data -> 400
+            missing = self.client.post(url, {}, format="json")
+            self.assertEqual(missing.status_code, 400)
+
+            # Tampered HMAC -> 401
+            tampered = self.client.post(
+                url,
+                {"init_data": make_init_data(int(time.time()), tamper_hash=True)},
+                format="json",
+            )
+            self.assertEqual(tampered.status_code, 401)
+            self.assertFalse(tampered.data["verified"])
+
+            # Expired auth_date (> 24h) -> 401
+            expired = self.client.post(
+                url,
+                {"init_data": make_init_data(int(time.time()) - 90000)},
+                format="json",
+            )
+            self.assertEqual(expired.status_code, 401)
+
+            # Valid HMAC -> 200 with linked tenant role
+            valid = self.client.post(
+                url,
+                {"init_data": make_init_data(int(time.time()))},
+                format="json",
+            )
+            self.assertEqual(valid.status_code, 200)
+            self.assertTrue(valid.data["verified"])
+            self.assertEqual(valid.data["telegram_user"]["id"], 987654321)
+            self.assertEqual(valid.data["linked_account"]["role"], UserProfile.Role.TENANT)

@@ -22,6 +22,7 @@ from apps.moderation.models import AuditLog, ModerationRequest
 
 from .models import TelegramLinkToken, UserProfile, get_user_role
 from .permissions import IsContentManagerOrAdmin, IsSuperAdmin, IsTenant
+from .telegram_webapp import TelegramWebAppAuthError, verify_telegram_webapp_init_data
 from .serializers import (
     AuditLogSerializer,
     CurrentUserSerializer,
@@ -164,6 +165,71 @@ class TelegramUnlinkView(APIView):
         profile.save(update_fields=["telegram_id"])
         TelegramLinkToken.objects.filter(user=request.user, used_at__isnull=True).delete()
         return Response(CurrentUserSerializer(request.user).data)
+
+
+class TelegramWebAppVerifyView(APIView):
+    """Verify Telegram Mini App initData signature (HMAC-SHA256) on the server."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "webapp_verify"
+
+    def post(self, request):
+        init_data = (
+            request.data.get("init_data")
+            or request.headers.get("X-Telegram-Init-Data")
+            or ""
+        )
+        if not init_data:
+            return Response(
+                {"detail": "init_data is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        bot_token = getattr(settings, "TELEGRAM_BOT_TOKEN", "")
+        if not bot_token:
+            return Response(
+                {"detail": "Telegram bot token is not configured on the server."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        try:
+            verified = verify_telegram_webapp_init_data(init_data, bot_token)
+        except TelegramWebAppAuthError as exc:
+            return Response(
+                {"verified": False, "detail": str(exc)},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        tg_user = verified.get("user") or {}
+        tg_id = tg_user.get("id")
+        linked_profile = (
+            UserProfile.objects.select_related("user", "store")
+            .filter(telegram_id=tg_id, user__is_active=True)
+            .first()
+            if tg_id
+            else None
+        )
+
+        return Response(
+            {
+                "verified": True,
+                "auth_date": verified["auth_date"],
+                "telegram_user": {
+                    "id": tg_id,
+                    "first_name": tg_user.get("first_name", ""),
+                    "username": tg_user.get("username", ""),
+                },
+                "linked_account": (
+                    {
+                        "role": linked_profile.role,
+                        "store_slug": linked_profile.store.slug if linked_profile.store else None,
+                    }
+                    if linked_profile
+                    else None
+                ),
+            }
+        )
 
 
 class ChangePasswordView(APIView):

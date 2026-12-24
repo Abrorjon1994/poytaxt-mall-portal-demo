@@ -21,6 +21,7 @@ from .views import (
     ProfileUpdateView,
     TelegramLinkTokenView,
     TelegramUnlinkView,
+    TelegramWebAppVerifyView,
     TenantMyStoreView,
     TenantProductStockToggleView,
     TenantRequestListCreateView,
@@ -34,6 +35,7 @@ auth_urlpatterns = [
     path("profile/", ProfileUpdateView.as_view(), name="auth-profile"),
     path("telegram/link-token/", TelegramLinkTokenView.as_view(), name="auth-telegram-link-token"),
     path("telegram/unlink/", TelegramUnlinkView.as_view(), name="auth-telegram-unlink"),
+    path("telegram/webapp-verify/", TelegramWebAppVerifyView.as_view(), name="auth-telegram-webapp-verify"),
     path("change-password/", ChangePasswordView.as_view(), name="auth-change-password"),
 ]
 

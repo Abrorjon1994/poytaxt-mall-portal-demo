@@ -198,6 +198,7 @@ REST_FRAMEWORK = {
         "anon": "120/minute",
         "user": "300/minute",
         "login": "10/minute",
+        "webapp_verify": "30/minute",
     },
 }
 

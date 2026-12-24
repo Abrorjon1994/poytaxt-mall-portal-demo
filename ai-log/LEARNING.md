@@ -85,3 +85,35 @@
 - **Muqobil:** Brend rangini aynan ishlatish: chiroyli, lekin quyosh ostida telefonda o'qib bo'lmaydi.
 - **Tekshiruv savoli:** Qaysi holatda oq fonda #BC7D6B ishlatsa bo'ladi?
 - **Holat:** needs review
+
+## 2026-12-24 — Telegram Mini App `initData` HMAC-SHA256 tekshiruvi
+- **Faza / stage:** 4–6 (Security hardening)
+- **Qaror / vaziyat:** `/api/auth/telegram/webapp-verify/` endpointida Telegram Mini App yuborgan `initData` satri `HMAC-SHA256` bilan serverda tekshirildi (`secret_key = HMAC("WebAppData", bot_token)`), `auth_date` 24 soatdan eski bo'lsa rad etiladi (`backend/apps/accounts/telegram_webapp.py`).
+- **Nega:** Brauzerdan kelgan `telegram_id` ga ishonib bo'lmaydi — uni istalgan odam soxtalashtira oladi. `initData` esa Telegram serveri tomonidan faqat bot tokeni orqali tekshiriladigan imzo bilan keladi.
+- **Muqobil:** Faqat frontenddan `user.id` yuborish: oson, lekin xavfsiz emas (spoofing).
+- **Tekshiruv savoli:** Nega `hmac.compare_digest` oddiy `==` dan xavfsizroq?
+- **Holat:** needs review
+
+## 2026-12-24 — 3D bino xaritasi (Blender GLB + Three.js) va atrium marshruti
+- **Faza / stage:** 4 (v1.11.0–v1.21.4)
+- **Qaror / vaziyat:** 6 ta Blender GLB butik modeli Three.js da qayta ishlatildi; 3-qavatda eskalatordan janubiy qanot do'konlariga marshrut atrium ustidan kesib o'tmasligi uchun yo'lak `walkZ` do'kon tomoniga qarab (`destNorth ? 174 : 454`) hisoblandi (`frontend/src/components/MallMap3D.tsx`).
+- **Nega:** 3D sahifada har bir do'kon uchun alohida og'ir model yuklash o'rniga modulli shablonlarni keshlash sahifani tez ochadi; marshrut esa ochiq atrium bo'shlig'idan emas, real yurish koridoridan o'tishi shart.
+- **Muqobil:** Faqat 2D SVG xarita bilan cheklanish (oddiyroq, lekin vizual ta'sir pastroq).
+- **Tekshiruv savoli:** Nega GLB shablonlarni modul darajasida keshlash foydali?
+- **Holat:** needs review
+
+## 2026-12-24 — RBAC xavfsizligi va owner `is_superuser` ni ajratish
+- **Faza / stage:** 4–5 (v0.6.0–v1.21.4)
+- **Qaror / vaziyat:** `/panel` da 4 ta rol (Admin, Kontent-menejer, Ijarachi, Analitik) ajratildi; demo `reviewer_admin` esa loyiha egasi (`is_superuser`) ni ko'ra olmaydi, o'chira olmaydi va yangi Admin yarata olmaydi.
+- **Nega:** Portfolio tekshiruvchisiga admin ko'rinishini ko'rsatish kerak, lekin haqiqiy egasining hisobini bloklash yoki `/dev-console/` ni ochib qo'yish xavfli.
+- **Muqobil:** Bitta `superuser` loginini berib yuborish — xavfsizlik nuqtai nazaridan noto'g'ri.
+- **Tekshiruv savoli:** Nega `reviewer_admin` ga `is_superuser=False` berildi?
+- **Holat:** needs review
+
+## 2026-12-24 — Production deploy: Vercel + Railway + Neon + Cloudflare R2
+- **Faza / stage:** 5 (Ship)
+- **Qaror / vaziyat:** Frontend Vercel da, Django API va `aiogram 3` bot worker Railway da, PostgreSQL Neon da, media fayllar esa Cloudflare R2 da ishga tushirildi.
+- **Nega:** Railway da doimiy worker bo'lgani uchun bot long polling bilan barqaror ishlaydi; R2 esa ephemeral konteyner qayta ishga tushganda yuklangan rasmlar yo'qolib ketmasligini ta'minlaydi.
+- **Muqobil:** Rasmlarni konteyner diskida saqlash — har deployda o'chib ketadi.
+- **Tekshiruv savoli:** Nega Railway konteynerida foydalanuvchi yuklagan rasmlarni lokal diskda saqlab bo'lmaydi?
+- **Holat:** needs review

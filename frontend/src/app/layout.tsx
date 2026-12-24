@@ -10,10 +10,37 @@ const jost = Jost({
   variable: "--font-jost",
 });
 
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://poytaxt-mall-portal-demo.vercel.app"
+).replace(/\/$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Poytaxt — Savdo majmuasi portali",
   description:
-    "Do'konlar katalogi, lotin/kirill qidiruv, amaldagi aksiyalar va interaktiv qavat xaritasi.",
+    "Do'konlar katalogi, lotin/kirill qidiruv, amaldagi aksiyalar va interaktiv 2D/3D qavat xaritasi.",
+  openGraph: {
+    title: "Poytaxt — Savdo majmuasi portali",
+    description:
+      "Toshkent markazidagi savdo majmuasi: 26 ta do'kon, 40 ta mahsulot, 2D/3D xarita va Telegram Mini App.",
+    url: SITE_URL,
+    siteName: "Poytaxt Savdo Majmuasi",
+    locale: "uz_UZ",
+    type: "website",
+  },
+};
+
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@type": "ShoppingCenter",
+  name: "«Poytaxt» Savdo Majmuasi",
+  url: SITE_URL,
+  openingHours: "Mo-Su 10:00-22:00",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Toshkent",
+    addressCountry: "UZ",
+  },
 };
 
 export default function RootLayout({
@@ -24,6 +51,10 @@ export default function RootLayout({
   return (
     <html lang="uz" className={jost.variable}>
       <body className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+        />
         <LanguageProvider>
           <AppFrame>{children}</AppFrame>
         </LanguageProvider>

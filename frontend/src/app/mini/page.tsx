@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Calendar, MapPin, ShoppingBag, Store as StoreIcon, Tag } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import {
+  API_BASE_URL,
   getEvents,
   getProducts,
   getPromotions,
@@ -31,12 +32,34 @@ export default function TelegramMiniAppPage() {
   const [products, setProducts] = useState<ProductCatalogItem[]>([]);
   const [promos, setPromos] = useState<Promotion[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [tgUserName, setTgUserName] = useState<string | null>(null);
 
   useEffect(() => {
     getStores().then(setStores).catch(() => {});
     getProducts().then((p) => setProducts(p.slice(0, 12))).catch(() => {});
     getPromotions().then(setPromos).catch(() => {});
     getEvents().then(setEvents).catch(() => {});
+
+    // When opened inside Telegram Mini App, verify initData on the backend via HMAC-SHA256
+    const tgWin = window as unknown as {
+      Telegram?: { WebApp?: { initData?: string; ready?: () => void } };
+    };
+    const webApp = tgWin.Telegram?.WebApp;
+    webApp?.ready?.();
+    if (webApp?.initData) {
+      fetch(`${API_BASE_URL}/api/auth/telegram/webapp-verify/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ init_data: webApp.initData }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.verified && data?.telegram_user?.first_name) {
+            setTgUserName(data.telegram_user.first_name);
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const tabs: Array<{ key: MiniTab; label: string; icon: typeof StoreIcon }> = [
@@ -58,7 +81,7 @@ export default function TelegramMiniAppPage() {
         <div className="relative z-10 flex items-end justify-between gap-2">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80">
-              POYTAXT MINI APP
+              POYTAXT MINI APP{tgUserName ? ` · ✓ ${tgUserName}` : ""}
             </p>
             <h1 className="mt-1 font-display text-3xl font-medium">
               {ru ? "Всё рядом" : "Hammasi bir joyda"}
