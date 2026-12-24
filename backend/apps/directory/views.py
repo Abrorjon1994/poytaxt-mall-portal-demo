@@ -412,6 +412,21 @@ class DemoPaymentActionView(APIView):
         if not order:
             return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        if order.status in (Order.Status.CANCELLED, Order.Status.EXPIRED):
+            return Response(
+                {"detail": "Cannot modify payment for a cancelled or expired order."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        if order.payment_status in (
+            Order.PaymentStatus.PAID_DEMO,
+            Order.PaymentStatus.REFUNDED_DEMO,
+        ) and action in ("fail", "cancel"):
+            return Response(
+                {"detail": "Cannot fail or cancel a settled payment."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
         tx = PaymentTransaction.objects.filter(order=order).order_by("-id").first()
         if not tx:
             provider = (
@@ -454,6 +469,8 @@ class DemoPaymentActionView(APIView):
 
 class OrderTrackView(APIView):
     """Public order lookup by code (e.g. PX-1001)."""
+
+    throttle_classes = [OrderRateThrottle]
 
     def get(self, request):
         raw_code = request.query_params.get("code", "").strip().lstrip("#").upper()

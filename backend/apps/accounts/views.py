@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, status
@@ -667,6 +668,7 @@ class PanelOrderListView(APIView):
 class PanelOrderStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @transaction.atomic
     def patch(self, request, pk: int):
         from apps.directory.models import Order
         from apps.directory.serializers import OrderSerializer
@@ -675,7 +677,11 @@ class PanelOrderStatusView(APIView):
         if not profile:
             return Response(status=status.HTTP_403_FORBIDDEN)
 
-        qs = Order.objects.select_related("store", "store__floor", "store__category").prefetch_related("items")
+        qs = (
+            Order.objects.select_for_update()
+            .select_related("store", "store__floor", "store__category")
+            .prefetch_related("items")
+        )
         if profile.role == "tenant":
             if not profile.store_id:
                 return Response(status=status.HTTP_403_FORBIDDEN)
