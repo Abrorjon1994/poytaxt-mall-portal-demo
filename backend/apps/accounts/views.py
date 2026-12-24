@@ -92,6 +92,30 @@ class ProfileUpdateView(APIView):
         if isinstance(email, str):
             user.email = email.strip()[:254]
         user.save(update_fields=["first_name", "last_name", "email"])
+
+        if "telegram_id" in request.data:
+            raw_tg = request.data.get("telegram_id")
+            profile, _ = UserProfile.objects.get_or_create(user=user)
+            if raw_tg in (None, "", "null"):
+                profile.telegram_id = None
+            else:
+                try:
+                    tg_id = int(str(raw_tg).strip())
+                    if tg_id <= 0:
+                        raise ValueError("must be positive")
+                except ValueError:
+                    return Response(
+                        {"detail": "Telegram ID must be a positive integer."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if UserProfile.objects.exclude(user=user).filter(telegram_id=tg_id).exists():
+                    return Response(
+                        {"detail": "This Telegram ID is already linked to another account."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                profile.telegram_id = tg_id
+            profile.save(update_fields=["telegram_id"])
+
         return Response(CurrentUserSerializer(user).data)
 
 

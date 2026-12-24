@@ -16,7 +16,7 @@ import {
 import { useLanguage } from "@/components/LanguageProvider";
 import { API_BASE_URL, getStoreBySlug, trackEvent, type StoreDetail } from "@/lib/api";
 import { formatShortDate, pickText } from "@/lib/i18n";
-import { getCategoryImage } from "@/lib/media";
+import { getCategoryFullImage, getCategoryImage, toTieredImage } from "@/lib/media";
 
 export default function StoreDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -87,7 +87,7 @@ export default function StoreDetailPage() {
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center">
           <div className="relative flex h-56 items-end overflow-hidden rounded-2xl bg-[var(--bg)] md:col-span-5 md:h-72">
             <img
-              src={store.cover_url || getCategoryImage(store.category.slug)}
+              src={store.cover_url || getCategoryFullImage(store.category.slug)}
               alt={store.name}
               className="absolute inset-0 h-full w-full object-cover"
             />
@@ -193,7 +193,7 @@ export default function StoreDetailPage() {
               const firstImg = item.images && item.images.length > 0 ? item.images[0] : "";
               const imgSrc = firstImg
                 ? firstImg.startsWith("http") || firstImg.startsWith("/images/")
-                  ? firstImg
+                  ? toTieredImage(firstImg, "thumb")
                   : `${API_BASE_URL}${firstImg}`
                 : getCategoryImage(store.category.slug);
               return (

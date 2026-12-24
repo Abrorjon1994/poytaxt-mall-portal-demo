@@ -37,16 +37,21 @@ class CurrentUserSerializer(serializers.ModelSerializer):
     role = serializers.SerializerMethodField()
     store = serializers.SerializerMethodField()
     full_name = serializers.SerializerMethodField()
+    telegram_id = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "full_name", "role", "store"]
+        fields = ["id", "username", "email", "full_name", "role", "telegram_id", "store"]
 
     def get_role(self, obj) -> str:
         return get_user_role(obj)
 
     def get_full_name(self, obj) -> str:
         return obj.get_full_name().strip() or obj.username
+
+    def get_telegram_id(self, obj):
+        profile = getattr(obj, "profile", None)
+        return profile.telegram_id if profile else None
 
     def get_store(self, obj):
         profile = getattr(obj, "profile", None)

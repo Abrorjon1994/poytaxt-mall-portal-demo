@@ -27,6 +27,12 @@ class UserProfile(models.Model):
         related_name="tenant_profiles",
         help_text="Assigned store for Tenant role",
     )
+    telegram_id = models.BigIntegerField(
+        unique=True,
+        null=True,
+        blank=True,
+        help_text="Linked Telegram numeric user ID for role-gated bot menu",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

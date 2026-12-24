@@ -2,6 +2,15 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — 2-Tier WebP Images, Role-Gated Bot Menu, Demo Bot Payments & Performance Headers (1.18.0)
+
+### Added
+- **2-tier WebP optimization** (`frontend/public/images/*.thumb.webp` 640px `q=76` for lists/cards + `*.full.webp` 1400px `q=86` for Hero, Store Detail, and Product Detail; `frontend/src/lib/media.ts`), cutting list image payload from `6.42 MB` → `0.23 MB` (~28× smaller)
+- **Role-gated Telegram bot access** (`UserProfile.telegram_id` via `accounts.0002_userprofile_telegram_id`, `/api/auth/me/`, `/api/auth/profile/`, and optional `Telegram ID` input in `/panel/settings`): `/ijarachi` & `/staff` return live status only for linked `tenant`, `content_manager`, and `analyst` accounts
+- **Clean 3-row visitor bot keyboard** (`Do'konlar`, `Mahsulotlar`, `Aksiyalar`, `Buyurtmam`, `Manzil`, `Til: UZ`) removing `Ijarachi rejimi` from public buttons
+- **Click / Payme (Demo) payment buttons inside Telegram bot** (`paydemo:<code>:<provider>` callback + HTTPS link to `/pay/[code]` when public URL is configured)
+- **Performance headers:** Django `GZipMiddleware` (`backend/config/settings.py`) and Next.js immutable `Cache-Control` headers for `/images/*` and `/models/*` (`frontend/next.config.ts`)
+
 ## 2026-12-24 — In-Chat Telegram Ordering, Card Variant Chips & Demo Auto-Refund on Cancel (1.17.0)
 
 ### Added

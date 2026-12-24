@@ -12,7 +12,11 @@ function SettingsBody({ user }: { user: PanelUser }) {
 
   const [fullName, setFullName] = useState(user.full_name);
   const [email, setEmail] = useState(user.email || "");
+  const [telegramId, setTelegramId] = useState(
+    user.telegram_id ? String(user.telegram_id) : ""
+  );
   const [profileMsg, setProfileMsg] = useState("");
+  const [profileErr, setProfileErr] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -25,9 +29,26 @@ function SettingsBody({ user }: { user: PanelUser }) {
     e.preventDefault();
     setSavingProfile(true);
     setProfileMsg("");
+    setProfileErr("");
     try {
-      await updateProfile({ full_name: fullName, email });
+      const cleanedTg = telegramId.trim();
+      const tgPayload = cleanedTg ? Number(cleanedTg) : null;
+      if (cleanedTg && (!Number.isInteger(tgPayload) || (tgPayload ?? 0) <= 0)) {
+        setProfileErr(
+          ru
+            ? "Telegram ID должен быть положительным числом."
+            : "Telegram ID musbat son bo'lishi kerak."
+        );
+        return;
+      }
+      await updateProfile({
+        full_name: fullName,
+        email,
+        telegram_id: tgPayload,
+      });
       setProfileMsg(ru ? "Профиль сохранён." : "Profil ma'lumotlari saqlandi.");
+    } catch (err) {
+      setProfileErr(err instanceof Error ? err.message : "Error");
     } finally {
       setSavingProfile(false);
     }
@@ -90,6 +111,28 @@ function SettingsBody({ user }: { user: PanelUser }) {
               className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)]"
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="block text-sm font-medium text-[var(--ink-muted)]">
+              Telegram ID ({ru ? "необязательно" : "ixtiyoriy"})
+            </label>
+            <input
+              inputMode="numeric"
+              placeholder="123456789"
+              value={telegramId}
+              onChange={(e) => setTelegramId(e.target.value.replace(/[^\d]/g, ""))}
+              className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)]"
+            />
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+              {ru
+                ? "Узнайте ID в боте командой /ijarachi или /staff. Привязка открывает рабочий статус в Telegram."
+                : "ID raqamni botda /ijarachi yoki /staff buyrug'i orqali oling. Bog'langach Telegram orqali ishchi ma'lumotlar ochiladi."}
+            </p>
+          </div>
+          {profileErr && (
+            <p className="sm:col-span-2 rounded-xl bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-800">
+              {profileErr}
+            </p>
+          )}
           {profileMsg && (
             <p className="sm:col-span-2 rounded-xl bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-800">
               {profileMsg}

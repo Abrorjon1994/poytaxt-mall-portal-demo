@@ -22,12 +22,16 @@ import {
 import { useCart } from "@/lib/cart";
 import { useFavorites } from "@/lib/favorites";
 import { pickText } from "@/lib/i18n";
-import { getCategoryImage } from "@/lib/media";
+import { getCategoryFullImage, getCategoryImage, toTieredImage } from "@/lib/media";
 
-function resolveProductImg(images: string[] | undefined, categorySlug?: string): string {
+function resolveProductImg(
+  images: string[] | undefined,
+  categorySlug: string | undefined,
+  tier: "thumb" | "full" = "full"
+): string {
   const first = images && images.length > 0 ? images[0] : "";
-  if (!first) return getCategoryImage(categorySlug);
-  if (first.startsWith("http") || first.startsWith("/images/")) return first;
+  if (!first) return tier === "full" ? getCategoryFullImage(categorySlug) : getCategoryImage(categorySlug);
+  if (first.startsWith("http") || first.startsWith("/images/")) return toTieredImage(first, tier);
   return `${API_BASE_URL}${first}`;
 }
 
@@ -308,7 +312,7 @@ export default function ProductDetailPage() {
                 className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--copper-soft)]"
               >
                 <img
-                  src={resolveProductImg(rp.images, product.store.category_slug)}
+                  src={resolveProductImg(rp.images, product.store.category_slug, "thumb")}
                   alt={pickText(lang, rp.name_uz, rp.name_ru)}
                   className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />

@@ -17,6 +17,7 @@ from apps.directory.models import Store
 from .services import (
     Lang,
     build_map_url,
+    build_payment_url,
     build_product_url,
     count_store_products,
     create_bot_order,
@@ -31,11 +32,13 @@ from .services import (
     format_store_card,
     format_store_products_message,
     get_product_detail,
+    get_staff_profile_summary,
     get_store_with_promos,
     list_active_promos,
     list_categories,
     list_store_products,
     list_stores_by_category,
+    mark_bot_order_demo_paid,
     search_products,
     search_stores,
     submit_tenant_moderation,
@@ -58,17 +61,17 @@ def _main_keyboard(lang: Lang) -> ReplyKeyboardMarkup:
     if lang == "ru":
         return ReplyKeyboardMarkup(
             keyboard=[
-                [KeyboardButton(text="Категории"), KeyboardButton(text="Акции")],
-                [KeyboardButton(text="Адрес и часы"), KeyboardButton(text="Для арендаторов")],
-                [KeyboardButton(text="UZ / RU")],
+                [KeyboardButton(text="Магазины"), KeyboardButton(text="Товары")],
+                [KeyboardButton(text="Акции"), KeyboardButton(text="Мой заказ")],
+                [KeyboardButton(text="Адрес"), KeyboardButton(text="Язык: RU")],
             ],
             resize_keyboard=True,
         )
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="Kategoriyalar"), KeyboardButton(text="Aksiyalar")],
-            [KeyboardButton(text="Manzil va ish vaqti"), KeyboardButton(text="Ijarachi rejimi")],
-            [KeyboardButton(text="UZ / RU")],
+            [KeyboardButton(text="Do'konlar"), KeyboardButton(text="Mahsulotlar")],
+            [KeyboardButton(text="Aksiyalar"), KeyboardButton(text="Buyurtmam")],
+            [KeyboardButton(text="Manzil"), KeyboardButton(text="Til: UZ")],
         ],
         resize_keyboard=True,
     )
@@ -142,7 +145,7 @@ async def cmd_start(message: Message) -> None:
     await message.answer(text, reply_markup=_main_keyboard(lang), parse_mode="HTML")
 
 
-@router.message(F.text == "UZ / RU")
+@router.message(F.text.in_({"UZ / RU", "Til: UZ", "Язык: RU"}))
 async def toggle_language(message: Message) -> None:
     if not message.from_user:
         return
@@ -156,7 +159,41 @@ async def toggle_language(message: Message) -> None:
     await message.answer(text, reply_markup=_main_keyboard(next_lang))
 
 
-@router.message(F.text.in_({"Kategoriyalar", "Категории"}))
+@router.message(F.text.in_({"Buyurtmam", "Мой заказ"}))
+async def prompt_order_track(message: Message) -> None:
+    lang = _lang(message.from_user.id if message.from_user else None)
+    text = (
+        "Отправьте код вашего заказа (например: <code>PX-55685</code>), чтобы проверить статус."
+        if lang == "ru"
+        else "Holatini tekshirish uchun buyurtma kodingizni yuboring (masalan: <code>PX-55685</code>)."
+    )
+    await message.answer(text, parse_mode="HTML")
+
+
+@router.message(F.text.in_({"Mahsulotlar", "Товары"}))
+async def prompt_products_browse(message: Message) -> None:
+    lang = _lang(message.from_user.id if message.from_user else None)
+    text = (
+        "Напишите название товара (например: <i>лоферы</i>, <i>пальто</i>, <i>круассан</i>) "
+        "или выберите категорию ниже:"
+        if lang == "ru"
+        else "Mahsulot nomini yozing (masalan: <i>lofer</i>, <i>palto</i>, <i>kruassan</i>) "
+        "yoki quyidan kategoriyani tanlang:"
+    )
+    categories = await sync_to_async(list_categories)()
+    buttons = [
+        [
+            InlineKeyboardButton(
+                text=c.name_ru if lang == "ru" else c.name_uz,
+                callback_data=f"cat:{c.slug}",
+            )
+        ]
+        for c in categories
+    ]
+    await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="HTML")
+
+
+@router.message(F.text.in_({"Kategoriyalar", "Do'konlar", "Категории", "Магазины"}))
 async def show_categories(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     categories = await sync_to_async(list_categories)()
@@ -343,6 +380,39 @@ async def pick_bot_order_variant(callback: CallbackQuery) -> None:
     await callback.message.answer(msg, parse_mode="HTML")
 
 
+@router.callback_query(F.data.startswith("paydemo:"))
+async def handle_demo_payment(callback: CallbackQuery) -> None:
+    if not callback.message:
+        return
+    uid = callback.from_user.id
+    lang = _lang(uid)
+    parts = (callback.data or "").split(":")
+    if len(parts) != 3:
+        await callback.answer("Noto'g'ri so'rov.", show_alert=True)
+        return
+    code, provider = parts[1], parts[2]
+    try:
+        order = await sync_to_async(mark_bot_order_demo_paid)(code, provider)
+    except Exception as exc:
+        err = f"To'lov xatoligi: {exc}" if lang == "uz" else f"Ошибка оплаты: {exc}"
+        await callback.answer(err, show_alert=True)
+        return
+
+    provider_label = "Click" if provider == "click_demo" else "Payme"
+    await callback.answer(
+        f"{provider_label} (Demo) tasdiqlandi!" if lang == "uz" else f"{provider_label} (Demo) подтверждён!"
+    )
+    header = (
+        f"✅ <b>Оплата подтверждена (Demo · {provider_label})!</b> #{order.code}\n\n"
+        if lang == "ru"
+        else f"✅ <b>To'lov tasdiqlandi (Demo · {provider_label})!</b> #{order.code}\n\n"
+    )
+    await callback.message.answer(
+        header + format_order_status_message(order, lang),
+        parse_mode="HTML",
+    )
+
+
 @router.message(F.text.in_({"Aksiyalar", "Акции"}))
 async def show_promos(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
@@ -350,7 +420,7 @@ async def show_promos(message: Message) -> None:
     await message.answer(format_promos_message(promos, lang), parse_mode="HTML")
 
 
-@router.message(F.text.in_({"Manzil va ish vaqti", "Адрес и часы"}))
+@router.message(F.text.in_({"Manzil va ish vaqti", "Manzil", "Адрес и часы", "Адрес"}))
 async def show_info(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     if lang == "ru":
@@ -371,24 +441,26 @@ async def show_info(message: Message) -> None:
 
 
 @router.message(Command("ijarachi"))
+@router.message(Command("staff"))
 @router.message(F.text.in_({"Ijarachi rejimi", "Для арендаторов"}))
 async def tenant_help(message: Message) -> None:
-    lang = _lang(message.from_user.id if message.from_user else None)
+    user_id = message.from_user.id if message.from_user else 0
+    lang = _lang(user_id)
+    summary = await sync_to_async(get_staff_profile_summary)(user_id, lang)
+    if summary:
+        await message.answer(summary, parse_mode="HTML")
+        return
     if lang == "ru":
         text = (
-            "<b>Режим арендатора</b>\n"
-            "Отправьте изменение в формате:\n"
-            "<code>/update store-slug | Текст акции или обновления</code>\n\n"
-            "Пример:\n<code>/update passo | Скидка -25% на всю обувь</code>\n"
-            "Заявка попадёт в очередь модерации администратора."
+            "Этот раздел доступен только сотрудникам и арендаторам.\n\n"
+            f"Ваш Telegram ID: <code>{user_id}</code>\n"
+            "Привяжите его в личном кабинете на сайте (/panel/settings)."
         )
     else:
         text = (
-            "<b>Ijarachi rejimi</b>\n"
-            "Yangilanish yoki aksiyani quyidagi formatda yuboring:\n"
-            "<code>/update store-slug | Aksiya yoki o'zgarish matni</code>\n\n"
-            "Misol:\n<code>/update passo | Barcha poyabzallarga -25% chegirma</code>\n"
-            "So'rov admin moderatsiya navbatiga tushadi."
+            "Bu bo'lim faqat ro'yxatdan o'tgan ijarachi va xodimlar uchun.\n\n"
+            f"Sizning Telegram ID: <code>{user_id}</code>\n"
+            "Uni saytdagi kabinet (/panel/settings) orqali bog'lang."
         )
     await message.answer(text, parse_mode="HTML")
 
@@ -447,8 +519,31 @@ async def handle_search(message: Message) -> None:
                     f"Ошибка оформления: {exc}" if lang == "ru" else f"Buyurtma xatoligi: {exc}"
                 )
                 return
+            pay_url = build_payment_url(order.code)
+            pay_rows: list[list[InlineKeyboardButton]] = [
+                [
+                    InlineKeyboardButton(
+                        text="Click (Demo) to'lash" if lang == "uz" else "Оплатить Click (Demo)",
+                        callback_data=f"paydemo:{order.code}:click_demo",
+                    ),
+                    InlineKeyboardButton(
+                        text="Payme (Demo) to'lash" if lang == "uz" else "Оплатить Payme (Demo)",
+                        callback_data=f"paydemo:{order.code}:payme_demo",
+                    ),
+                ]
+            ]
+            if _is_telegram_button_url_allowed(pay_url):
+                pay_rows.append(
+                    [
+                        InlineKeyboardButton(
+                            text="To'lov sahifasi (Demo)" if lang == "uz" else "Страница оплаты (Demo)",
+                            url=pay_url,
+                        )
+                    ]
+                )
             await message.answer(
                 format_order_status_message(order, lang),
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=pay_rows),
                 parse_mode="HTML",
             )
             return

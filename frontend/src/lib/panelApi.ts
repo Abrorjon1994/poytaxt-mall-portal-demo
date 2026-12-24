@@ -25,6 +25,7 @@ export interface PanelUser {
   email: string;
   full_name: string;
   role: UserRole;
+  telegram_id: number | null;
   store: PanelStoreCompact | null;
 }
 
@@ -184,6 +185,7 @@ export function getCurrentUser(): Promise<PanelUser> {
 export function updateProfile(payload: {
   full_name: string;
   email: string;
+  telegram_id?: number | null;
 }): Promise<PanelUser> {
   return authFetch<PanelUser>("/api/auth/profile/", {
     method: "PATCH",

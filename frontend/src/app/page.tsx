@@ -62,7 +62,7 @@ export default function HomePage() {
       {/* Hero Section (ready for looping background <video poster={HERO_IMAGE}> later) */}
       <section className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[#1A212F] p-6 sm:p-10 md:p-14">
         <img
-          src="/images/hero-mall.jpg"
+          src="/images/hero-mall.full.webp"
           alt="Poytaxt Savdo Majmuasi"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />

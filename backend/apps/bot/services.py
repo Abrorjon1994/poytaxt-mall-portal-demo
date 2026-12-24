@@ -364,6 +364,107 @@ def create_bot_order(
         return order
 
 
+def build_payment_url(order_code: str) -> str:
+    base = getattr(settings, "PUBLIC_WEB_URL", "http://localhost:3000").rstrip("/")
+    return f"{base}/pay/{order_code}"
+
+
+def mark_bot_order_demo_paid(order_code: str, provider: str) -> Order | None:
+    from apps.directory.models import PaymentTransaction
+
+    order = Order.objects.filter(code__iexact=order_code.strip().lstrip("#")).select_related("store", "store__floor").prefetch_related("items").first()
+    if not order:
+        return None
+    if provider not in ("click_demo", "payme_demo"):
+        provider = "click_demo"
+    PaymentTransaction.objects.create(
+        order=order,
+        provider=provider,
+        status=PaymentTransaction.Status.PAID_DEMO,
+        amount_uzs=order.total_uzs,
+        external_id=f"BOT-DEMO-{order.code}",
+    )
+    order.payment_method = provider
+    order.payment_status = Order.PaymentStatus.PAID_DEMO
+    order.save(update_fields=["payment_method", "payment_status", "updated_at"])
+    return order
+
+
+def get_staff_profile_summary(telegram_id: int, lang: Lang = "uz") -> str | None:
+    """Role-gated bot access: returns tailored menu summary for linked Tenant/Manager/Analyst accounts."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.accounts.models import UserProfile
+    from apps.analytics.models import AnalyticsEvent
+
+    profile = (
+        UserProfile.objects.filter(telegram_id=telegram_id, user__is_active=True)
+        .select_related("user", "store")
+        .first()
+    )
+    if not profile:
+        return None
+
+    if profile.role == UserProfile.Role.TENANT:
+        if not profile.store_id:
+            return "Sizga do'kon biriktirilmagan." if lang == "uz" else "Магазин не привязан."
+        new_cnt = Order.objects.filter(store=profile.store, status=Order.Status.NEW).count()
+        pend_cnt = ModerationRequest.objects.filter(
+            store=profile.store, status=ModerationRequest.Status.PENDING
+        ).count()
+        return (
+            f"<b>Ijarachi paneli — {profile.store.name}</b>\n"
+            f"Yangi buyurtmalar: <b>{new_cnt}</b>\n"
+            f"Kutilayotgan so'rovlar: <b>{pend_cnt}</b>\n\n"
+            f"Aksiya/yangilanish yuborish:\n"
+            f"<code>/update {profile.store.slug} | Matn</code>"
+            if lang == "uz"
+            else f"<b>Кабинет арендатора — {profile.store.name}</b>\n"
+            f"Новые заказы: <b>{new_cnt}</b>\n"
+            f"Заявки на проверке: <b>{pend_cnt}</b>\n\n"
+            f"Отправить обновление:\n"
+            f"<code>/update {profile.store.slug} | Текст</code>"
+        )
+
+    if profile.role == UserProfile.Role.CONTENT_MANAGER:
+        pend = ModerationRequest.objects.filter(status=ModerationRequest.Status.PENDING).count()
+        promos = Promotion.objects.active_now().count()
+        new_orders = Order.objects.filter(status=Order.Status.NEW).count()
+        return (
+            f"<b>Kontent-menejer paneli</b>\n"
+            f"Moderatsiya navbati: <b>{pend}</b>\n"
+            f"Faol aksiyalar: <b>{promos}</b>\n"
+            f"Yangi buyurtmalar: <b>{new_orders}</b>"
+            if lang == "uz"
+            else f"<b>Панель контент-менеджера</b>\n"
+            f"Очередь модерации: <b>{pend}</b>\n"
+            f"Активные акции: <b>{promos}</b>\n"
+            f"Новые заказы: <b>{new_orders}</b>"
+        )
+
+    if profile.role == UserProfile.Role.ANALYST:
+        week_ago = timezone.now() - timedelta(days=7)
+        events = AnalyticsEvent.objects.filter(created_at__gte=week_ago).count()
+        orders = Order.objects.filter(created_at__gte=week_ago).count()
+        return (
+            f"<b>Analitik hisoboti (7 kun)</b>\n"
+            f"Jami hodisalar: <b>{events}</b>\n"
+            f"Jami buyurtmalar: <b>{orders}</b>"
+            if lang == "uz"
+            else f"<b>Отчёт аналитика (7 дней)</b>\n"
+            f"Всего событий: <b>{events}</b>\n"
+            f"Всего заказов: <b>{orders}</b>"
+        )
+
+    return (
+        "Admin panel veb-saytda: /panel"
+        if lang == "uz"
+        else "Админ-панель доступна на сайте: /panel"
+    )
+
+
 def _short_desc(store: Store, lang: Lang, max_len: int = 64) -> str:
     raw = (store.description_ru if lang == "ru" else store.description_uz) or ""
     raw = raw.strip().rstrip(".")
