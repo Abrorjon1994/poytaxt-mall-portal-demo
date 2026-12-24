@@ -2,6 +2,11 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Add 3-Angle WebP Gallery for Italian Oxford Dress Shoes (1.21.3)
+
+### Added
+- Converted and attached 3-angle 2-tier WebP gallery (`passo-oxford`, `passo-oxford-2`, `passo-oxford-3`) to product `#1` (`Italiya klassik charmli tufli`) — `14/40` products now have unique images
+
 ## 2026-12-24 — Add Unique 2-Tier WebP Set for Amber Diffuser (1.21.2)
 
 ### Added
