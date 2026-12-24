@@ -287,6 +287,11 @@ class AccountsRbacApiTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {res.data['token']}")
 
+        # Regular Admin does NOT see owner superuser in the users list
+        listed = self.client.get(reverse("panel-user-list"))
+        self.assertEqual(listed.status_code, 200)
+        self.assertNotIn("demo_admin", [u["username"] for u in listed.data])
+
         # Regular Admin CANNOT create another Admin
         forbidden_create = self.client.post(
             reverse("panel-user-list"),

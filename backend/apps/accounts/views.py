@@ -464,8 +464,10 @@ class PanelAuditLogListView(generics.ListAPIView):
 class PanelUserListView(APIView):
     permission_classes = [IsSuperAdmin]
 
-    def get(self, _request):
+    def get(self, request):
         qs = User.objects.select_related("profile", "profile__store").order_by("username")
+        if not request.user.is_superuser:
+            qs = qs.filter(is_superuser=False)
         return Response(PanelUserSerializer(qs, many=True).data)
 
     def post(self, request):
