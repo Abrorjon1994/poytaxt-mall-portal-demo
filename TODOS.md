@@ -1,15 +1,12 @@
 ## Now
-Phase 6 (Reflect) — Phase 5 (Ship) is complete! Live portal (`https://poytaxt-mall-portal-demo.vercel.app`), RBAC cabinet (`/panel` with 4 reviewer demo roles and owner superuser hidden), Telegram Mini App (`/mini`), Railway API + bot worker, Neon PostgreSQL, Cloudflare R2, and GitHub Actions CI are all live and verified (24/24 Django tests, `next build` 27/27).
-Next: fill `PORTFOLIO.md` in your own words, run `prompt_stats.py` to update `ai-log/PROGRESS.md`, and submit to Mohirdev with the live URLs and private reviewer credentials.
+All 6 phases complete (`1.21.4`)! Live portal (`https://poytaxt-mall-portal-demo.vercel.app`), `/panel` (4 reviewer demo roles), `/mini`, Railway API + bot worker, Neon PostgreSQL, Cloudflare R2, CI, `PORTFOLIO.md`, `ai-log/PROGRESS.md`, `README.md`, and 10 screenshots are ready for Mohirdev submission.
 
 ## Open
-- [ ] Fill `PORTFOLIO.md` in your own words (Phase 6 Reflect)
-- [ ] Take 1–2 `/dev-console/` screenshots for the submission note
 
 ## Phases
-- [ ] 6. Reflect: PORTFOLIO.md, ai-log/PROGRESS.md
 
 ## Done
+- [x] Phase 6 Reflect: PORTFOLIO.md, ai-log/PROGRESS.md, README gallery & 10 screenshots (1.21.4)
 - [x] Fork the template (0.0.0)
 - [x] Choose a project: projects/mall-portal (0.0.0)
 - [x] Brainstorm rounds 1–2 and PRD v0.1 draft (0.0.0)

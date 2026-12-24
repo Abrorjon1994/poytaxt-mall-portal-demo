@@ -11,29 +11,56 @@
 - **Live API Health Check:** https://poytaxt-mall-portal-demo-production.up.railway.app/api/health/
 - **Texnik back-office (`/dev-console/`):** Django Unfold *(faqat `is_superuser` egasi uchun)*
 
-## Asosiy imkoniyatlar (MVP)
+## Skrinshotlar
 
-- **Do'konlar katalogi va aqlli qidiruv:** kategoriya, qavat va o'zbek lotin / kirill / rus tillarida qidiruv
-- **Interaktiv SVG qavat xaritasi:** do'konlarni ranglab ajratish, zoom/pan, katalogdan xaritaga bog'lanish
-- **Aksiyalar vitrinasi:** muddati o'tgan aksiyalarni avtomatik yashirish
-- **Admin panel va moderatsiya:** rollar, ijarachi o'zgarishlarini tasdiqlash va audit jurnali
-- **Telegram bot (`aiogram 3`):** xaridorlar uchun qidiruv + ijarachilar uchun kontent yuborish
+### Ommaviy portal va Telegram Mini App
+
+| Bosh sahifa | Do'konlar katalogi | Mahsulotlar (40) |
+|---|---|---|
+| ![Bosh sahifa](docs/screenshots/home.png) | ![Do'konlar katalogi](docs/screenshots/stores.png) | ![Mahsulotlar](docs/screenshots/products.png) |
+
+| 2D qavat xaritasi | 3D bino va marshrut | Aksiyalar |
+|---|---|---|
+| ![2D qavat xaritasi](docs/screenshots/map-2d.png) | ![3D bino xaritasi](docs/screenshots/map-3d.png) | ![Aksiyalar](docs/screenshots/promos.png) |
+
+### Telegram Mini App va Texnik Back-office (`/dev-console/`)
+
+| Telegram Mini App (`/mini`) | Dev Console (Django Unfold) | Foydalanuvchi rollari |
+|---|---|---|
+| ![Telegram Mini App](docs/screenshots/mini-app.png) | ![Dev Console](docs/screenshots/dev-console-home.png) | ![User profiles](docs/screenshots/dev-console-users.png) |
+
+| Analitika hodisalari |
+|---|
+| ![Analytics events](docs/screenshots/dev-console-analytics.png) |
+
+## Asosiy imkoniyatlar
+
+- **Do'konlar katalogi va aqlli qidiruv:** kategoriya, qavat, o'zbek lotin / kirill / rus tillarida transliteratsiya va trigram qidiruv, Hero live search dropdown
+- **2D va 3D qavat xaritasi:** 3 qavatli interaktiv SVG xarita (liftlar, eskalator, WC, Dijkstra marshruti) hamda Blender GLB modellariga asoslangan 3D butiklar va savdo majmuasi ko'rinishi
+- **Mahsulotlar, aksiyalar va tadbirlar:** 2-darajali WebP rasmlar, spotlight promo band, muddati o'tgan aksiyalarni avtomatik yashirish, feedback
+- **Telegram bot (`aiogram 3`) va Mini App (`/mini`):** rollarga ajratilgan bot menyusi, 1-click Telegram bog'lash, savat va mehmon buyurtmasi (`#PX-XXXXX`), Demo Click/Payme to'lov va avtomatik qaytarish
+- **Boshqaruv kabineti (`/panel`):** 4 ta rol (Admin, Kontent-menejer, Ijarachi, Analitik), moderatsiya navbati, mahsulot/qoldiq boshqaruvi, analitika va CSV eksport
+- **Texnik back-office (`/dev-console/`):** Django Unfold *(faqat `is_superuser` egasi uchun)*
 
 ## Texnologiyalar
 
 | Qatlam | Stack |
 |---|---|
-| Backend & Admin | Python 3.12, Django 5, Django REST Framework |
-| Frontend | Next.js (App Router), TypeScript, Tailwind CSS |
-| Bot | aiogram 3 |
-| Ma'lumotlar bazasi | PostgreSQL (`pg_trgm`) prod / SQLite local dev |
+| Backend & Admin | Python 3.12, Django 5, Django REST Framework, `django-unfold`, Pillow |
+| Frontend & 3D | Next.js (App Router), TypeScript, Tailwind CSS, Three.js / Blender GLB |
+| Bot & Mini App | aiogram 3, Telegram WebApp (`/mini`) |
+| Ma'lumotlar bazasi | Neon PostgreSQL (`pg_trgm`) prod / SQLite local dev |
+| Media & Hosting | Cloudflare R2, Vercel (frontend), Railway (API + bot worker) |
+| Sifat & CI | GitHub Actions CI, `24/24` Django testlar, `next build` (`27/27`) |
 
 ## Hujjatlar
 
+- [Portfolio](PORTFOLIO.md) — loyiha xulosasi, o'rganilganlar va refleksiya
 - [PRD](docs/PRD.md) — mahsulot talablari va MVP doirasi
 - [Research](docs/RESEARCH.md) — o'xshash loyihalar, stack va hosting tahlili
 - [Architecture](docs/ARCHITECTURE.md) — tizim arxitekturasi va ma'lumotlar modeli
-- [Stages](docs/STAGES.md) — rivojlanish bosqichlari (0.1.0 → 0.5.0)
+- [Stages](docs/STAGES.md) — rivojlanish bosqichlari (`0.1.0` → `1.21.4`)
+- [Deploy](docs/DEPLOY.md) — deploy qilish va rollback qadamlari
 - [Decisions](docs/decisions.md) — texnik qarorlar jurnali
 - [Open Questions](docs/OPEN_QUESTIONS.md) — ochiq savollar va taxminlar
 - [TODOS](TODOS.md) — joriy holat va keyingi vazifalar
