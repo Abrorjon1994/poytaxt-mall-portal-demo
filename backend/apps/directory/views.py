@@ -2,7 +2,7 @@ from collections import defaultdict
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import generics, status
@@ -51,7 +51,23 @@ def _read_version() -> str:
 @api_view(["GET"])
 @throttle_classes([])
 def health_check(_request):
-    return Response({"status": "ok", "version": _read_version()})
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        db_status = "ok"
+        http_status = status.HTTP_200_OK
+    except Exception:
+        db_status = "error"
+        http_status = status.HTTP_503_SERVICE_UNAVAILABLE
+    return Response(
+        {
+            "status": "ok" if db_status == "ok" else "degraded",
+            "version": _read_version(),
+            "database": db_status,
+        },
+        status=http_status,
+    )
 
 
 class FloorListView(generics.ListAPIView):

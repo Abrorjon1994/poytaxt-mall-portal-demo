@@ -2,12 +2,13 @@
 
 import io
 import uuid
-from pathlib import Path
 
 from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB upload cap
+MAX_IMAGE_BYTES = getattr(settings, "MAX_UPLOAD_SIZE_BYTES", 5 * 1024 * 1024)
 MAX_IMAGE_WIDTH = 1200
 WEBP_QUALITY = 82
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -16,7 +17,9 @@ ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 def optimize_and_save_product_image(uploaded_file) -> str:
     """Validate an uploaded image (<=5MB, JPG/PNG/WebP), strip EXIF, resize to <=1200px, save as WebP.
 
-    Returns the public MEDIA_URL path (e.g. '/media/products/<uuid>.webp').
+    Uses Django's default_storage so uploads go to local MEDIA_ROOT in dev
+    and Cloudflare R2 when R2 credentials are configured in production.
+    Returns the public image URL (e.g. '/media/products/<uuid>.webp' or R2 URL).
     """
     if uploaded_file.size > MAX_IMAGE_BYTES:
         raise ValueError("Image size must not exceed 5 MB.")
@@ -40,13 +43,11 @@ def optimize_and_save_product_image(uploaded_file) -> str:
                 new_height = max(1, int(img.height * ratio))
                 img = img.resize((MAX_IMAGE_WIDTH, new_height), Image.Resampling.LANCZOS)
 
-            out_dir = Path(settings.MEDIA_ROOT) / "products"
-            out_dir.mkdir(parents=True, exist_ok=True)
-            filename = f"{uuid.uuid4().hex}.webp"
-            out_path = out_dir / filename
-            img.save(out_path, format="WEBP", quality=WEBP_QUALITY, method=6)
+            output = io.BytesIO()
+            img.save(output, format="WEBP", quality=WEBP_QUALITY, method=6)
     except UnidentifiedImageError as exc:
         raise ValueError("Uploaded file is not a valid image.") from exc
 
-    media_url = settings.MEDIA_URL.rstrip("/")
-    return f"{media_url}/products/{filename}"
+    filename = f"products/{uuid.uuid4().hex}.webp"
+    saved_name = default_storage.save(filename, ContentFile(output.getvalue()))
+    return default_storage.url(saved_name)
