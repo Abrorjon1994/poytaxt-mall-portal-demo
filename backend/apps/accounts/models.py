@@ -6,7 +6,7 @@ from apps.directory.models import Store
 
 class UserProfile(models.Model):
     class Role(models.TextChoices):
-        SUPERADMIN = "superadmin", "Superadmin"
+        SUPERADMIN = "superadmin", "Admin"
         CONTENT_MANAGER = "content_manager", "Content Manager"
         TENANT = "tenant", "Tenant (Store Owner)"
         ANALYST = "analyst", "Analyst"
