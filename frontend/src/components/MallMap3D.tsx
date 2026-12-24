@@ -284,10 +284,10 @@ function buildEscalator(
   const group = new THREE.Group();
   group.position.set(x, baseY, z);
 
-  const run = 7.8; // exact ~30.5° real-world mall escalator slope for 4.6m rise
+  const run = 10.8; // spans flush to atrium edges (-6.72 to +6.72) with gentle 23° luxury mall slope
   const rise = FLOOR_HEIGHT;
   const width = 1.10;
-  const stepCount = 18;
+  const stepCount = 24;
   const length = Math.hypot(run, rise);
   const angle = Math.atan2(rise, run) * direction;
 
@@ -332,11 +332,12 @@ function buildEscalator(
   truss.castShadow = true;
   group.add(truss);
 
-  // Horizontal brushed-steel bottom & top landing plates
-  const botPlate = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, width + 0.08), plateMat);
-  botPlate.position.set((-run / 2 - 0.42) * direction, 0.06, 0);
-  const topPlate = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, width + 0.08), plateMat);
-  topPlate.position.set((run / 2 + 0.42) * direction, rise + 0.04, 0);
+  // Horizontal brushed-steel bottom & top landing plates flush with the solid floor slabs (±6.72)
+  const plateLen = 1.56;
+  const botPlate = new THREE.Mesh(new THREE.BoxGeometry(plateLen, 0.14, width + 0.12), plateMat);
+  botPlate.position.set((-run / 2 - plateLen / 2 + 0.12) * direction, 0.03, 0);
+  const topPlate = new THREE.Mesh(new THREE.BoxGeometry(plateLen, 0.14, width + 0.12), plateMat);
+  topPlate.position.set((run / 2 + plateLen / 2 - 0.12) * direction, rise - 0.03, 0);
   group.add(botPlate, topPlate);
 
   // Individual horizontal ribbed steps
@@ -369,16 +370,16 @@ function buildEscalator(
     group.add(strip);
   }
 
-  // Subtle UP (emerald) / DOWN (copper-amber) entry indicator bars on landing plates
+  // Subtle UP (emerald) / DOWN (copper-amber) entry indicator bars flush at landing edges
   const dirMat = new THREE.MeshStandardMaterial({
     color: mode === "up" ? "#10B981" : "#D97706",
     emissive: mode === "up" ? "#059669" : "#B45309",
     emissiveIntensity: 0.9,
   });
-  const botIndicator = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, width * 0.65), dirMat);
-  botIndicator.position.set((-run / 2 - 0.78) * direction, 0.13, 0);
-  const topIndicator = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, width * 0.65), dirMat);
-  topIndicator.position.set((run / 2 + 0.78) * direction, rise + 0.11, 0);
+  const botIndicator = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, width * 0.68), dirMat);
+  botIndicator.position.set((-run / 2 - plateLen + 0.34) * direction, 0.11, 0);
+  const topIndicator = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, width * 0.68), dirMat);
+  topIndicator.position.set((run / 2 + plateLen - 0.34) * direction, rise + 0.05, 0);
   group.add(botIndicator, topIndicator);
 
   return group;
@@ -680,8 +681,8 @@ export function MallMap3D({
     // Pair 1 (Floor 1 <-> 2): South bank centered at z = +1.55 (UP: +2.15, DOWN: +0.95)
     // Pair 2 (Floor 2 <-> 3): North bank centered at z = -1.55 (UP: -0.95, DOWN: -2.15)
     const escPairCenterZ: Record<number, number> = { 1: 1.55, 2: -1.55 };
-    const escRun = 7.8;
-    const escHalfRun = escRun / 2; // 3.9
+    const escRun = 10.8;
+    const escHalfRun = escRun / 2; // 5.4
 
     for (let fl = 1; fl <= 2; fl++) {
       if (activeFloor !== 0 && fl >= activeFloor) continue;

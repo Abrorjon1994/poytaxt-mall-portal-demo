@@ -2,6 +2,12 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Span 2D & 3D Escalators Flush Edge-to-Edge Against Atrium Slabs (1.20.4)
+
+### Fixed
+- Extended 3D escalator run in `MallMap3D.tsx` from `7.8 m` to `10.8 m` (gentle `23°` mall slope, `24` steps) with `1.56 m` brushed-steel landing plates reaching `±6.72 m` (`atriumW / 2`) so both ends sit flush against the solid floor slabs with zero gap or cliff
+- Extended 2D atrium escalators in `FloorMapSvg.tsx` full-width (`x = 312..648`, `336 px`) with brushed landing plates on both ends touching the atrium edges flush
+
 ## 2026-12-24 — Align 2D Floor Map Escalators & Route Landings with 3D (1.20.3)
 
 ### Fixed
