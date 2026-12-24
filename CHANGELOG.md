@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Tasteful Luxury Motion System, Scroll-Reveal, Ken Burns Hero & Cart Pop (1.20.0)
+
+### Added
+- **GPU-only luxury motion system** (`frontend/src/app/globals.css`): subtle radial ambient depth glow, 18s slow Ken Burns hero zoom (`animate-ken-burns`), staggered hero text & search entrance (`animate-hero-rise`), header cart-pop micro-interaction (`animate-cart-pop`), and full `prefers-reduced-motion` accessibility override
+- **Zero-dependency `<Reveal>` scroll-reveal component** (`frontend/src/components/Reveal.tsx`) using `IntersectionObserver` applied with staggered timing across Categories, Spotlight Promotions band, Promo cards, and Featured Stores on the homepage
+- Cart badge bounce feedback in `SiteHeader.tsx` whenever items are added to cart
+
 ## 2026-12-24 — 3 More Unique 2-Tier WebP Product Image Sets (1.19.1)
 
 ### Added

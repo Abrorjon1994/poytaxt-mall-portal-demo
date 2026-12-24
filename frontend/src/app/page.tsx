@@ -7,6 +7,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { HeroSearch } from "@/components/HeroSearch";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PromoCard } from "@/components/PromoCard";
+import { Reveal } from "@/components/Reveal";
 import { StoreCard } from "@/components/StoreCard";
 import {
   getCategories,
@@ -58,7 +59,7 @@ export default function HomePage() {
           <img
             src="/images/hero-mall.full.webp"
             alt="Poytaxt Savdo Majmuasi"
-            className="h-full w-full object-cover object-center"
+            className="animate-ken-burns h-full w-full object-cover object-center"
           />
           <div
             aria-hidden="true"
@@ -67,7 +68,10 @@ export default function HomePage() {
         </div>
 
         <div className="relative z-10">
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium uppercase tracking-[0.14em] text-white/80">
+          <div
+            style={{ animationDelay: "40ms" }}
+            className="animate-hero-rise flex flex-wrap items-center justify-between gap-3 text-xs font-medium uppercase tracking-[0.14em] text-white/80"
+          >
             <span>{t.heroEyebrow}</span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-white backdrop-blur-md">
               <Clock className="h-3.5 w-3.5 text-[#E5B8A8]" strokeWidth={1.8} />
@@ -75,14 +79,22 @@ export default function HomePage() {
             </span>
           </div>
 
-          <h1 className="mt-5 font-display text-4xl font-medium leading-[1.05] text-white sm:text-5xl md:text-6xl">
+          <h1
+            style={{ animationDelay: "120ms" }}
+            className="animate-hero-rise mt-5 font-display text-4xl font-medium leading-[1.05] text-white sm:text-5xl md:text-6xl"
+          >
             {t.heroTitle}
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
+          <p
+            style={{ animationDelay: "200ms" }}
+            className="animate-hero-rise mt-3 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base"
+          >
             {t.heroDesc}
           </p>
 
-          <HeroSearch />
+          <div style={{ animationDelay: "280ms" }} className="animate-hero-rise">
+            <HeroSearch />
+          </div>
         </div>
       </section>
 
@@ -100,6 +112,7 @@ export default function HomePage() {
       )}
 
       {/* Categories */}
+      <Reveal>
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-4">
           <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
@@ -122,11 +135,11 @@ export default function HomePage() {
                   className="h-28 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
                 />
               ))
-            : categories.map((cat) => (
+            : categories.map((cat, idx) => (
+                <Reveal key={cat.id} delayMs={idx * 55}>
                 <Link
-                  key={cat.id}
                   href={`/stores?category=${encodeURIComponent(cat.slug)}`}
-                  className="group flex min-w-0 flex-col items-start justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--copper-soft)] hover:shadow-md"
+                  className="group flex h-full min-w-0 flex-col items-start justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--copper-soft)] hover:shadow-md active:scale-[0.98]"
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--copper-soft)] text-[var(--copper)] transition-colors group-hover:bg-[var(--copper-tint)]">
                     <CategoryIcon name={cat.icon} className="h-5 w-5" />
@@ -140,11 +153,14 @@ export default function HomePage() {
                     </div>
                   </div>
                 </Link>
+                </Reveal>
               ))}
         </div>
       </section>
+      </Reveal>
 
       {/* Active Promotions — highlighted champagne band for editorial contrast */}
+      <Reveal>
       <section className="relative overflow-hidden rounded-3xl border border-[#E2D6C5] bg-[#F2EBE0] p-6 shadow-sm sm:p-8 md:p-10">
         <div
           aria-hidden="true"
@@ -171,7 +187,7 @@ export default function HomePage() {
             </div>
             <Link
               href="/promos"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4C5B1] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink)] shadow-sm transition-colors hover:border-[#B43E2B]/40 hover:text-[#9A3423]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4C5B1] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink)] shadow-sm transition-all hover:border-[#B43E2B]/40 hover:text-[#9A3423] active:scale-[0.98]"
             >
               {t.seeAll}
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -186,12 +202,18 @@ export default function HomePage() {
                     className="h-72 animate-pulse rounded-2xl border border-[#E2D6C5] bg-white/80"
                   />
                 ))
-              : promos.map((promo) => <PromoCard key={promo.id} promo={promo} />)}
+              : promos.map((promo, idx) => (
+                  <Reveal key={promo.id} delayMs={idx * 90}>
+                    <PromoCard promo={promo} />
+                  </Reveal>
+                ))}
           </div>
         </div>
       </section>
+      </Reveal>
 
       {/* Featured Stores */}
+      <Reveal>
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-4">
           <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
@@ -214,9 +236,14 @@ export default function HomePage() {
                   className="h-56 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
                 />
               ))
-            : stores.map((store) => <StoreCard key={store.id} store={store} />)}
+            : stores.map((store, idx) => (
+                <Reveal key={store.id} delayMs={idx * 65}>
+                  <StoreCard store={store} />
+                </Reveal>
+              ))}
         </div>
       </section>
+      </Reveal>
     </div>
   );
 }
