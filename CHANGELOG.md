@@ -2,6 +2,11 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Add Unique 2-Tier WebP Set for Amber Diffuser (1.21.2)
+
+### Added
+- Generated and wired `amber-diffuser` (`*.thumb.webp` & `*.full.webp`) to product `#6` (`Uy uchun diffuzor (Amber)`) — `13/40` products now have unique images; 4 parallel calls returned `HTTP 503 UNAVAILABLE`
+
 ## 2026-12-24 — Fix Static `/images/*` Paths in Tenant Panel (`resolveMediaUrl`) (1.21.1)
 
 ### Fixed
