@@ -65,21 +65,37 @@ export function FloorMapSvg({
     if (!showRoute || !selectedZone) return [];
     const base = findNearestShortestPath(layout, selectedZone.doorNodeId, startNodeId);
     if (base.length <= 1) return base;
-    // Align 2D escalator start/exit with the exact 3D open escalator landing bridges
+    // Align 2D escalator start/exit cleanly with the exact 3D open landings — ZERO diagonal crossing!
     if (base[0].id === "escalator") {
       if (floorNumber === 2) {
-        return [
-          { id: "escalator", x: 662, y: 359 },
-          { id: "esc-e-walk", x: 738, y: 359 },
-          ...base.slice(1),
-        ];
+        const sub = findNearestShortestPath(layout, selectedZone.doorNodeId, "e-bot");
+        if (sub.length > 0) {
+          return [
+            { id: "escalator", x: 652, y: 391 },
+            { id: "esc-e-walk", x: 738, y: 391 },
+            ...sub,
+          ];
+        }
       }
       if (floorNumber === 3) {
-        return [
-          { id: "escalator", x: 298, y: 281 },
-          { id: "esc-w-walk", x: 222, y: 281 },
-          ...base.slice(1),
-        ];
+        const sub = findNearestShortestPath(layout, selectedZone.doorNodeId, "w-top");
+        if (sub.length > 0) {
+          return [
+            { id: "escalator", x: 308, y: 249 },
+            { id: "esc-w-walk", x: 222, y: 249 },
+            ...sub,
+          ];
+        }
+      }
+      if (floorNumber === 1) {
+        const sub = findNearestShortestPath(layout, selectedZone.doorNodeId, "w-bot");
+        if (sub.length > 0) {
+          return [
+            { id: "escalator", x: 308, y: 391 },
+            { id: "esc-w-walk", x: 222, y: 391 },
+            ...sub,
+          ];
+        }
       }
     }
     return base;
@@ -201,100 +217,89 @@ export function FloorMapSvg({
               fillOpacity="0.65"
             />
 
-            {/* Open sunlit Central Atrium (matches 3D atriumW=336, atriumD=156) */}
+            {/* Open sunlit Central Atrium (expanded to match 3D atriumW=336, atriumD=216) */}
             <rect
               x="312"
-              y="222"
+              y="212"
               width="336"
-              height="156"
+              height="216"
               rx="18"
               fill="#FFFFFF"
               stroke="#C9B9B0"
               strokeWidth="1.5"
             />
             {/* Subtle skylight grid lines inside atrium */}
-            <line x1="480" y1="224" x2="480" y2="376" stroke="#EFE7E3" strokeWidth="1" />
-            <line x1="316" y1="300" x2="644" y2="300" stroke="#EFE7E3" strokeWidth="1" />
+            <line x1="480" y1="214" x2="480" y2="426" stroke="#EFE7E3" strokeWidth="1" />
+            <line x1="316" y1="320" x2="644" y2="320" stroke="#EFE7E3" strokeWidth="1" />
 
-            {/* Floor-specific open landing bridges (flush at atrium slab edge) */}
-            {floorNumber === 2 && (
-              <>
-                <rect x="614" y="246" width="36" height="50" fill="#E6DDD7" stroke="#C9B9B0" strokeWidth="1" />
-                <rect x="614" y="324" width="36" height="50" fill="#E6DDD7" stroke="#C9B9B0" strokeWidth="1" />
-              </>
-            )}
-            {floorNumber === 3 && (
-              <rect x="310" y="246" width="36" height="50" fill="#E6DDD7" stroke="#C9B9B0" strokeWidth="1" />
-            )}
-
-            {/* Pair 2 (2 <-> 3 floor, North bank — flush edge-to-edge with atrium slabs x=312..648) */}
+            {/* Pair 2 (2 <-> 3 floor, North bank — tucked near top edge, flush x=312..648) */}
             {floorNumber >= 2 && (
               <g aria-label="Eskalator 2-3">
                 {/* DOWN lane (west -> east, amber) */}
-                <rect x="312" y="246" width="336" height="23" rx="2" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
-                <rect x="312" y="246" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
-                <rect x="614" y="246" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                <rect x="312" y="222" width="336" height="23" rx="2" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
+                <rect x="312" y="222" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                <rect x="614" y="222" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
                 {Array.from({ length: 16 }).map((_, i) => (
-                  <line key={`p2d-${i}`} x1={356 + i * 16} y1="247" x2={356 + i * 16} y2="268" stroke="#CBD5E1" strokeWidth="1" />
+                  <line key={`p2d-${i}`} x1={356 + i * 16} y1="223" x2={356 + i * 16} y2="244" stroke="#CBD5E1" strokeWidth="1" />
                 ))}
-                <rect x="322" y="249" width="8" height="17" rx="2" fill="#D97706" />
-                <rect x="626" y="249" width="8" height="17" rx="2" fill="#D97706" />
-                <text x="480" y="261" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#92400E">
+                <rect x="322" y="225" width="8" height="17" rx="2" fill="#D97706" />
+                <rect x="626" y="225" width="8" height="17" rx="2" fill="#D97706" />
+                <text x="480" y="237" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#92400E">
                   2↔3 ↓ →
                 </text>
                 {/* UP lane (east -> west, emerald) */}
-                <rect x="312" y="273" width="336" height="23" rx="2" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
-                <rect x="312" y="273" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
-                <rect x="614" y="273" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                <rect x="312" y="249" width="336" height="23" rx="2" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
+                <rect x="312" y="249" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                <rect x="614" y="249" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
                 {Array.from({ length: 16 }).map((_, i) => (
-                  <line key={`p2u-${i}`} x1={356 + i * 16} y1="274" x2={356 + i * 16} y2="295" stroke="#CBD5E1" strokeWidth="1" />
+                  <line key={`p2u-${i}`} x1={356 + i * 16} y1="250" x2={356 + i * 16} y2="271" stroke="#CBD5E1" strokeWidth="1" />
                 ))}
-                <rect x="322" y="276" width="8" height="17" rx="2" fill="#10B981" />
-                <rect x="626" y="276" width="8" height="17" rx="2" fill="#10B981" />
-                <text x="480" y="288" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065F46">
+                <rect x="322" y="252" width="8" height="17" rx="2" fill="#10B981" />
+                <rect x="626" y="252" width="8" height="17" rx="2" fill="#10B981" />
+                <text x="480" y="264" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065F46">
                   ← 2↔3 ↑
                 </text>
               </g>
             )}
 
-            {/* Center atrium label */}
+            {/* Wide open center atrium label */}
             <text
               x="480"
-              y={floorNumber === 1 ? "286" : floorNumber === 3 ? "342" : "315"}
+              y="324"
               textAnchor="middle"
-              fontSize="11"
+              fontSize="13"
               fontWeight="600"
-              letterSpacing="3.5"
+              letterSpacing="4"
               fill="#7A808B"
             >
               {t.atriumLabel}
             </text>
 
-            {/* Pair 1 (1 <-> 2 floor, South bank — flush edge-to-edge with atrium slabs x=312..648) */}
+            {/* Pair 1 (1 <-> 2 floor, South bank — tucked near bottom edge, flush x=312..648) */}
             {floorNumber <= 2 && (
               <g aria-label="Eskalator 1-2">
                 {/* DOWN lane (east -> west, amber) */}
-                <rect x="312" y="324" width="336" height="23" rx="2" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
-                <rect x="312" y="324" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
-                <rect x="614" y="324" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                <rect x="312" y="368" width="336" height="23" rx="2" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
+                <rect x="312" y="368" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                <rect x="614" y="368" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
                 {Array.from({ length: 16 }).map((_, i) => (
-                  <line key={`p1d-${i}`} x1={356 + i * 16} y1="325" x2={356 + i * 16} y2="346" stroke="#CBD5E1" strokeWidth="1" />
+                  <line key={`p1d-${i}`} x1={356 + i * 16} y1="369" x2={356 + i * 16} y2="390" stroke="#CBD5E1" strokeWidth="1" />
                 ))}
-                <rect x="322" y="327" width="8" height="17" rx="2" fill="#D97706" />
-                <rect x="626" y="327" width="8" height="17" rx="2" fill="#D97706" />
-                <text x="480" y="339" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#92400E">
+                <rect x="322" y="371" width="8" height="17" rx="2" fill="#D97706" />
+                <rect x="626" y="371" width="8" height="17" rx="2" fill="#D97706" />
+                <text x="480" y="383" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#92400E">
                   ← 1↔2 ↓
                 </text>
                 {/* UP lane (west -> east, emerald) */}
-                <rect x="312" y="351" width="336" height="23" rx="2" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
-                <rect x="312" y="351" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
-                <rect x="614" y="351" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                <rect x="312" y="395" width="336" height="23" rx="2" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
+                <rect x="312" y="395" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                <rect x="614" y="395" width="34" height="23" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
                 {Array.from({ length: 16 }).map((_, i) => (
-                  <line key={`p1u-${i}`} x1={356 + i * 16} y1="352" x2={356 + i * 16} y2="373" stroke="#CBD5E1" strokeWidth="1" />
+                  <line key={`p1u-${i}`} x1={356 + i * 16} y1="396" x2={356 + i * 16} y2="417" stroke="#CBD5E1" strokeWidth="1" />
                 ))}
-                <rect x="322" y="354" width="8" height="17" rx="2" fill="#10B981" />
-                <rect x="626" y="354" width="8" height="17" rx="2" fill="#10B981" />
-                <text x="480" y="366" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065F46">
+                <rect x="322" y="398" width="8" height="17" rx="2" fill="#10B981" />
+                <rect x="626" y="398" width="8" height="17" rx="2" fill="#10B981" />
+                <text x="480" y="410" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065F46">
                   1↔2 ↑ →
                 </text>
               </g>

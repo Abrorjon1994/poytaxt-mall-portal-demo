@@ -671,16 +671,17 @@ export function MallMap3D({
       elevatorCabins.push({ cabin, phase: lp.phase });
     }
 
-    // Atrium dimensions (real open void on floors 2 & 3)
+    // Atrium dimensions (expanded open void so escalators leave a wide, sunlit central atrium!)
     const plateW = 920 * SCALE;
     const plateD = 604 * SCALE;
     const atriumW = 336 * SCALE; // 13.44 -> X from -6.72 to +6.72
-    const atriumD = 156 * SCALE; // 6.24 -> Z from -3.12 to +3.12
+    const atriumD = 216 * SCALE; // 8.64 -> Z from -4.32 to +4.32
 
-    // Two FULL twin-lane escalator pairs (UP + DOWN) inside the open atrium void:
-    // Pair 1 (Floor 1 <-> 2): South bank centered at z = +1.55 (UP: +2.15, DOWN: +0.95)
-    // Pair 2 (Floor 2 <-> 3): North bank centered at z = -1.55 (UP: -0.95, DOWN: -2.15)
-    const escPairCenterZ: Record<number, number> = { 1: 1.55, 2: -1.55 };
+    // Two FULL twin-lane escalator pairs (UP + DOWN) tucked cleanly near the South & North edges:
+    // Leaves a generous open sunlit atrium space (~3.4m wide) right down the center!
+    // Pair 1 (Floor 1 <-> 2): South bank centered at z = +2.85
+    // Pair 2 (Floor 2 <-> 3): North bank centered at z = -2.85
+    const escPairCenterZ: Record<number, number> = { 1: 2.85, 2: -2.85 };
     const escRun = 10.8;
     const escHalfRun = escRun / 2; // 5.4
 
@@ -800,48 +801,28 @@ export function MallMap3D({
         addRailX(-atriumW / 2, atriumW / 2, -atriumD / 2);
         addRailX(-atriumW / 2, atriumW / 2, atriumD / 2);
 
-        // Helper to draw a vertical balustrade segment along Z with optional open gaps for pairs
+        // Helper to draw a vertical balustrade segment along Z tightly hugging escalator outer handrails
         const addRailZWithGaps = (x: number, gapCenters: number[]) => {
-          const gapHalf = 1.38; // wide opening fitting both UP + DOWN paired escalators cleanly
+          const gapHalf = 1.24; // exact tight fit around two 1.10m lanes spaced 1.20m apart — zero fall gap!
           const sorted = [...gapCenters].sort((a, b) => a - b);
           let cursor = -atriumD / 2;
           for (const g of sorted) {
             const gStart = Math.max(cursor, g - gapHalf);
-            if (gStart - cursor > 0.15) addRailZ(cursor, gStart, x);
+            if (gStart - cursor > 0.1) addRailZ(cursor, gStart, x);
             cursor = Math.min(atriumD / 2, g + gapHalf);
           }
-          if (atriumD / 2 - cursor > 0.15) addRailZ(cursor, atriumD / 2, x);
+          if (atriumD / 2 - cursor > 0.1) addRailZ(cursor, atriumD / 2, x);
         };
 
-        // Helper for a wide horizontal landing bridge connecting an UP+DOWN escalator pair flush to the slab
-        const addLandingBridge = (side: -1 | 1, zPairCenter: number) => {
-          const innerEdge = side * (escHalfRun + 0.55);
-          const outerEdge = side * (atriumW / 2);
-          const len = Math.abs(outerEdge - innerEdge);
-          const bridge = new THREE.Mesh(
-            new THREE.BoxGeometry(len + 0.2, 0.24, 2.65),
-            slabMat
-          );
-          bridge.position.set((innerEdge + outerEdge) / 2, -0.12, zPairCenter);
-          bridge.receiveShadow = true;
-          group.add(bridge);
-        };
-
-        // North & South full edges (closed glass balustrades)
-        addRailX(-atriumW / 2, atriumW / 2, -atriumD / 2);
-        addRailX(-atriumW / 2, atriumW / 2, atriumD / 2);
-
+        // North & South edges are already closed by addRailX above.
         if (floorNum === 2) {
-          // Floor 2 East edge: open decks for BOTH Pair 1 (1<->2) AND Pair 2 (2<->3)
+          // Floor 2: West edge 100% closed guardrail; East edge opens ONLY at escalator mouths
           addRailZWithGaps(-atriumW / 2, []);
           addRailZWithGaps(atriumW / 2, [escPairCenterZ[1], escPairCenterZ[2]]);
-          addLandingBridge(1, escPairCenterZ[1]);
-          addLandingBridge(1, escPairCenterZ[2]);
         } else {
-          // Floor 3 West edge: open deck for Pair 2 (2<->3)
+          // Floor 3: East edge 100% closed guardrail; West edge opens ONLY at Pair 2 exit
           addRailZWithGaps(-atriumW / 2, [escPairCenterZ[2]]);
           addRailZWithGaps(atriumW / 2, []);
-          addLandingBridge(-1, escPairCenterZ[2]);
         }
       }
 
@@ -1031,11 +1012,37 @@ export function MallMap3D({
         const firstId = pathNodes[0].id.toLowerCase();
         if (firstId.includes("esc")) {
           if (routeFloorNum === 3) {
-            pts[0] = new THREE.Vector3(-atriumW / 2 - 0.55, y, escPairCenterZ[2]);
+            const escX = -atriumW / 2 - 0.55;
+            const escZ = escPairCenterZ[2];
+            const corX = toWorldX(222);
+            const endPt = pts[pts.length - 1];
+            pts.splice(
+              0,
+              pts.length,
+              new THREE.Vector3(escX, y, escZ),
+              new THREE.Vector3(corX, y, escZ),
+              new THREE.Vector3(corX, y, toWorldZ(174)),
+              new THREE.Vector3(endPt.x, y, toWorldZ(174)),
+              endPt
+            );
           } else if (routeFloorNum === 2) {
-            pts[0] = new THREE.Vector3(atriumW / 2 + 0.55, y, escPairCenterZ[1]);
+            const escX = atriumW / 2 + 0.55;
+            const escZ = escPairCenterZ[1];
+            const corX = toWorldX(738);
+            const destNorth = routeZone.y < 320;
+            const walkZ = toWorldZ(destNorth ? 174 : 454);
+            const endPt = pts[pts.length - 1];
+            pts.splice(
+              0,
+              pts.length,
+              new THREE.Vector3(escX, y, escZ),
+              new THREE.Vector3(corX, y, escZ),
+              new THREE.Vector3(corX, y, walkZ),
+              new THREE.Vector3(endPt.x, y, walkZ),
+              endPt
+            );
           } else if (routeFloorNum === 1) {
-            pts[0] = new THREE.Vector3(-escHalfRun - 0.65, y, escPairCenterZ[1]);
+            pts[0] = new THREE.Vector3(-atriumW / 2 - 0.4, y, escPairCenterZ[1]);
           }
         }
 

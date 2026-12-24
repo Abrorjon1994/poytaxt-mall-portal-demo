@@ -2,6 +2,13 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Expanded Atrium Void, Tightly Sealed 3D Guardrails & Orthogonal Escalator Routes (1.21.0)
+
+### Fixed
+- **Expanded central atrium depth** in both 2D (`FloorMapSvg.tsx`) and 3D (`MallMap3D.tsx`) from `6.24 m` (`156 px`) to `8.64 m` (`216 px`), pushing escalator pairs toward the north & south edges (`z = ±2.85`) to leave a spacious open sunlit atrium void (~`3.4 m` wide) down the center
+- **Sealed 3D glass guardrails tightly** (`gapHalf = 1.24`, zero fall gap beside escalator outer handrails) and removed protruding floating landing bridges now that escalators plug flush into the solid floor slabs
+- **Fixed diagonal escalator route crossing** in both 2D and 3D: routes from the escalator now re-run cleanly along the corridor perimeter (`e-bot` on Floor 2 East, `w-top` on Floor 3 West) with zero diagonal line crossing the open atrium
+
 ## 2026-12-24 — Span 2D & 3D Escalators Flush Edge-to-Edge Against Atrium Slabs (1.20.4)
 
 ### Fixed
