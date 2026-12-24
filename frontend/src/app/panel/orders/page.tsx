@@ -141,6 +141,10 @@ function OrdersBody({ user }: { user: PanelUser }) {
                         ? ru
                           ? "Оплачено (Demo)"
                           : "To'landi (Demo)"
+                        : ord.payment_status === "refunded_demo"
+                        ? ru
+                          ? "Возврат выполнен (Demo)"
+                          : "Pul qaytarildi (Demo)"
                         : ru
                         ? "Оплата при получении"
                         : "Joyida to'lash"}
@@ -152,7 +156,11 @@ function OrdersBody({ user }: { user: PanelUser }) {
                   {ord.items.map((it) => (
                     <div key={it.id} className="flex justify-between">
                       <span>
-                        {ru ? it.product_name_ru : it.product_name_uz} × {it.quantity}
+                        {ru ? it.product_name_ru : it.product_name_uz}
+                        {it.variant_label_uz
+                          ? ` (${ru ? it.variant_label_ru || it.variant_label_uz : it.variant_label_uz})`
+                          : ""}{" "}
+                        × {it.quantity}
                       </span>
                       <span className="tabular-nums font-medium text-[var(--ink)]">
                         {it.line_total_uzs.toLocaleString("ru-RU")}
@@ -181,13 +189,25 @@ function OrdersBody({ user }: { user: PanelUser }) {
                           void setStatus(
                             ord.id,
                             "cancelled",
-                            ru ? "Товар закончился" : "Tovar tugagan"
+                            ord.payment_status === "paid_demo"
+                              ? ru
+                                ? "Товар закончился — возврат средств (Demo)"
+                                : "Tovar tugagan — pul qaytarildi (Demo)"
+                              : ru
+                              ? "Товар закончился"
+                              : "Tovar tugagan"
                           )
                         }
                         className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" />
-                        {ru ? "Отклонить" : "Rad etish"}
+                        {ord.payment_status === "paid_demo"
+                          ? ru
+                            ? "Отклонить и вернуть (Demo)"
+                            : "Rad etish va pul qaytarish (Demo)"
+                          : ru
+                          ? "Отклонить"
+                          : "Rad etish"}
                       </button>
                     </>
                   )}

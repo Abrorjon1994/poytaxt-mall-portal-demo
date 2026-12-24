@@ -625,9 +625,9 @@ class PanelOrderStatusView(APIView):
         if next_status == Order.Status.CANCELLED and reject_reason:
             order.reject_reason = reject_reason
         order.status = next_status
-        order.save(update_fields=["status", "reject_reason", "updated_at"])
+        update_cols = ["status", "reject_reason", "updated_at"]
 
-        # Restore inventory automatically if cancelling/expiring an active order
+        # Restore inventory AND auto-refund demo payments if cancelling/expiring an active order
         if prev_status not in (Order.Status.CANCELLED, Order.Status.EXPIRED) and next_status in (
             Order.Status.CANCELLED,
             Order.Status.EXPIRED,
@@ -640,6 +640,17 @@ class PanelOrderStatusView(APIView):
                     it.product.stock_qty += it.quantity
                     it.product.in_stock = it.product.stock_qty > 0
                     it.product.save(update_fields=["stock_qty", "in_stock"])
+
+            if order.payment_status == Order.PaymentStatus.PAID_DEMO:
+                from apps.directory.models import PaymentTransaction
+
+                order.payment_status = Order.PaymentStatus.REFUNDED_DEMO
+                update_cols.append("payment_status")
+                PaymentTransaction.objects.filter(
+                    order=order, status=PaymentTransaction.Status.PAID_DEMO
+                ).update(status=PaymentTransaction.Status.REFUNDED)
+
+        order.save(update_fields=update_cols)
 
         AuditLog.objects.create(
             actor=request.user,

@@ -165,7 +165,11 @@ function TrackContent() {
             {order.items.map((it) => (
               <div key={it.id} className="flex justify-between gap-2 text-[var(--ink-muted)]">
                 <span>
-                  {ru ? it.product_name_ru : it.product_name_uz} × {it.quantity}
+                  {ru ? it.product_name_ru : it.product_name_uz}
+                  {it.variant_label_uz
+                    ? ` (${ru ? it.variant_label_ru || it.variant_label_uz : it.variant_label_uz})`
+                    : ""}{" "}
+                  × {it.quantity}
                 </span>
                 <span className="tabular-nums font-medium text-[var(--ink)]">
                   {it.line_total_uzs.toLocaleString("ru-RU")} {ru ? "сум" : "so'm"}
@@ -178,6 +182,22 @@ function TrackContent() {
                 {order.total_uzs.toLocaleString("ru-RU")} {ru ? "сум" : "so'm"}
               </span>
             </div>
+            <p className="pt-1 text-xs font-medium text-[var(--ink-muted)]">
+              {ru ? "Оплата:" : "To'lov:"}{" "}
+              <span className="font-semibold text-[var(--ink)]">
+                {order.payment_status === "paid_demo"
+                  ? ru
+                    ? "Оплачено (Demo)"
+                    : "To'landi (Demo)"
+                  : order.payment_status === "refunded_demo"
+                  ? ru
+                    ? "Возврат выполнен (Demo)"
+                    : "Pul qaytarildi (Demo)"
+                  : ru
+                  ? "Оплата при получении"
+                  : "Joyida to'lash"}
+              </span>
+            </p>
           </div>
         </article>
       )}

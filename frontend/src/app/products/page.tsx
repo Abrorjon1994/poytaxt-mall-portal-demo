@@ -21,6 +21,7 @@ export default function ProductsPage() {
   const ru = lang === "ru";
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
   const { addItem, updateQty, getItemQty, totalCount } = useCart();
+  const [selectedVariants, setSelectedVariants] = useState<Record<number, number>>({});
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<ProductCatalogItem[]>([]);
@@ -264,12 +265,16 @@ export default function ProductsPage() {
                 : `${API_BASE_URL}${firstUpload}`
               : getCategoryImage(item.store.category_slug);
             const liked = isFavorite(item.id);
-            const defaultVariant =
-              item.variants && item.variants.length > 0
-                ? item.variants.find((v) => v.stock_qty > 0) ?? item.variants[0]
+            const variants = item.variants || [];
+            const chosenId = selectedVariants[item.id];
+            const activeVariant =
+              variants.length > 0
+                ? variants.find((v) => v.id === chosenId) ??
+                  variants.find((v) => v.stock_qty > 0) ??
+                  variants[0]
                 : null;
-            const inCartQty = getItemQty(item.id, defaultVariant?.id ?? null);
-            const displayPrice = defaultVariant ? defaultVariant.price_uzs : item.price_uzs;
+            const inCartQty = getItemQty(item.id, activeVariant?.id ?? null);
+            const displayPrice = activeVariant ? activeVariant.price_uzs : item.price_uzs;
 
             return (
               <article
@@ -326,6 +331,34 @@ export default function ProductsPage() {
                         {pickText(lang, item.description_uz || "", item.description_ru || "")}
                       </p>
                     )}
+
+                    {/* Inline Variant Selector (size / volume / storage) */}
+                    {variants.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {variants.map((v) => {
+                          const isSelected = activeVariant?.id === v.id;
+                          const out = v.stock_qty <= 0;
+                          return (
+                            <button
+                              key={v.id}
+                              type="button"
+                              disabled={out}
+                              onClick={() =>
+                                setSelectedVariants((prev) => ({ ...prev, [item.id]: v.id }))
+                              }
+                              className={`cursor-pointer rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                                isSelected
+                                  ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                                  : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--copper)]"
+                              }`}
+                            >
+                              {ru ? v.label_ru : v.label_uz}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <div className="text-lg font-semibold tabular-nums text-[var(--copper)]">
                         {displayPrice.toLocaleString("ru-RU")}{" "}
@@ -340,7 +373,7 @@ export default function ProductsPage() {
                             <button
                               type="button"
                               onClick={() =>
-                                updateQty(item.id, inCartQty - 1, defaultVariant?.id ?? null)
+                                updateQty(item.id, inCartQty - 1, activeVariant?.id ?? null)
                               }
                               aria-label="Decrease"
                               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white text-[var(--ink)] shadow-sm"
@@ -353,7 +386,7 @@ export default function ProductsPage() {
                             <button
                               type="button"
                               onClick={() =>
-                                updateQty(item.id, inCartQty + 1, defaultVariant?.id ?? null)
+                                updateQty(item.id, inCartQty + 1, activeVariant?.id ?? null)
                               }
                               aria-label="Increase"
                               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[var(--ink)] text-white shadow-sm"
@@ -367,9 +400,9 @@ export default function ProductsPage() {
                             onClick={() =>
                               addItem({
                                 productId: item.id,
-                                variantId: defaultVariant?.id ?? null,
-                                variantLabelUz: defaultVariant?.label_uz ?? "",
-                                variantLabelRu: defaultVariant?.label_ru ?? "",
+                                variantId: activeVariant?.id ?? null,
+                                variantLabelUz: activeVariant?.label_uz ?? "",
+                                variantLabelRu: activeVariant?.label_ru ?? "",
                                 storeSlug: item.store.slug,
                                 storeName: item.store.name,
                                 floorNumber: item.store.floor_number,

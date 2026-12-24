@@ -2,6 +2,14 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — In-Chat Telegram Ordering, Card Variant Chips & Demo Auto-Refund on Cancel (1.17.0)
+
+### Added
+- **In-chat Telegram ordering** (`backend/apps/bot/services.py` & `handlers.py`): clicking `Botda buyurtma / bron qilish` on any product card lets the customer choose a variant (`S/M/L/XL`, `39–43`, `Small/Medium/Large`, etc.), enter their phone number, and immediately creates a real `Order` (`PX-XXXXX`) with atomic stock deduction
+- **Inline variant selector chips** directly on `/products` cards (`frontend/src/app/products/page.tsx`) updating live price and adding the exact chosen size/volume to cart
+- **Demo auto-refund logic** (`0008_alter_order_payment_status_alter_order_status_and_more.py` + `PanelOrderStatusView`): rejecting/cancelling a `paid_demo` order automatically restores inventory, marks `Order.payment_status = "refunded_demo"`, and updates `PaymentTransaction.status = "refunded"`
+- Clear **`Rad etish va pul qaytarish (Demo)`** button and **`Pul qaytarildi (Demo)`** badge on `/panel/orders` and `/orders/track`, plus chosen variant labels displayed on every order item
+
 ## 2026-12-24 — Product Variants, Atomic Stock (`stock_qty`), `/products/[id]`, Demo Click/Payme & Bot Cards (1.16.0)
 
 ### Added

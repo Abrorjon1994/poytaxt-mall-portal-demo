@@ -19,6 +19,7 @@ from .services import (
     build_map_url,
     build_product_url,
     count_store_products,
+    create_bot_order,
     find_order_by_code,
     format_no_results_message,
     format_order_status_message,
@@ -42,8 +43,9 @@ from .services import (
 
 router = Router()
 
-# In-memory language cache for pilot MVP (reset on bot restart).
+# In-memory language & active order draft cache for pilot MVP (reset on bot restart).
 _USER_LANG: dict[int, Lang] = {}
+_PENDING_ORDER: dict[int, dict[str, int | None]] = {}
 
 
 def _lang(user_id: int | None) -> Lang:
@@ -264,12 +266,12 @@ async def show_product_card(callback: CallbackQuery) -> None:
     text = format_product_detail_card(product, lang)
     url = build_product_url(product)
     rows: list[list[InlineKeyboardButton]] = []
+    if product.in_stock and product.stock_qty > 0:
+        order_lbl = "Забронировать в Telegram" if lang == "ru" else "Botda buyurtma / bron qilish"
+        rows.append([InlineKeyboardButton(text=order_lbl, callback_data=f"ordstart:{product.id}")])
     if _is_telegram_button_url_allowed(url):
-        btn_label = "Открыть и заказать" if lang == "ru" else "Ochish va savatga qo'shish"
+        btn_label = "Открыть на сайте" if lang == "ru" else "Saytda ochish"
         rows.append([InlineKeyboardButton(text=btn_label, url=url)])
-    else:
-        lbl = "Заказать на сайте" if lang == "ru" else "Saytda ochish va buyurtma"
-        text = f"{text}\n\n{lbl}: {url}"
     rows.append(
         [
             InlineKeyboardButton(
@@ -283,6 +285,62 @@ async def show_product_card(callback: CallbackQuery) -> None:
         reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )
+
+
+@router.callback_query(F.data.startswith("ordstart:"))
+async def start_bot_order(callback: CallbackQuery) -> None:
+    if not callback.message:
+        return
+    uid = callback.from_user.id
+    lang = _lang(uid)
+    raw_id = (callback.data or "").split(":", 1)[1]
+    await callback.answer()
+    if not raw_id.isdigit():
+        return
+    product = await sync_to_async(get_product_detail)(int(raw_id))
+    if not product:
+        return
+    variants = [v for v in product.variants.all() if v.stock_qty > 0]
+    if variants:
+        rows = [
+            [
+                InlineKeyboardButton(
+                    text=f"{(v.label_ru if lang == 'ru' else v.label_uz)} · {v.price_uzs:,}".replace(",", " "),
+                    callback_data=f"ordvar:{product.id}:{v.id}",
+                )
+            ]
+            for v in variants
+        ]
+        prompt = "Выберите вариант (размер/объём):" if lang == "ru" else "Variantni tanlang (o'lcham/hajm):"
+        await callback.message.answer(prompt, reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+        return
+
+    _PENDING_ORDER[uid] = {"product_id": product.id, "variant_id": None}
+    msg = (
+        "Отправьте ваш номер телефона (например: <code>+998 90 123 45 67</code>) для оформления брони:"
+        if lang == "ru"
+        else "Bron qilish uchun telefon raqamingizni yuboring (masalan: <code>+998 90 123 45 67</code>):"
+    )
+    await callback.message.answer(msg, parse_mode="HTML")
+
+
+@router.callback_query(F.data.startswith("ordvar:"))
+async def pick_bot_order_variant(callback: CallbackQuery) -> None:
+    if not callback.message:
+        return
+    uid = callback.from_user.id
+    lang = _lang(uid)
+    parts = (callback.data or "").split(":")
+    await callback.answer()
+    if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+        return
+    _PENDING_ORDER[uid] = {"product_id": int(parts[1]), "variant_id": int(parts[2])}
+    msg = (
+        "Отлично! Теперь отправьте ваш номер телефона (например: <code>+998 90 123 45 67</code>):"
+        if lang == "ru"
+        else "Ajoyib! Endi telefon raqamingizni yuboring (masalan: <code>+998 90 123 45 67</code>):"
+    )
+    await callback.message.answer(msg, parse_mode="HTML")
 
 
 @router.message(F.text.in_({"Aksiyalar", "Акции"}))
@@ -364,8 +422,36 @@ async def handle_tenant_update(message: Message) -> None:
 
 @router.message(F.text)
 async def handle_search(message: Message) -> None:
-    lang = _lang(message.from_user.id if message.from_user else None)
+    uid = message.from_user.id if message.from_user else 0
+    lang = _lang(uid)
     query = (message.text or "").strip()
+
+    # Complete pending Telegram in-chat order if user sent a phone number
+    if uid in _PENDING_ORDER:
+        digits = "".join(ch for ch in query if ch.isdigit())
+        if len(digits) >= 7:
+            draft = _PENDING_ORDER.pop(uid)
+            customer_name = (
+                message.from_user.full_name if message.from_user and message.from_user.full_name else "Telegram mijoz"
+            )
+            try:
+                order = await sync_to_async(create_bot_order)(
+                    int(draft["product_id"] or 0),
+                    draft["variant_id"],
+                    customer_name,
+                    query,
+                    1,
+                )
+            except Exception as exc:
+                await message.answer(
+                    f"Ошибка оформления: {exc}" if lang == "ru" else f"Buyurtma xatoligi: {exc}"
+                )
+                return
+            await message.answer(
+                format_order_status_message(order, lang),
+                parse_mode="HTML",
+            )
+            return
 
     # Check if user typed an order tracking code like #PX-1001 or PX-1001
     cleaned_code = query.lstrip("#").upper()

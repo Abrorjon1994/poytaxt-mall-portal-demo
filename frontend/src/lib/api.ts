@@ -214,7 +214,7 @@ export interface OrderView {
   delivery_address: string;
   note: string;
   payment_method: "on_pickup" | "click_demo" | "payme_demo";
-  payment_status: "unpaid" | "paid_demo";
+  payment_status: "unpaid" | "paid_demo" | "refunded_demo";
   subtotal_uzs: number;
   delivery_fee_uzs: number;
   total_uzs: number;

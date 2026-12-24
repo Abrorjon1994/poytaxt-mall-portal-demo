@@ -264,6 +264,7 @@ class Order(models.Model):
     class PaymentStatus(models.TextChoices):
         UNPAID = "unpaid", "Unpaid"
         PAID_DEMO = "paid_demo", "Paid (Demo)"
+        REFUNDED_DEMO = "refunded_demo", "Refunded (Demo)"
 
     class Status(models.TextChoices):
         NEW = "new", "New"
@@ -271,6 +272,7 @@ class Order(models.Model):
         READY = "ready", "Ready"
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Cancelled"
+        REFUNDED = "refunded", "Refunded"
         EXPIRED = "expired", "Expired"
 
     code = models.CharField(max_length=24, unique=True, db_index=True)
@@ -341,6 +343,7 @@ class PaymentTransaction(models.Model):
         PAID_DEMO = "paid_demo", "Paid (Demo)"
         FAILED = "failed", "Failed"
         CANCELLED = "cancelled", "Cancelled"
+        REFUNDED = "refunded", "Refunded"
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="transactions")
     provider = models.CharField(max_length=24, choices=Provider.choices)

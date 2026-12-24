@@ -295,6 +295,75 @@ def format_order_status_message(order: Order, lang: Lang = "uz") -> str:
     return "\n".join(lines)
 
 
+def create_bot_order(
+    product_id: int,
+    variant_id: int | None,
+    customer_name: str,
+    customer_phone: str,
+    quantity: int = 1,
+) -> Order:
+    """Create a real pickup reservation Order directly from Telegram chat with atomic stock deduction."""
+    from datetime import timedelta
+
+    from django.db import transaction
+    from django.utils import timezone
+
+    from apps.directory.models import OrderItem, ProductVariant, generate_order_code
+
+    with transaction.atomic():
+        product = (
+            Product.objects.select_for_update()
+            .select_related("store", "store__floor")
+            .get(pk=product_id, is_active=True, store__is_active=True)
+        )
+        variant = None
+        if variant_id:
+            variant = ProductVariant.objects.select_for_update().get(
+                pk=variant_id, product=product
+            )
+            if variant.stock_qty < quantity:
+                raise ValueError("Omborda yetarli mahsulot yo'q.")
+            variant.stock_qty -= quantity
+            variant.save(update_fields=["stock_qty"])
+            unit_price = variant.price_uzs
+        else:
+            if not product.in_stock or product.stock_qty < quantity:
+                raise ValueError("Omborda yetarli mahsulot yo'q.")
+            product.stock_qty -= quantity
+            product.in_stock = product.stock_qty > 0
+            product.save(update_fields=["stock_qty", "in_stock"])
+            unit_price = product.price_uzs
+
+        total = unit_price * quantity
+        order = Order.objects.create(
+            code=generate_order_code(),
+            store=product.store,
+            customer_name=customer_name.strip()[:120] or "Telegram mijoz",
+            customer_phone=customer_phone.strip()[:40],
+            fulfillment_type=Order.FulfillmentType.PICKUP,
+            note="Telegram bot orqali bron",
+            payment_method=Order.PaymentMethod.ON_PICKUP,
+            payment_status=Order.PaymentStatus.UNPAID,
+            subtotal_uzs=total,
+            delivery_fee_uzs=0,
+            total_uzs=total,
+            status=Order.Status.NEW,
+            expires_at=timezone.now() + timedelta(hours=24),
+        )
+        OrderItem.objects.create(
+            order=order,
+            product=product,
+            variant=variant,
+            product_name_uz=product.name_uz,
+            product_name_ru=product.name_ru,
+            variant_label_uz=variant.label_uz if variant else "",
+            variant_label_ru=variant.label_ru if variant else "",
+            unit_price_uzs=unit_price,
+            quantity=quantity,
+        )
+        return order
+
+
 def _short_desc(store: Store, lang: Lang, max_len: int = 64) -> str:
     raw = (store.description_ru if lang == "ru" else store.description_uz) or ""
     raw = raw.strip().rstrip(".")
