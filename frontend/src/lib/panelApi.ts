@@ -249,6 +249,7 @@ export async function uploadProductImage(file: File): Promise<string> {
 export function resolveMediaUrl(url: string): string {
   if (!url) return "";
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  if (url.startsWith("/images/") || url.startsWith("/models/")) return url;
   return `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 

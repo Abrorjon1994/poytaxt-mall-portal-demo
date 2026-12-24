@@ -2,6 +2,11 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Fix Static `/images/*` Paths in Tenant Panel (`resolveMediaUrl`) (1.21.1)
+
+### Fixed
+- Updated `resolveMediaUrl()` in `frontend/src/lib/panelApi.ts` so Next.js static paths (`/images/*` and `/models/*`) are returned as-is instead of prepending Django's `API_BASE_URL`, fixing broken product thumbnails in `/panel/my-products`
+
 ## 2026-12-24 — Expanded Atrium Void, Tightly Sealed 3D Guardrails & Orthogonal Escalator Routes (1.21.0)
 
 ### Fixed
