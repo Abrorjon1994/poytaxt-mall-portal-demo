@@ -11,6 +11,16 @@ Rejected: <alternatives and why not>
 Revisit when: <the condition that would change it>
 -->
 
+## 2026-12-24 — Keep DRF TokenAuthentication in localStorage for portfolio demo
+Why: The Next.js frontend (Vercel) and Django API (Railway) run on separate origins. Using `HttpOnly; SameSite=Lax` cookies across different domains fails without either `SameSite=None; Secure` + full CSRF handling or a Next.js rewrite proxy. For the portfolio demo, keeping DRF `TokenAuthentication` in `localStorage` (`frontend/src/lib/panelApi.ts`) keeps deployment simple and reliable while relying on React escaping, short token rotation on logout, and strict backend RBAC/throttling.
+Rejected: Immediate migration to `HttpOnly` cookie auth (adds cross-origin CSRF complexity and requires rewriting auth flows and tests during Phase 5 ship prep).
+Revisit when: Moving to commercial production, or serving frontend and backend under the same domain/proxy — then switch to `HttpOnly; Secure; SameSite=Lax` cookies (or short-lived JWT + HttpOnly refresh cookie).
+
+## 2026-12-24 — Production HTTPS redirect exempts `/api/health/` and starts HSTS at 3600s
+Why: Railway terminates TLS at its edge proxy and may probe `/api/health/` over plain internal HTTP. Enabling `SECURE_SSL_REDIRECT = True` without `SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]` would return `301` instead of `200` and fail health checks. Starting `SECURE_HSTS_SECONDS` at `3600` (configurable via `DJANGO_HSTS_SECONDS`) with `INCLUDE_SUBDOMAINS=False` and `PRELOAD=False` prevents locking out misconfigured subdomains before the live custom domain is verified.
+Rejected: Setting `SECURE_HSTS_SECONDS=31536000` with `PRELOAD=True` on day one (irreversible/hard to undo if DNS or HTTPS is misconfigured); leaving `SECURE_SSL_REDIRECT=False` (fails `security.W008` and relies solely on proxy redirects).
+Revisit when: Live Railway + custom domain HTTPS has been verified stable for several days — then raise `DJANGO_HSTS_SECONDS` to `31536000` via Railway env var.
+
 ## 2026-12-19 — Hybrid Admin & Role-Based Cabinets (Next.js /panel + django-unfold)
 Why: Raw Django Admin is unsuitable for non-technical mall managers, tenants, and marketing analysts. Building a branded Next.js `/panel` with strict backend RBAC (Superadmin, Content Manager, Tenant, Analyst) + visual analytics delivers a modern SaaS experience, while adding `django-unfold` upgrades `/admin/` for developer back-office tasks.
 Rejected: Django Unfold alone (still feels like a DB CRUD admin for tenants and analysts); Next.js `/panel` without Unfold (leaves `/admin/` dated).

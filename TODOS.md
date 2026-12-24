@@ -1,6 +1,6 @@
 ## Now
-Phase 5 (Ship prep) — Latest release is `v1.21.4` (`6637a3b`): full mall portal, 3-floor 2D/3D maps with flush twin escalators & wide atrium, 6 Blender 3D boutiques, Telegram bot + Mini App + 1-click linking, Demo Click/Payme checkout, Hero live search, Jost typography, luxury motion system, 2-tier WebP images (`15/40` unique products), and 23/23 passing Django tests.
-Next: update `README.md` (`Run it locally`, demo logins, screenshots), then optionally deploy backend+bot on Railway and frontend on Vercel.
+Phase 5 (Ship prep) — Latest release is `v1.21.4` plus deploy/security hardening commits (`d6b25de`, `c5272a7`) and uncommitted SSL/HSTS + decision doc edits. All audit items are now resolved: `localStorage` DRF token documented for portfolio demo (`docs/decisions.md`), `SECURE_SSL_REDIRECT = True` with `/api/health/` exempt, and `SECURE_HSTS_SECONDS = 3600` (`DJANGO_HSTS_SECONDS`). 23/23 Django tests pass; `check --deploy` shows only expected `W005`/`W021`/`W009` (temp key).
+Next: commit security/decision changes, push repo + tags to GitHub, update `docs/DEPLOY.md` with R2/`CSRF_TRUSTED_ORIGINS`/`DJANGO_HSTS_SECONDS`, then deploy to Neon, Railway, Cloudflare R2, and Vercel.
 
 ## Open
 - [ ] Push repository and tags to GitHub (`git remote add origin <URL> && git push -u origin main --tags`)

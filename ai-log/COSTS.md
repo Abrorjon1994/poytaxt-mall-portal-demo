@@ -10,5 +10,7 @@
 | 2026-12-13 | Claude Code (cloud) / Claude Opus 5.5 | 1 | 0.6 | unknown | unknown | Brainstorm 1–2, TZ tahlili, PRD v0.2. Tokenlar bulut sessiyasida ko'rinmadi |
 | 2026-12-13 | Claude Code (cloud) / Claude Opus 5.5 | 1 | ~0.3 (07:58–08:17 UTC) | unknown | unknown | Telegram Mini App mockups, 3 yo'nalish |
 | 2026-12-24 | Antigravity | 4–5 | unknown | unknown | unknown | v1.18.0–v1.21.4: 2-tier WebP, role-gated bot + 1-click link, HeroSearch, Jost font, motion system, 2D/3D flush escalators & wide atrium, panel image fix, 15/40 unique products |
+| 2026-12-24 | Antigravity | 5 | ~0.6 (05:23–06:01) | unknown | unknown | Deploy architecture, Cloudflare R2 setup, deploy packages + settings + default_storage, DB health check, security audit, 3 medium fixes, GitHub Actions CI |
+| 2026-12-24 | Antigravity / Gemini Helium (Medium) | 5 | ~0.1 (06:02–06:06) | unknown | unknown | Remaining 2 audit items resolved: localStorage auth decision in `docs/decisions.md`, `SECURE_SSL_REDIRECT` (health exempt) + `SECURE_HSTS_SECONDS=3600` (`DJANGO_HSTS_SECONDS`) in `settings.py` & `.env.example`; 23/23 tests + `check --deploy` OK |
 
-**Jami:** ~0.9+ soat · unknown token · $unknown
+**Jami:** ~1.6+ soat · unknown token · $unknown
