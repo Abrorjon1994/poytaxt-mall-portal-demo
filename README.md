@@ -8,6 +8,7 @@
 - **Live Frontend:** https://poytaxt-mall-portal-demo.vercel.app
 - **Boshqaruv kabineti (`/panel`):** https://poytaxt-mall-portal-demo.vercel.app/panel *(4 ta rol: Admin, Kontent-menejer, Ijarachi, Analitik)*
 - **Telegram Mini App (`/mini`):** https://poytaxt-mall-portal-demo.vercel.app/mini
+- **Telegram bot:** [@malldemoportal_bot](https://t.me/malldemoportal_bot)
 - **Live API Health Check:** https://poytaxt-mall-portal-demo-production.up.railway.app/api/health/
 - **Texnik back-office (`/dev-console/`):** Django Unfold *(faqat `is_superuser` egasi uchun)*
 

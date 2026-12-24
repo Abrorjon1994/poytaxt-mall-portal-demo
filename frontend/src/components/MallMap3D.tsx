@@ -1015,14 +1015,16 @@ export function MallMap3D({
             const escX = -atriumW / 2 - 0.55;
             const escZ = escPairCenterZ[2];
             const corX = toWorldX(222);
+            const destNorth = routeZone.y < 320;
+            const walkZ = toWorldZ(destNorth ? 174 : 454);
             const endPt = pts[pts.length - 1];
             pts.splice(
               0,
               pts.length,
               new THREE.Vector3(escX, y, escZ),
               new THREE.Vector3(corX, y, escZ),
-              new THREE.Vector3(corX, y, toWorldZ(174)),
-              new THREE.Vector3(endPt.x, y, toWorldZ(174)),
+              new THREE.Vector3(corX, y, walkZ),
+              new THREE.Vector3(endPt.x, y, walkZ),
               endPt
             );
           } else if (routeFloorNum === 2) {
@@ -1042,7 +1044,16 @@ export function MallMap3D({
               endPt
             );
           } else if (routeFloorNum === 1) {
-            pts[0] = new THREE.Vector3(-atriumW / 2 - 0.4, y, escPairCenterZ[1]);
+            const escX = -atriumW / 2 - 0.55;
+            const escZ = escPairCenterZ[1];
+            const corX = toWorldX(222);
+            pts.splice(
+              0,
+              1,
+              new THREE.Vector3(escX, y, escZ),
+              new THREE.Vector3(corX, y, escZ),
+              new THREE.Vector3(corX, y, toWorldZ(454))
+            );
           }
         }
 

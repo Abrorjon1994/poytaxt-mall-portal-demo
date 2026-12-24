@@ -10,6 +10,7 @@ Savdo markazi tashrifchilari, do'kon egalari, savdo markazi egalari va kontent-m
 - Jonli sayt: https://poytaxt-mall-portal-demo.vercel.app
 - Boshqaruv kabineti (`/panel`): https://poytaxt-mall-portal-demo.vercel.app/panel
 - Telegram Mini App (`/mini`): https://poytaxt-mall-portal-demo.vercel.app/mini
+- Telegram bot: https://t.me/malldemoportal_bot (`@malldemoportal_bot`)
 - Live API Health Check: https://poytaxt-mall-portal-demo-production.up.railway.app/api/health/
 - Repo: https://github.com/Abrorjon1994/poytaxt-mall-portal-demo
 - Dizayn (mockuplar): `docs/design/`
