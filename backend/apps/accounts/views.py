@@ -1,5 +1,7 @@
+import secrets
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -17,7 +19,7 @@ from apps.directory.models import Product, ProductImage, Promotion, Store
 from apps.directory.serializers import ProductBriefSerializer
 from apps.moderation.models import AuditLog, ModerationRequest
 
-from .models import UserProfile, get_user_role
+from .models import TelegramLinkToken, UserProfile, get_user_role
 from .permissions import IsContentManagerOrAdmin, IsSuperAdmin, IsTenant
 from .serializers import (
     AuditLogSerializer,
@@ -117,6 +119,50 @@ class ProfileUpdateView(APIView):
             profile.save(update_fields=["telegram_id"])
 
         return Response(CurrentUserSerializer(user).data)
+
+
+class TelegramLinkTokenView(APIView):
+    """Generate a 10-minute one-time deep-link token to connect Telegram in 1 click."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        now = timezone.now()
+        TelegramLinkToken.objects.filter(user=request.user, used_at__isnull=True).delete()
+        raw = secrets.token_urlsafe(12).replace("-", "").replace("_", "")[:18]
+        expires_at = now + timedelta(minutes=10)
+        obj = TelegramLinkToken.objects.create(
+            user=request.user,
+            token=raw,
+            expires_at=expires_at,
+        )
+        bot_username = getattr(settings, "TELEGRAM_BOT_USERNAME", "")
+        deep_link = (
+            f"https://t.me/{bot_username}?start=link_{obj.token}" if bot_username else ""
+        )
+        return Response(
+            {
+                "token": obj.token,
+                "deep_link": deep_link,
+                "command": f"/start link_{obj.token}",
+                "expires_at": expires_at.isoformat(),
+                "bot_username": bot_username,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class TelegramUnlinkView(APIView):
+    """Disconnect the linked Telegram account from the authenticated user."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request):
+        profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        profile.telegram_id = None
+        profile.save(update_fields=["telegram_id"])
+        TelegramLinkToken.objects.filter(user=request.user, used_at__isnull=True).delete()
+        return Response(CurrentUserSerializer(request.user).data)
 
 
 class ChangePasswordView(APIView):

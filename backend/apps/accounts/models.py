@@ -52,3 +52,23 @@ def get_user_role(user) -> str:
     if profile is not None:
         return profile.role
     return ""
+
+
+class TelegramLinkToken(models.Model):
+    """Short-lived one-time token for verified 1-click Telegram account linking."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="telegram_link_tokens",
+    )
+    token = models.CharField(max_length=48, unique=True, db_index=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"LinkToken({self.user.username}, used={bool(self.used_at)})"

@@ -136,3 +136,4 @@ UNFOLD = {
 
 PUBLIC_WEB_URL = os.getenv("PUBLIC_WEB_URL", "http://localhost:3000").rstrip("/")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")

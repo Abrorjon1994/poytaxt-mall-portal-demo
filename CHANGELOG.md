@@ -2,6 +2,14 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Hero Live Search Dropdown, Spotlight Promo Band, 1-Click Telegram Link & 4 Unique WebP Sets (1.19.0)
+
+### Added
+- **Hero Live Search Dropdown** (`frontend/src/components/HeroSearch.tsx`): debounced 250ms autocomplete grouping **Do'konlar**, **Mahsulotlar** (with WebP thumbs & prices), and **Aksiyalar**, text highlighting, empty-state suggestions, keyboard navigation (`↑`/`↓`/`Enter`/`Esc`), and non-clipping hero container (`overflow-visible`)
+- **Spotlight Promotions UI/UX & Background Rhythm** (`PromoCard.tsx`, `page.tsx`): elevated champagne band (`#F2EBE0`) with subtle radial glow behind `Amaldagi aksiyalar`, high-contrast crimson-terracotta discount badge (`#B43E2B`), urgency countdown pill (`N kun qoldi`), luxury top accent stripe, hover lift, and `Aksiyani ko'rish →` CTA button
+- **1-Click Verified Telegram Account Linking & Unlinking** (`TelegramLinkToken` via `accounts.0003_telegramlinktoken`, `POST /api/auth/telegram/link-token/`, `DELETE /api/auth/telegram/unlink/`, bot `/start link_<token>` handler, and `/panel/settings` card replacing manual numeric ID entry)
+- **4 new unique 2-tier WebP image sets** (`sportline-sneakers`, `silk-road-coffee`, `silk-blouse`, `almond-croissant` — `*.thumb.webp` 9–25 KB + `*.full.webp` 53–119 KB) wired to *SportLine* promo banner and matching products
+
 ## 2026-12-24 — 2-Tier WebP Images, Role-Gated Bot Menu, Demo Bot Payments & Performance Headers (1.18.0)
 
 ### Added

@@ -1,10 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound, Save } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, KeyRound, Link2, RefreshCw, Save, Unlink } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PanelShell } from "@/components/PanelShell";
-import { changePassword, updateProfile, type PanelUser } from "@/lib/panelApi";
+import {
+  changePassword,
+  createTelegramLinkToken,
+  getCurrentUser,
+  unlinkTelegram,
+  updateProfile,
+  type PanelUser,
+  type TelegramLinkResponse,
+} from "@/lib/panelApi";
 
 function SettingsBody({ user }: { user: PanelUser }) {
   const { lang } = useLanguage();
@@ -12,12 +20,16 @@ function SettingsBody({ user }: { user: PanelUser }) {
 
   const [fullName, setFullName] = useState(user.full_name);
   const [email, setEmail] = useState(user.email || "");
-  const [telegramId, setTelegramId] = useState(
-    user.telegram_id ? String(user.telegram_id) : ""
-  );
   const [profileMsg, setProfileMsg] = useState("");
   const [profileErr, setProfileErr] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+
+  const [linkedTgId, setLinkedTgId] = useState<number | null>(user.telegram_id);
+  const [linkData, setLinkData] = useState<TelegramLinkResponse | null>(null);
+  const [tgBusy, setTgBusy] = useState(false);
+  const [tgMsg, setTgMsg] = useState("");
+  const [tgErr, setTgErr] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -31,26 +43,69 @@ function SettingsBody({ user }: { user: PanelUser }) {
     setProfileMsg("");
     setProfileErr("");
     try {
-      const cleanedTg = telegramId.trim();
-      const tgPayload = cleanedTg ? Number(cleanedTg) : null;
-      if (cleanedTg && (!Number.isInteger(tgPayload) || (tgPayload ?? 0) <= 0)) {
-        setProfileErr(
-          ru
-            ? "Telegram ID должен быть положительным числом."
-            : "Telegram ID musbat son bo'lishi kerak."
-        );
-        return;
-      }
-      await updateProfile({
-        full_name: fullName,
-        email,
-        telegram_id: tgPayload,
-      });
+      await updateProfile({ full_name: fullName, email });
       setProfileMsg(ru ? "Профиль сохранён." : "Profil ma'lumotlari saqlandi.");
     } catch (err) {
       setProfileErr(err instanceof Error ? err.message : "Error");
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const onStartTelegramLink = async () => {
+    setTgBusy(true);
+    setTgMsg("");
+    setTgErr("");
+    try {
+      const data = await createTelegramLinkToken();
+      setLinkData(data);
+    } catch (err) {
+      setTgErr(err instanceof Error ? err.message : "Error");
+    } finally {
+      setTgBusy(false);
+    }
+  };
+
+  const onRefreshTelegramStatus = async () => {
+    setTgBusy(true);
+    setTgErr("");
+    try {
+      const fresh = await getCurrentUser();
+      setLinkedTgId(fresh.telegram_id);
+      if (fresh.telegram_id) {
+        setLinkData(null);
+        setTgMsg(ru ? "Telegram успешно привязан!" : "Telegram muvaffaqiyatli ulandi!");
+      }
+    } catch (err) {
+      setTgErr(err instanceof Error ? err.message : "Error");
+    } finally {
+      setTgBusy(false);
+    }
+  };
+
+  const onUnlinkTelegram = async () => {
+    setTgBusy(true);
+    setTgMsg("");
+    setTgErr("");
+    try {
+      await unlinkTelegram();
+      setLinkedTgId(null);
+      setLinkData(null);
+      setTgMsg(ru ? "Telegram отвязан." : "Telegram uzildi.");
+    } catch (err) {
+      setTgErr(err instanceof Error ? err.message : "Error");
+    } finally {
+      setTgBusy(false);
+    }
+  };
+
+  const onCopyCommand = async (cmd: string) => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore
     }
   };
 
@@ -82,10 +137,133 @@ function SettingsBody({ user }: { user: PanelUser }) {
         </h1>
         <p className="mt-1 text-sm text-[var(--ink-muted)]">
           {ru
-            ? "Обновите имя, email или пароль вашей учётной записи."
-            : "Ismingiz, emailingiz yoki parolingizni shu yerdan yangilashingiz mumkin."}
+            ? "Обновите имя, email, привязку Telegram или пароль вашей учётной записи."
+            : "Ismingiz, emailingiz, Telegram ulanishi yoki parolingizni shu yerdan boshqaring."}
         </p>
       </div>
+
+      {/* 1-Click Telegram Link Section */}
+      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--ink)]">
+              {ru ? "Привязка Telegram-бота" : "Telegram botga ulash"}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--ink-muted)]">
+              {ru
+                ? "Подключите свой Telegram в 1 клик, чтобы получать рабочий статус по команде /ijarachi или /staff."
+                : "ID raqam yozmasdan 1 klikda ulang — botda /ijarachi yoki /staff orqali ishchi ma'lumotlarni ko'rasiz."}
+            </p>
+          </div>
+          {linkedTgId ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {ru ? `Подключён (ID: ${linkedTgId})` : `Ulangan (ID: ${linkedTgId})`}
+            </span>
+          ) : (
+            <span className="inline-flex items-center rounded-full bg-[var(--bg)] px-3 py-1 text-xs font-medium text-[var(--ink-muted)]">
+              {ru ? "Не подключён" : "Ulanmagan"}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {linkedTgId ? (
+            <>
+              <button
+                type="button"
+                disabled={tgBusy}
+                onClick={() => void onStartTelegramLink()}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--copper)] disabled:opacity-60"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {ru ? "Сменить Telegram" : "Boshqa Telegram'ga ulash"}
+              </button>
+              <button
+                type="button"
+                disabled={tgBusy}
+                onClick={() => void onUnlinkTelegram()}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 transition-colors hover:bg-rose-100 disabled:opacity-60"
+              >
+                <Unlink className="h-3.5 w-3.5" />
+                {ru ? "Отвязать" : "Uzish"}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={tgBusy}
+              onClick={() => void onStartTelegramLink()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#229ED9] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1B8AC0] disabled:opacity-60"
+            >
+              <Link2 className="h-4 w-4" />
+              {ru ? "Подключить Telegram" : "Telegram'ga ulash"}
+            </button>
+          )}
+        </div>
+
+        {linkData && (
+          <div className="mt-4 space-y-3 rounded-2xl border border-[#CBE7F6] bg-[#F2FAFE] p-4">
+            <p className="text-sm font-medium text-[var(--ink)]">
+              {ru
+                ? "Одноразовая ссылка создана (действует 10 минут):"
+                : "Bir martalik ulash kodi yaratildi (10 daqiqa amal qiladi):"}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {linkData.deep_link && (
+                <a
+                  href={linkData.deep_link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#229ED9] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B8AC0]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  {ru ? "Открыть Telegram и нажать Start" : "Telegram'ni ochish va Start bosish"}
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => void onCopyCommand(linkData.command)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[#229ED9]"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {copied
+                  ? ru
+                    ? "Скопировано"
+                    : "Nusxalandi"
+                  : linkData.command}
+              </button>
+              <button
+                type="button"
+                disabled={tgBusy}
+                onClick={() => void onRefreshTelegramStatus()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50 disabled:opacity-60"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {ru ? "Проверить статус" : "Holatni yangilash"}
+              </button>
+            </div>
+            {!linkData.deep_link && (
+              <p className="text-xs text-[var(--ink-muted)]">
+                {ru
+                  ? "Отправьте скопированную команду нашему боту в Telegram, затем нажмите «Проверить статус»."
+                  : "Yuqoridagi buyruqni nusxalab Telegram botga yuboring, so'ng «Holatni yangilash» ni bosing."}
+              </p>
+            )}
+          </div>
+        )}
+
+        {tgErr && (
+          <p className="mt-3 rounded-xl bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-800">
+            {tgErr}
+          </p>
+        )}
+        {tgMsg && (
+          <p className="mt-3 rounded-xl bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-800">
+            {tgMsg}
+          </p>
+        )}
+      </section>
 
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
         <h2 className="text-base font-semibold text-[var(--ink)]">
@@ -110,23 +288,6 @@ function SettingsBody({ user }: { user: PanelUser }) {
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)]"
             />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="block text-sm font-medium text-[var(--ink-muted)]">
-              Telegram ID ({ru ? "необязательно" : "ixtiyoriy"})
-            </label>
-            <input
-              inputMode="numeric"
-              placeholder="123456789"
-              value={telegramId}
-              onChange={(e) => setTelegramId(e.target.value.replace(/[^\d]/g, ""))}
-              className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)]"
-            />
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              {ru
-                ? "Узнайте ID в боте командой /ijarachi или /staff. Привязка открывает рабочий статус в Telegram."
-                : "ID raqamni botda /ijarachi yoki /staff buyrug'i orqali oling. Bog'langach Telegram orqali ishchi ma'lumotlar ochiladi."}
-            </p>
           </div>
           {profileErr && (
             <p className="sm:col-span-2 rounded-xl bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-800">

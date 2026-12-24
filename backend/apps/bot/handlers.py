@@ -19,6 +19,7 @@ from .services import (
     build_map_url,
     build_payment_url,
     build_product_url,
+    consume_telegram_link_token,
     count_store_products,
     create_bot_order,
     find_order_by_code,
@@ -118,8 +119,20 @@ def _store_card_text(store: Store, lang: Lang, query: str | None = None) -> str:
 async def cmd_start(message: Message) -> None:
     user_id = message.from_user.id if message.from_user else None
     lang = _lang(user_id)
-    # Deep-link support: /start order_PX-1001
+    # Deep-link support: /start link_<token> (1-click Telegram account linking)
     parts = (message.text or "").split(maxsplit=1)
+    if len(parts) == 2 and parts[1].startswith("link_") and user_id:
+        raw_token = parts[1].replace("link_", "", 1).strip()
+        _ok, reply_text = await sync_to_async(consume_telegram_link_token)(
+            raw_token, user_id, lang
+        )
+        await message.answer(
+            reply_text,
+            reply_markup=_main_keyboard(lang),
+            parse_mode="HTML",
+        )
+        return
+    # Deep-link support: /start order_PX-1001
     if len(parts) == 2 and parts[1].startswith("order_"):
         code = parts[1].replace("order_", "", 1)
         order = await sync_to_async(find_order_by_code)(code)

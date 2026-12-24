@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, Clock, Search } from "lucide-react";
+import { ArrowRight, Clock, Flame } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { HeroSearch } from "@/components/HeroSearch";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PromoCard } from "@/components/PromoCard";
 import { StoreCard } from "@/components/StoreCard";
@@ -19,9 +19,8 @@ import {
 import { pickText } from "@/lib/i18n";
 
 export default function HomePage() {
-  const router = useRouter();
   const { lang, t } = useLanguage();
-  const [query, setQuery] = useState("");
+  const ru = lang === "ru";
   const [categories, setCategories] = useState<Category[]>([]);
   const [promos, setPromos] = useState<Promotion[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
@@ -51,25 +50,21 @@ export default function HomePage() {
     void loadData();
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = query.trim();
-    router.push(trimmed ? `/stores?q=${encodeURIComponent(trimmed)}` : "/stores");
-  };
-
   return (
-    <div className="space-y-10 sm:space-y-12">
-      {/* Hero Section (ready for looping background <video poster={HERO_IMAGE}> later) */}
-      <section className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[#1A212F] p-6 sm:p-10 md:p-14">
-        <img
-          src="/images/hero-mall.full.webp"
-          alt="Poytaxt Savdo Majmuasi"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#131823]/88 via-[#1A212F]/70 to-[#1A212F]/35"
-        />
+    <div className="space-y-12 sm:space-y-14">
+      {/* Hero Section (overflow-visible so Live Search dropdown never clips) */}
+      <section className="relative z-20 rounded-3xl border border-[var(--border)] bg-[#1A212F] p-6 shadow-md sm:p-10 md:p-14">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
+          <img
+            src="/images/hero-mall.full.webp"
+            alt="Poytaxt Savdo Majmuasi"
+            className="h-full w-full object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#131823]/88 via-[#1A212F]/70 to-[#1A212F]/35"
+          />
+        </div>
 
         <div className="relative z-10">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium uppercase tracking-[0.14em] text-white/80">
@@ -87,32 +82,7 @@ export default function HomePage() {
             {t.heroDesc}
           </p>
 
-          {/* Immediately visible search bar */}
-          <form
-            onSubmit={handleSearch}
-            className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center"
-          >
-            <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-white/25 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm focus-within:border-[var(--copper)] focus-within:bg-white">
-              <Search
-                className="h-5 w-5 shrink-0 text-[var(--ink-muted)]"
-                strokeWidth={1.7}
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t.searchPlaceholder}
-                aria-label={t.searchPlaceholder}
-                className="min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none sm:text-base"
-              />
-            </label>
-            <button
-              type="submit"
-              className="cursor-pointer rounded-2xl bg-[var(--copper)] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[var(--copper-hover)] sm:shrink-0"
-            >
-              {t.searchButton}
-            </button>
-          </form>
+          <HeroSearch />
         </div>
       </section>
 
@@ -156,7 +126,7 @@ export default function HomePage() {
                 <Link
                   key={cat.id}
                   href={`/stores?category=${encodeURIComponent(cat.slug)}`}
-                  className="group flex min-w-0 flex-col items-start justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--copper-soft)]"
+                  className="group flex min-w-0 flex-col items-start justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--copper-soft)] hover:shadow-md"
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--copper-soft)] text-[var(--copper)] transition-colors group-hover:bg-[var(--copper-tint)]">
                     <CategoryIcon name={cat.icon} className="h-5 w-5" />
@@ -174,35 +144,50 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Active Promotions */}
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
-              {t.promosTitle}
-            </h2>
-            <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-              {t.promosSubtitle}
-            </p>
-          </div>
-          <Link
-            href="/promos"
-            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--copper)] hover:underline"
-          >
-            {t.seeAll}
-            <ArrowRight className="h-4 w-4" strokeWidth={1.7} />
-          </Link>
-        </div>
+      {/* Active Promotions — highlighted champagne band for editorial contrast */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#E2D6C5] bg-[#F2EBE0] p-6 shadow-sm sm:p-8 md:p-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#D8A56A]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#B43E2B]/10 blur-3xl"
+        />
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {loading
-            ? Array.from({ length: 3 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-48 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
-                />
-              ))
-            : promos.map((promo) => <PromoCard key={promo.id} promo={promo} />)}
+        <div className="relative z-10 space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B43E2B]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#9A3423]">
+                <Flame className="h-3.5 w-3.5 text-[#B43E2B]" strokeWidth={2} />
+                {ru ? "Горячие предложения" : "Dolzarb chegirmalar"}
+              </span>
+              <h2 className="mt-2 font-display text-3xl font-medium text-[var(--ink)] sm:text-4xl">
+                {t.promosTitle}
+              </h2>
+              <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                {t.promosSubtitle}
+              </p>
+            </div>
+            <Link
+              href="/promos"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4C5B1] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink)] shadow-sm transition-colors hover:border-[#B43E2B]/40 hover:text-[#9A3423]"
+            >
+              {t.seeAll}
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {loading
+              ? Array.from({ length: 3 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-72 animate-pulse rounded-2xl border border-[#E2D6C5] bg-white/80"
+                  />
+                ))
+              : promos.map((promo) => <PromoCard key={promo.id} promo={promo} />)}
+          </div>
         </div>
       </section>
 

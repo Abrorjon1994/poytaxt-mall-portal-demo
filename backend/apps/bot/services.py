@@ -615,3 +615,53 @@ def submit_tenant_moderation(
         payload_json={"message": cleaned, "source": "telegram_bot"},
         status=ModerationRequest.Status.PENDING,
     )
+
+
+def consume_telegram_link_token(raw_token: str, telegram_id: int, lang: Lang = "uz") -> tuple[bool, str]:
+    """Verify a one-time link token from /start link_<token> and bind telegram_id."""
+    from django.utils import timezone
+    from apps.accounts.models import TelegramLinkToken, UserProfile
+
+    cleaned = raw_token.strip()
+    if not cleaned:
+        return (
+            False,
+            "Неверная ссылка привязки." if lang == "ru" else "Ulash havolasi noto'g'ri.",
+        )
+    token_obj = (
+        TelegramLinkToken.objects.select_related("user")
+        .filter(token=cleaned, used_at__isnull=True)
+        .first()
+    )
+    if not token_obj or token_obj.expires_at < timezone.now():
+        return (
+            False,
+            "Ссылка устарела или уже использована. Создайте новую в /panel/settings."
+            if lang == "ru"
+            else "Ulash havolasi eskirgan yoki ishlatilgan. /panel/settings da yangisini yarating.",
+        )
+
+    other = UserProfile.objects.exclude(user=token_obj.user).filter(telegram_id=telegram_id).first()
+    if other:
+        other.telegram_id = None
+        other.save(update_fields=["telegram_id"])
+
+    profile, _ = UserProfile.objects.get_or_create(user=token_obj.user)
+    profile.telegram_id = telegram_id
+    profile.save(update_fields=["telegram_id"])
+
+    token_obj.used_at = timezone.now()
+    token_obj.save(update_fields=["used_at"])
+
+    username = token_obj.user.username
+    if lang == "ru":
+        return (
+            True,
+            f"✅ Telegram успешно привязан к аккаунту <b>{username}</b>!\n"
+            "Теперь команда /ijarachi или /staff покажет вашу рабочую сводку.",
+        )
+    return (
+        True,
+        f"✅ Telegram <b>{username}</b> kabinetiga muvaffaqiyatli ulandi!\n"
+        "Endi /ijarachi yoki /staff buyrug'i orqali ishchi ma'lumotlarni ko'rishingiz mumkin.",
+    )

@@ -203,6 +203,26 @@ export function changePassword(payload: {
   });
 }
 
+export interface TelegramLinkResponse {
+  token: string;
+  deep_link: string;
+  command: string;
+  expires_at: string;
+  bot_username: string;
+}
+
+export function createTelegramLinkToken(): Promise<TelegramLinkResponse> {
+  return authFetch<TelegramLinkResponse>("/api/auth/telegram/link-token/", {
+    method: "POST",
+  });
+}
+
+export function unlinkTelegram(): Promise<PanelUser> {
+  return authFetch<PanelUser>("/api/auth/telegram/unlink/", {
+    method: "DELETE",
+  });
+}
+
 export async function uploadProductImage(file: File): Promise<string> {
   const token = getSavedToken();
   const form = new FormData();
