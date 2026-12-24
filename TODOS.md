@@ -1,15 +1,12 @@
 ## Now
-Phase 5 (Ship prep) — Latest release is `v1.21.4` plus deploy/security hardening commits (`d6b25de`, `c5272a7`) and uncommitted SSL/HSTS + decision doc edits. All audit items are now resolved: `localStorage` DRF token documented for portfolio demo (`docs/decisions.md`), `SECURE_SSL_REDIRECT = True` with `/api/health/` exempt, and `SECURE_HSTS_SECONDS = 3600` (`DJANGO_HSTS_SECONDS`). 23/23 Django tests pass; `check --deploy` shows only expected `W005`/`W021`/`W009` (temp key).
-Next: commit security/decision changes, push repo + tags to GitHub, update `docs/DEPLOY.md` with R2/`CSRF_TRUSTED_ORIGINS`/`DJANGO_HSTS_SECONDS`, then deploy to Neon, Railway, Cloudflare R2, and Vercel.
+Phase 6 (Reflect) — Phase 5 (Ship) is complete! Live portal (`https://poytaxt-mall-portal-demo.vercel.app`), RBAC cabinet (`/panel` with 4 reviewer demo roles and owner superuser hidden), Telegram Mini App (`/mini`), Railway API + bot worker, Neon PostgreSQL, Cloudflare R2, and GitHub Actions CI are all live and verified (24/24 Django tests, `next build` 27/27).
+Next: fill `PORTFOLIO.md` in your own words, run `prompt_stats.py` to update `ai-log/PROGRESS.md`, and submit to Mohirdev with the live URLs and private reviewer credentials.
 
 ## Open
-- [ ] Push repository and tags to GitHub (`git remote add origin <URL> && git push -u origin main --tags`)
-- [ ] Deploy backend + bot on Railway, PostgreSQL on Neon, frontend on Vercel (`docs/DEPLOY.md`)
-- [ ] Add live URL and screenshots to `README.md`
 - [ ] Fill `PORTFOLIO.md` in your own words (Phase 6 Reflect)
+- [ ] Take 1–2 `/dev-console/` screenshots for the submission note
 
 ## Phases
-- [ ] 5. Ship: live URL, docs/DEPLOY.md with rollback steps
 - [ ] 6. Reflect: PORTFOLIO.md, ai-log/PROGRESS.md
 
 ## Done
@@ -36,3 +33,4 @@ Next: commit security/decision changes, push repo + tags to GitHub, update `docs
 - [x] Products catalog, events, feedback, Telegram Mini App, guest checkout, `#PX-XXXXX` tracking, Demo Click/Payme + auto-refund, in-chat bot ordering (1.17.0)
 - [x] 2-tier WebP images, role-gated bot menu, GZip + immutable cache headers (1.18.0)
 - [x] Hero live search dropdown, spotlight promo band, 1-click Telegram link/unlink, Jost typography, scroll-reveal motion system, flush 2D/3D escalators & wider atrium, panel `/images/*` fix, 15/40 unique product WebP sets (1.21.4)
+- [x] Phase 5 Ship: GitHub push + CI, Neon PostgreSQL, Cloudflare R2, Railway API + bot worker, Vercel live deploy, `/panel` RBAC hardening (owner superuser hidden, non-superuser Admin), show password + remember me, Unfold `UserAdmin` inline, live URLs in `README.md` (1.21.4)

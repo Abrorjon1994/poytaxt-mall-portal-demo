@@ -12,5 +12,6 @@
 | 2026-12-24 | Antigravity | 4–5 | unknown | unknown | unknown | v1.18.0–v1.21.4: 2-tier WebP, role-gated bot + 1-click link, HeroSearch, Jost font, motion system, 2D/3D flush escalators & wide atrium, panel image fix, 15/40 unique products |
 | 2026-12-24 | Antigravity | 5 | ~0.6 (05:23–06:01) | unknown | unknown | Deploy architecture, Cloudflare R2 setup, deploy packages + settings + default_storage, DB health check, security audit, 3 medium fixes, GitHub Actions CI |
 | 2026-12-24 | Antigravity / Gemini Helium (Medium) | 5 | ~0.1 (06:02–06:06) | unknown | unknown | Remaining 2 audit items resolved: localStorage auth decision in `docs/decisions.md`, `SECURE_SSL_REDIRECT` (health exempt) + `SECURE_HSTS_SECONDS=3600` (`DJANGO_HSTS_SECONDS`) in `settings.py` & `.env.example`; 23/23 tests + `check --deploy` OK |
+| 2026-12-24 | Antigravity / Gemini Helium (Medium) | 5 | ~0.9 (06:07–11:00, hands-on deploy) | unknown | unknown | Phase 5 Ship complete: updated `docs/DEPLOY.md`, pushed repo + tags to GitHub (CI green), deployed Neon + R2 + Railway API & bot + Vercel frontend, fixed `healthcheck.railway.app` host, verified live site in browser, restricted Admin creation to owner superuser & hid owner from list, added show password + remember me, fixed Unfold `UserAdmin` + `Admin` label, updated `README.md` live URLs (24/24 tests OK) |
 
-**Jami:** ~1.6+ soat · unknown token · $unknown
+**Jami:** ~2.5+ soat · unknown token · $unknown

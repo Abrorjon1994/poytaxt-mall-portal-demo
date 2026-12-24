@@ -4,8 +4,12 @@
 
 ## Holat
 
-- **Versiya:** `1.0.0` (To'liq MVP + **3D interaktiv 3 qavatli bino `/map-3d`**, 2D SVG xarita + QR, Telegram bot, 4 ta rol kabineti, WebP mahsulot rasmlari va `/dev-console/` tayyor! Keyingi qadam: Blender `.glb` individual do'konlar + 360° sfera + dron video)
-- **Live URL:** _(deploy qilingach shu yerga qo'shiladi)_
+- **Versiya:** `1.21.4` (Phase 5 Ship tugallandi — Vercel + Railway + Neon PostgreSQL + Cloudflare R2 + GitHub Actions CI jonli ishlamoqda)
+- **Live Frontend:** https://poytaxt-mall-portal-demo.vercel.app
+- **Boshqaruv kabineti (`/panel`):** https://poytaxt-mall-portal-demo.vercel.app/panel *(4 ta rol: Admin, Kontent-menejer, Ijarachi, Analitik)*
+- **Telegram Mini App (`/mini`):** https://poytaxt-mall-portal-demo.vercel.app/mini
+- **Live API Health Check:** https://poytaxt-mall-portal-demo-production.up.railway.app/api/health/
+- **Texnik back-office (`/dev-console/`):** Django Unfold *(faqat `is_superuser` egasi uchun)*
 
 ## Asosiy imkoniyatlar (MVP)
 
