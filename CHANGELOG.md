@@ -2,6 +2,11 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Add 3-Angle WebP Gallery for Retro Sneaker Classic 88 (1.21.4)
+
+### Added
+- Converted and attached 3-angle 2-tier WebP gallery (`retro-sneaker`, `retro-sneaker-2`, `retro-sneaker-3`) to product `#13` (`Retro oq krossovka Classic 88`) — `15/40` products now have unique images
+
 ## 2026-12-24 — Add 3-Angle WebP Gallery for Italian Oxford Dress Shoes (1.21.3)
 
 ### Added
