@@ -32,7 +32,8 @@
 }
 
 .font-display {
-  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-family: var(--font-jost), "Jost", system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
   font-variant-numeric: lining-nums tabular-nums;
 }
 

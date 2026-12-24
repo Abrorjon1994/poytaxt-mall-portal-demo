@@ -4,12 +4,15 @@ export function pickText(lang: Lang, uz: string, ru: string): string {
   return lang === "ru" ? ru || uz : uz || ru;
 }
 
+const MONTHS_UZ = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"];
+const MONTHS_RU = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
 export function formatShortDate(iso: string, lang: Lang): string {
   try {
-    return new Intl.DateTimeFormat(lang === "ru" ? "ru-RU" : "uz-UZ", {
-      day: "numeric",
-      month: "short",
-    }).format(new Date(iso));
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+    const months = lang === "ru" ? MONTHS_RU : MONTHS_UZ;
+    return `${d.getDate()}-${months[d.getMonth()]}`;
   } catch {
     return iso.slice(0, 10);
   }

@@ -2,6 +2,12 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Replace Cormorant Serif with Clean Jost Sans & Fix `M01` Date Locale Bug (1.20.1)
+
+### Fixed
+- Replaced `Cormorant Garamond` globally with clean, easy-to-read `Jost` sans-serif (`layout.tsx`, `globals.css`, `PromoCard.tsx`) so headings and promo titles are crisp and comfortable to read
+- Fixed Uzbek short date formatting (`M01 2 gacha` → `2-yan gacha`) using explicit UZ/RU month abbreviations in `frontend/src/lib/i18n.ts`
+
 ## 2026-12-24 — Tasteful Luxury Motion System, Scroll-Reveal, Ken Burns Hero & Cart Pop (1.20.0)
 
 ### Added

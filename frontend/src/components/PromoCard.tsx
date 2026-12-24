@@ -75,7 +75,7 @@ export function PromoCard({ promo }: { promo: Promotion }) {
         </Link>
 
         <div className="p-5 pb-0">
-          <h3 className="font-display text-2xl font-medium leading-tight text-[var(--ink)] transition-colors group-hover:text-[#9A3423]">
+          <h3 className="text-lg font-semibold leading-snug tracking-tight text-[var(--ink)] transition-colors group-hover:text-[#9A3423]">
             {title}
           </h3>
           {desc && (
