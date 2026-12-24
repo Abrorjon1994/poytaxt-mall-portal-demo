@@ -2,6 +2,12 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Fix White Gap Above Promo Card Images & Equal Card Heights (1.20.2)
+
+### Fixed
+- Pinned the top accent stripe absolutely (`absolute inset-x-0 top-0 z-10 h-1`) in `PromoCard.tsx` so Flexbox `justify-between` no longer creates a white gap between the frame and photo when sibling descriptions wrap to different line counts
+- Added `h-full` to `PromoCard.tsx` and `StoreCard.tsx` so every card row aligns evenly
+
 ## 2026-12-24 — Replace Cormorant Serif with Clean Jost Sans & Fix `M01` Date Locale Bug (1.20.1)
 
 ### Fixed

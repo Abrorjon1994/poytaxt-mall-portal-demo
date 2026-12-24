@@ -14,7 +14,7 @@ export function StoreCard({ store }: { store: Store }) {
   const imageSrc = store.cover_url || getCategoryImage(store.category.slug);
 
   return (
-    <article className="group flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--copper-soft)]">
+    <article className="group flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--copper-soft)]">
       <div>
         <Link
           href={`/stores/${store.slug}`}

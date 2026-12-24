@@ -33,11 +33,11 @@ export function PromoCard({ promo }: { promo: Promotion }) {
       : t.validUntil(formatShortDate(promo.ends_at, lang));
 
   return (
-    <article className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#DFD2C0] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#B43E2B]/40 hover:shadow-xl">
-      {/* Subtle luxury top accent stripe */}
+    <article className="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#DFD2C0] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#B43E2B]/40 hover:shadow-xl">
+      {/* Subtle luxury top accent stripe pinned flush above the photo */}
       <div
         aria-hidden="true"
-        className="h-1 w-full bg-gradient-to-r from-[#B43E2B] via-[var(--copper)] to-[#D8A56A]"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-[#B43E2B] via-[var(--copper)] to-[#D8A56A]"
       />
 
       <div>
