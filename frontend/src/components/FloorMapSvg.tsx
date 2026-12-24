@@ -63,8 +63,27 @@ export function FloorMapSvg({
 
   const routePath = useMemo(() => {
     if (!showRoute || !selectedZone) return [];
-    return findNearestShortestPath(layout, selectedZone.doorNodeId, startNodeId);
-  }, [layout, showRoute, selectedZone, startNodeId]);
+    const base = findNearestShortestPath(layout, selectedZone.doorNodeId, startNodeId);
+    if (base.length <= 1) return base;
+    // Align 2D escalator start/exit with the exact 3D open escalator landing bridges
+    if (base[0].id === "escalator") {
+      if (floorNumber === 2) {
+        return [
+          { id: "escalator", x: 662, y: 359 },
+          { id: "esc-e-walk", x: 738, y: 359 },
+          ...base.slice(1),
+        ];
+      }
+      if (floorNumber === 3) {
+        return [
+          { id: "escalator", x: 298, y: 281 },
+          { id: "esc-w-walk", x: 222, y: 281 },
+          ...base.slice(1),
+        ];
+      }
+    }
+    return base;
+  }, [layout, showRoute, selectedZone, startNodeId, floorNumber]);
 
   const distanceMeters = useMemo(
     () => (routePath.length > 1 ? pathDistanceMeters(routePath) : 0),
@@ -182,44 +201,97 @@ export function FloorMapSvg({
               fillOpacity="0.65"
             />
 
-            {/* Open sunlit Central Atrium (EMPTY — no lifts or WC inside!) */}
+            {/* Open sunlit Central Atrium (matches 3D atriumW=336, atriumD=156) */}
             <rect
               x="312"
               y="222"
               width="336"
               height="156"
-              rx="78"
+              rx="18"
               fill="#FFFFFF"
-              stroke="#D5C6BF"
+              stroke="#C9B9B0"
               strokeWidth="1.5"
-              strokeDasharray="6 6"
             />
-            {/* Subtle skylight grid hint lines inside atrium */}
-            <line x1="480" y1="226" x2="480" y2="374" stroke="#EFE7E3" strokeWidth="1" />
-            <line x1="322" y1="300" x2="638" y2="300" stroke="#EFE7E3" strokeWidth="1" />
+            {/* Subtle skylight grid lines inside atrium */}
+            <line x1="480" y1="224" x2="480" y2="376" stroke="#EFE7E3" strokeWidth="1" />
+            <line x1="316" y1="300" x2="644" y2="300" stroke="#EFE7E3" strokeWidth="1" />
+
+            {/* Floor-specific open landing bridges connecting 3D escalator pairs to slab */}
+            {floorNumber === 2 && (
+              <>
+                <rect x="576" y="324" width="74" height="54" fill="#EFE7E3" stroke="#D5C6BF" strokeWidth="1" />
+                <rect x="576" y="246" width="74" height="54" fill="#EFE7E3" stroke="#D5C6BF" strokeWidth="1" />
+              </>
+            )}
+            {floorNumber === 3 && (
+              <rect x="310" y="246" width="74" height="54" fill="#EFE7E3" stroke="#D5C6BF" strokeWidth="1" />
+            )}
+
+            {/* Pair 2 (2 <-> 3 floor, North bank of atrium — exact 3D match z=-1.55) */}
+            {floorNumber >= 2 && (
+              <g aria-label="Eskalator 2-3">
+                {/* DOWN lane (west -> east, amber) */}
+                <rect x="382" y="246" width="196" height="23" rx="4" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <line key={`p2d-${i}`} x1={398 + i * 15} y1="247" x2={398 + i * 15} y2="268" stroke="#CBD5E1" strokeWidth="1" />
+                ))}
+                <rect x="384" y="248" width="8" height="19" rx="2" fill="#D97706" />
+                <text x="480" y="261" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#92400E">
+                  2↔3 ↓ →
+                </text>
+                {/* UP lane (east -> west, emerald) */}
+                <rect x="382" y="273" width="196" height="23" rx="4" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <line key={`p2u-${i}`} x1={398 + i * 15} y1="274" x2={398 + i * 15} y2="295" stroke="#CBD5E1" strokeWidth="1" />
+                ))}
+                <rect x="568" y="275" width="8" height="19" rx="2" fill="#10B981" />
+                <text x="480" y="288" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065F46">
+                  ← 2↔3 ↑
+                </text>
+              </g>
+            )}
+
+            {/* Center atrium label */}
             <text
               x="480"
-              y="296"
+              y={floorNumber === 1 ? "286" : floorNumber === 3 ? "342" : "315"}
               textAnchor="middle"
-              fontSize="14"
+              fontSize="11"
               fontWeight="600"
-              letterSpacing="4"
-              fill="#575D68"
+              letterSpacing="3.5"
+              fill="#7A808B"
             >
               {t.atriumLabel}
             </text>
-            <text
-              x="480"
-              y="316"
-              textAnchor="middle"
-              fontSize="11"
-              fill="#7A808B"
-            >
-              {t.atriumSub}
-            </text>
 
-            {/* Realistic Landmarks (Lift 1 West, Lift 2 East, Escalator at Atrium Edge, WC in niches, Entrance) */}
-            {layout.landmarks.map((lm) => {
+            {/* Pair 1 (1 <-> 2 floor, South bank of atrium — exact 3D match z=+1.55) */}
+            {floorNumber <= 2 && (
+              <g aria-label="Eskalator 1-2">
+                {/* DOWN lane (east -> west, amber) */}
+                <rect x="382" y="324" width="196" height="23" rx="4" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <line key={`p1d-${i}`} x1={398 + i * 15} y1="325" x2={398 + i * 15} y2="346" stroke="#CBD5E1" strokeWidth="1" />
+                ))}
+                <rect x="568" y="326" width="8" height="19" rx="2" fill="#D97706" />
+                <text x="480" y="339" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#92400E">
+                  ← 1↔2 ↓
+                </text>
+                {/* UP lane (west -> east, emerald) */}
+                <rect x="382" y="351" width="196" height="23" rx="4" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.2" />
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <line key={`p1u-${i}`} x1={398 + i * 15} y1="352" x2={398 + i * 15} y2="373" stroke="#CBD5E1" strokeWidth="1" />
+                ))}
+                <rect x="384" y="353" width="8" height="19" rx="2" fill="#10B981" />
+                <text x="480" y="366" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065F46">
+                  1↔2 ↑ →
+                </text>
+              </g>
+            )}
+
+            {/* Realistic Landmarks (Lift 1 West, Lift 2 East, WC in niches, Entrance; escalators rendered inside atrium above) */}
+            {layout.landmarks
+              .filter((lm) => lm.kind !== "escalator")
+              .map((lm) => {
               const isStart =
                 (layout.startKind === "entrance" && lm.kind === "entrance") ||
                 (layout.startKind === "lift" &&

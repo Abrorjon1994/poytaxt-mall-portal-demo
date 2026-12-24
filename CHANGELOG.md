@@ -2,6 +2,12 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-24 — Align 2D Floor Map Escalators & Route Landings with 3D (1.20.3)
+
+### Fixed
+- Updated `FloorMapSvg.tsx` (without modifying `MallMap3D.tsx` or `floorMapData.ts`) so the 2D atrium displays the exact twin UP+DOWN escalator pairs (`1↔2` south bank, `2↔3` north bank) with emerald/amber direction markers and floor-specific landing bridges matching 3D
+- Snapped 2D escalator route starting points on Floors 2 & 3 directly to the real open 3D landing bridges (`East` on Floor 2, `West` on Floor 3) so route lines never cut across the atrium void
+
 ## 2026-12-24 — Fix White Gap Above Promo Card Images & Equal Card Heights (1.20.2)
 
 ### Fixed
