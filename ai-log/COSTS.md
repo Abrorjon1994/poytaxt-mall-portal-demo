@@ -9,5 +9,6 @@
 |---|---|---|---|---|---|---|
 | 2026-12-13 | Claude Code (cloud) / Claude Opus 5.5 | 1 | 0.6 | unknown | unknown | Brainstorm 1–2, TZ tahlili, PRD v0.2. Tokenlar bulut sessiyasida ko'rinmadi |
 | 2026-12-13 | Claude Code (cloud) / Claude Opus 5.5 | 1 | ~0.3 (07:58–08:17 UTC) | unknown | unknown | Telegram Mini App mockups, 3 yo'nalish |
+| 2026-12-24 | Antigravity | 4–5 | unknown | unknown | unknown | v1.18.0–v1.21.4: 2-tier WebP, role-gated bot + 1-click link, HeroSearch, Jost font, motion system, 2D/3D flush escalators & wide atrium, panel image fix, 15/40 unique products |
 
-**Jami:** ~0.9 soat · unknown token · $unknown
+**Jami:** ~0.9+ soat · unknown token · $unknown

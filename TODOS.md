@@ -1,6 +1,6 @@
 ## Now
-Phase 5 (Ship) — Full MVP + Hybrid Modern Admin & 4 Role Cabinets (`0.7.0`) are complete with 20 passing backend tests, clean Next.js build, Telegram bot, and `django-unfold`.
-Next: inspect `/panel` (all 4 roles) and `/admin/` locally, then push to GitHub and deploy (`docs/DEPLOY.md`).
+Phase 5 (Ship prep) — Latest release is `v1.21.4` (`6637a3b`): full mall portal, 3-floor 2D/3D maps with flush twin escalators & wide atrium, 6 Blender 3D boutiques, Telegram bot + Mini App + 1-click linking, Demo Click/Payme checkout, Hero live search, Jost typography, luxury motion system, 2-tier WebP images (`15/40` unique products), and 23/23 passing Django tests.
+Next: update `README.md` (`Run it locally`, demo logins, screenshots), then optionally deploy backend+bot on Railway and frontend on Vercel.
 
 ## Open
 - [ ] Push repository and tags to GitHub (`git remote add origin <URL> && git push -u origin main --tags`)
@@ -32,3 +32,7 @@ Next: inspect `/panel` (all 4 roles) and `/admin/` locally, then push to GitHub 
 - [x] Stage 8: Products showcase & moderation, Superadmin user creation, UZ/RU panel, /dev-console/, 21 tests (0.8.0)
 - [x] Stage 9: Standalone /panel shell, profile/password settings, 14-16px moderation UX, deactivation reason modal, Pillow WebP product images, 22 tests (0.9.0)
 - [x] Stage 10: Tenant inbox unread badges, My Products + instant stock toggle, Product descriptions, Cancel buttons, 23 tests (0.10.0)
+- [x] 3D boutiques & architectural mall (6 Blender GLB templates, panoramic lifts, twin escalators, exterior facade, FPV drone) (1.11.0)
+- [x] Products catalog, events, feedback, Telegram Mini App, guest checkout, `#PX-XXXXX` tracking, Demo Click/Payme + auto-refund, in-chat bot ordering (1.17.0)
+- [x] 2-tier WebP images, role-gated bot menu, GZip + immutable cache headers (1.18.0)
+- [x] Hero live search dropdown, spotlight promo band, 1-click Telegram link/unlink, Jost typography, scroll-reveal motion system, flush 2D/3D escalators & wider atrium, panel `/images/*` fix, 15/40 unique product WebP sets (1.21.4)
