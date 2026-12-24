@@ -75,7 +75,9 @@ function UsersAdminBody({ currentUser }: { currentUser: PanelUser }) {
   };
 
   const toggleActive = async (u: PanelUserRow) => {
-    if (u.id === currentUser.id) return;
+    const protectedAdmin =
+      (u.is_superuser || u.role === "superadmin") && !currentUser.is_superuser;
+    if (u.id === currentUser.id || protectedAdmin) return;
     await patchPanelUser(u.id, { is_active: !u.is_active });
     await load();
   };
@@ -160,7 +162,9 @@ function UsersAdminBody({ currentUser }: { currentUser: PanelUser }) {
               <option value="content_manager">{roleLabel("content_manager", lang)}</option>
               <option value="tenant">{roleLabel("tenant", lang)}</option>
               <option value="analyst">{roleLabel("analyst", lang)}</option>
-              <option value="superadmin">{roleLabel("superadmin", lang)}</option>
+              {currentUser.is_superuser && (
+                <option value="superadmin">{roleLabel("superadmin", lang)}</option>
+              )}
             </select>
           </div>
 
@@ -240,20 +244,28 @@ function UsersAdminBody({ currentUser }: { currentUser: PanelUser }) {
                   </td>
                   <td className="py-2.5 pr-3 text-[var(--ink-muted)]">{u.store_name || "—"}</td>
                   <td className="py-2.5">
-                    <button
-                      type="button"
-                      disabled={u.id === currentUser.id}
-                      onClick={() => void toggleActive(u)}
-                      className={`rounded-full px-3 py-0.5 text-[11px] font-semibold ${
-                        u.id === currentUser.id ? "cursor-default opacity-70" : "cursor-pointer"
-                      } ${
-                        u.is_active
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      {u.is_active ? (ru ? "Активен" : "Faol") : ru ? "Отключён" : "Nofaol"}
-                    </button>
+                    {(() => {
+                      const cannotToggle =
+                        u.id === currentUser.id ||
+                        ((u.is_superuser || u.role === "superadmin") &&
+                          !currentUser.is_superuser);
+                      return (
+                        <button
+                          type="button"
+                          disabled={cannotToggle}
+                          onClick={() => void toggleActive(u)}
+                          className={`rounded-full px-3 py-0.5 text-[11px] font-semibold ${
+                            cannotToggle ? "cursor-default opacity-70" : "cursor-pointer"
+                          } ${
+                            u.is_active
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {u.is_active ? (ru ? "Активен" : "Faol") : ru ? "Отключён" : "Nofaol"}
+                        </button>
+                      );
+                    })()}
                   </td>
                 </tr>
               ))}

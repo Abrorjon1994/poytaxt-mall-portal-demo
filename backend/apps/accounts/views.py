@@ -471,6 +471,14 @@ class PanelUserListView(APIView):
     def post(self, request):
         serializer = PanelUserCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if (
+            serializer.validated_data["role"] == UserProfile.Role.SUPERADMIN
+            and not request.user.is_superuser
+        ):
+            return Response(
+                {"detail": "Only the owner superuser can create Admin accounts."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         user = serializer.save()
         AuditLog.objects.create(
             actor=request.user,
@@ -491,6 +499,14 @@ class PanelUserDetailView(APIView):
             return Response(
                 {"detail": "You cannot deactivate your own account."},
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+        if (
+            (target.is_superuser or get_user_role(target) == UserProfile.Role.SUPERADMIN)
+            and not request.user.is_superuser
+        ):
+            return Response(
+                {"detail": "Only the owner superuser can modify Admin accounts."},
+                status=status.HTTP_403_FORBIDDEN,
             )
         if "is_active" in request.data:
             target.is_active = bool(request.data["is_active"])

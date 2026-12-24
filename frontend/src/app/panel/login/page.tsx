@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { KeyRound, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { loginPanel } from "@/lib/panelApi";
 
@@ -19,6 +19,8 @@ export default function PanelLoginPage() {
   const ru = lang === "ru";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,7 +28,7 @@ export default function PanelLoginPage() {
     setError("");
     setSubmitting(true);
     try {
-      const { user } = await loginPanel(u, p);
+      const { user } = await loginPanel(u, p, rememberMe);
       if (user.role === "tenant") {
         router.replace("/panel/my-store");
       } else if (user.role === "analyst") {
@@ -104,17 +106,45 @@ export default function PanelLoginPage() {
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-[0.1em] text-[var(--ink-muted)]">
-              Parol
+              {ru ? "Пароль" : "Parol"}
             </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--copper)] focus:bg-[var(--surface)] focus:outline-none"
-            />
+            <div className="relative mt-1.5">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 pr-11 text-sm text-[var(--ink)] focus:border-[var(--copper)] focus:bg-[var(--surface)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={
+                  showPassword
+                    ? ru ? "Скрыть пароль" : "Parolni yashirish"
+                    : ru ? "Показать пароль" : "Parolni ko'rsatish"
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" strokeWidth={1.8} />
+                ) : (
+                  <Eye className="h-4 w-4" strokeWidth={1.8} />
+                )}
+              </button>
+            </div>
           </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--ink-muted)] select-none">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 cursor-pointer rounded border-[var(--border)] accent-[var(--copper)]"
+            />
+            {ru ? "Запомнить меня на этом устройстве" : "Ushbu qurilmada eslab qolish"}
+          </label>
 
           {error && (
             <p className="rounded-xl border border-[var(--copper-soft)] bg-[var(--copper-tint)] px-3.5 py-2 text-xs font-medium text-[var(--copper)]">

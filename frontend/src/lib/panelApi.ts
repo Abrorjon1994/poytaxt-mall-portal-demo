@@ -25,6 +25,7 @@ export interface PanelUser {
   email: string;
   full_name: string;
   role: UserRole;
+  is_superuser?: boolean;
   telegram_id: number | null;
   store: PanelStoreCompact | null;
 }
@@ -103,6 +104,7 @@ export interface PanelUserRow {
   email: string;
   full_name: string;
   role: UserRole;
+  is_superuser?: boolean;
   store_name: string;
   is_active: boolean;
 }
@@ -112,19 +114,27 @@ const TOKEN_KEY = "poytaxt_panel_token";
 export function getSavedToken(): string {
   if (typeof window === "undefined") return "";
   try {
-    return window.localStorage.getItem(TOKEN_KEY) || "";
+    return (
+      window.localStorage.getItem(TOKEN_KEY) ||
+      window.sessionStorage.getItem(TOKEN_KEY) ||
+      ""
+    );
   } catch {
     return "";
   }
 }
 
-export function saveToken(token: string): void {
+export function saveToken(token: string, remember = true): void {
   if (typeof window === "undefined") return;
   try {
+    window.localStorage.removeItem(TOKEN_KEY);
+    window.sessionStorage.removeItem(TOKEN_KEY);
     if (token) {
-      window.localStorage.setItem(TOKEN_KEY, token);
-    } else {
-      window.localStorage.removeItem(TOKEN_KEY);
+      if (remember) {
+        window.localStorage.setItem(TOKEN_KEY, token);
+      } else {
+        window.sessionStorage.setItem(TOKEN_KEY, token);
+      }
     }
   } catch {
     // ignore
@@ -160,13 +170,14 @@ async function authFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export async function loginPanel(
   username: string,
-  password: string
+  password: string,
+  remember = true
 ): Promise<{ token: string; user: PanelUser }> {
   const data = await authFetch<{ token: string; user: PanelUser }>("/api/auth/login/", {
     method: "POST",
     body: JSON.stringify({ username, password }),
   });
-  saveToken(data.token);
+  saveToken(data.token, remember);
   return data;
 }
 

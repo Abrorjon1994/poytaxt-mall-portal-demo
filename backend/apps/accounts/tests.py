@@ -259,3 +259,65 @@ class AccountsRbacApiTests(TestCase):
         )
         self.assertEqual(toggled.status_code, 200)
         self.assertFalse(toggled.data["in_stock"])
+
+    def test_only_owner_superuser_can_create_or_deactivate_admins(self):
+        # Owner superuser creates a regular panel Admin (must NOT get is_superuser/is_staff)
+        self._login_as("demo_admin")
+        created = self.client.post(
+            reverse("panel-user-list"),
+            {
+                "username": "reviewer_admin",
+                "full_name": "Reviewer Admin",
+                "password": "StrongPass123",
+                "role": UserProfile.Role.SUPERADMIN,
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        rev_user = User.objects.get(username="reviewer_admin")
+        self.assertFalse(rev_user.is_superuser)
+        self.assertFalse(rev_user.is_staff)
+
+        # Log in as regular panel Admin
+        res = self.client.post(
+            reverse("auth-login"),
+            {"username": "reviewer_admin", "password": "StrongPass123"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {res.data['token']}")
+
+        # Regular Admin CANNOT create another Admin
+        forbidden_create = self.client.post(
+            reverse("panel-user-list"),
+            {
+                "username": "rogue_admin",
+                "full_name": "Rogue",
+                "password": "StrongPass123",
+                "role": UserProfile.Role.SUPERADMIN,
+            },
+            format="json",
+        )
+        self.assertEqual(forbidden_create.status_code, 403)
+
+        # Regular Admin CANNOT deactivate the owner superuser
+        owner = User.objects.get(username="demo_admin")
+        forbidden_patch = self.client.patch(
+            reverse("panel-user-detail", kwargs={"pk": owner.id}),
+            {"is_active": False},
+            format="json",
+        )
+        self.assertEqual(forbidden_patch.status_code, 403)
+
+        # Regular Admin CAN still create non-Admin roles (e.g. Analyst)
+        allowed_create = self.client.post(
+            reverse("panel-user-list"),
+            {
+                "username": "sub_analyst",
+                "full_name": "Sub Analyst",
+                "password": "StrongPass123",
+                "role": UserProfile.Role.ANALYST,
+            },
+            format="json",
+        )
+        self.assertEqual(allowed_create.status_code, 201)

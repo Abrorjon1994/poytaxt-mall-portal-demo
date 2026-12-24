@@ -38,10 +38,20 @@ class CurrentUserSerializer(serializers.ModelSerializer):
     store = serializers.SerializerMethodField()
     full_name = serializers.SerializerMethodField()
     telegram_id = serializers.SerializerMethodField()
+    is_superuser = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "full_name", "role", "telegram_id", "store"]
+        fields = [
+            "id",
+            "username",
+            "email",
+            "full_name",
+            "role",
+            "is_superuser",
+            "telegram_id",
+            "store",
+        ]
 
     def get_role(self, obj) -> str:
         return get_user_role(obj)
@@ -230,10 +240,20 @@ class PanelUserSerializer(serializers.ModelSerializer):
     role = serializers.SerializerMethodField()
     store_name = serializers.SerializerMethodField()
     full_name = serializers.SerializerMethodField()
+    is_superuser = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "full_name", "role", "store_name", "is_active"]
+        fields = [
+            "id",
+            "username",
+            "email",
+            "full_name",
+            "role",
+            "is_superuser",
+            "store_name",
+            "is_active",
+        ]
 
     def get_role(self, obj) -> str:
         return get_user_role(obj)
@@ -273,14 +293,15 @@ class PanelUserCreateSerializer(serializers.Serializer):
     def create(self, validated_data):
         role = validated_data["role"]
         store_id = validated_data.get("store_id")
-        is_super = role == UserProfile.Role.SUPERADMIN
+        # Panel-created accounts never receive Django superuser / /dev-console/ access.
+        # Only the single owner created via `createsuperuser` holds is_superuser=True.
         user = User.objects.create_user(
             username=validated_data["username"],
             email=validated_data.get("email", ""),
             password=validated_data["password"],
             first_name=validated_data.get("full_name", "").strip(),
-            is_staff=is_super,
-            is_superuser=is_super,
+            is_staff=False,
+            is_superuser=False,
         )
         store = Store.objects.filter(pk=store_id).first() if role == UserProfile.Role.TENANT else None
         UserProfile.objects.create(user=user, role=role, store=store)
