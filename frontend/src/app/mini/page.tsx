@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import Script from "next/script";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Calendar, MapPin, ShoppingBag, Store as StoreIcon, Tag } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import {
@@ -20,6 +21,23 @@ import { getCategoryImage, HERO_IMAGE } from "@/lib/media";
 
 type MiniTab = "stores" | "products" | "promos" | "events";
 
+function extractTelegramInitData(): string {
+  if (typeof window === "undefined") return "";
+  const tgWin = window as unknown as {
+    Telegram?: { WebApp?: { initData?: string; ready?: () => void } };
+  };
+  const webApp = tgWin.Telegram?.WebApp;
+  webApp?.ready?.();
+  if (webApp?.initData) return webApp.initData;
+  // Fallback: Telegram injects #tgWebAppData=... into location.hash even before SDK loads
+  const hash = window.location.hash.replace(/^#/, "");
+  if (hash) {
+    const raw = new URLSearchParams(hash).get("tgWebAppData");
+    if (raw) return raw;
+  }
+  return "";
+}
+
 /**
  * Mobile-first Telegram Mini App shell (/mini).
  * Ready to attach as a Telegram Bot WebApp button once deployed on HTTPS.
@@ -33,34 +51,34 @@ export default function TelegramMiniAppPage() {
   const [promos, setPromos] = useState<Promotion[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [tgUserName, setTgUserName] = useState<string | null>(null);
+  const verifiedOnceRef = useRef(false);
+
+  const verifyTelegramInitData = useCallback(() => {
+    if (verifiedOnceRef.current) return;
+    const initData = extractTelegramInitData();
+    if (!initData) return;
+    verifiedOnceRef.current = true;
+    fetch(`${API_BASE_URL}/api/auth/telegram/webapp-verify/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ init_data: initData }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.verified && data?.telegram_user?.first_name) {
+          setTgUserName(data.telegram_user.first_name);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     getStores().then(setStores).catch(() => {});
     getProducts().then((p) => setProducts(p.slice(0, 12))).catch(() => {});
     getPromotions().then(setPromos).catch(() => {});
     getEvents().then(setEvents).catch(() => {});
-
-    // When opened inside Telegram Mini App, verify initData on the backend via HMAC-SHA256
-    const tgWin = window as unknown as {
-      Telegram?: { WebApp?: { initData?: string; ready?: () => void } };
-    };
-    const webApp = tgWin.Telegram?.WebApp;
-    webApp?.ready?.();
-    if (webApp?.initData) {
-      fetch(`${API_BASE_URL}/api/auth/telegram/webapp-verify/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ init_data: webApp.initData }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data?.verified && data?.telegram_user?.first_name) {
-            setTgUserName(data.telegram_user.first_name);
-          }
-        })
-        .catch(() => {});
-    }
-  }, []);
+    verifyTelegramInitData();
+  }, [verifyTelegramInitData]);
 
   const tabs: Array<{ key: MiniTab; label: string; icon: typeof StoreIcon }> = [
     { key: "stores", label: ru ? "Магазины" : "Do'konlar", icon: StoreIcon },
@@ -71,6 +89,11 @@ export default function TelegramMiniAppPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-4 pb-6">
+      <Script
+        src="https://telegram.org/js/telegram-web-app.js"
+        strategy="afterInteractive"
+        onLoad={verifyTelegramInitData}
+      />
       {/* Compact Mini App Hero */}
       <div className="relative overflow-hidden rounded-3xl bg-[#1A212F] p-5 text-white">
         <img
