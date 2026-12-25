@@ -26,6 +26,7 @@ To avoid excessive token usage and slow per-turn overhead during Planning and Bu
 - **Batch logging:** Do NOT edit `ai-log/sessions/`, `ai-log/LEARNING.md`, or `TODOS.md` on every single message. Update them once at the end of a session (`saqla`) or at the end of a completed stage.
 - **Ignore legacy mockups:** Never read or edit `docs/design/mockups/*.dc.html` (~100 KB inline HTML) unless explicitly requested. Build UI directly in the frontend codebase.
 - **Context length reminder (2026-12-24):** When a conversation gets long (many tool calls or multi-stage work), proactively remind the developer at the end of your reply to run `saqla` / open a new chat (or use `/compact`) to keep responses fast and token usage low.
+- **Slash-command reminders (2026-12-25):** Proactively suggest the relevant Antigravity slash command by name when the situation fits: `/grill-me` at the start of a new project or rough idea, `/plan` before complex multi-file features, `/compact` when a chat gets long, `/learn` after a useful correction or workflow rule is established, `/browser` for live web checks/screenshots, and `/boost` for hard bugs or critical architectural decisions.
 
 ---
 

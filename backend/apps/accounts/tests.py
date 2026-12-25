@@ -392,3 +392,86 @@ class AccountsRbacApiTests(TestCase):
             self.assertTrue(valid.data["verified"])
             self.assertEqual(valid.data["telegram_user"]["id"], 987654321)
             self.assertEqual(valid.data["linked_account"]["role"], UserProfile.Role.TENANT)
+
+    def test_csv_and_xlsx_product_import(self):
+        import io
+        import zipfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.directory.models import Product
+
+        url = reverse("panel-import-products")
+
+        # Tenant is forbidden (403)
+        self._login_as("demo_tenant")
+        csv_bytes = (
+            "store_slug,name_uz,name_ru,price_uzs,in_stock\n"
+            "atelier-nur,Import Ko'ylak,Импортное платье,420000,true\n"
+        ).encode("utf-8")
+        forbidden = self.client.post(
+            url,
+            {"file": SimpleUploadedFile("items.csv", csv_bytes, content_type="text/csv")},
+            format="multipart",
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+        # Content manager can import CSV (1 valid + 1 invalid row)
+        self._login_as("demo_manager")
+        csv_mixed = (
+            "store_slug,name_uz,name_ru,price_uzs,in_stock\n"
+            "atelier-nur,Import Ko'ylak,Импортное платье,420000,true\n"
+            "no-such-store,Xato Tovar,Ошибка,100000,true\n"
+        ).encode("utf-8")
+        res_csv = self.client.post(
+            url,
+            {"file": SimpleUploadedFile("items.csv", csv_mixed, content_type="text/csv")},
+            format="multipart",
+        )
+        self.assertEqual(res_csv.status_code, 200)
+        self.assertEqual(res_csv.data["created"], 1)
+        self.assertEqual(len(res_csv.data["errors"]), 1)
+        self.assertTrue(
+            Product.objects.filter(
+                store__slug="atelier-nur", name_uz="Import Ko'ylak", price_uzs=420000
+            ).exists()
+        )
+
+        # Minimal valid XLSX workbook generated with stdlib zipfile
+        xlsx_buf = io.BytesIO()
+        with zipfile.ZipFile(xlsx_buf, "w") as zf:
+            zf.writestr(
+                "xl/worksheets/sheet1.xml",
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                "<sheetData>"
+                '<row r="1">'
+                '<c r="A1" t="inlineStr"><is><t>store_slug</t></is></c>'
+                '<c r="B1" t="inlineStr"><is><t>name_uz</t></is></c>'
+                '<c r="C1" t="inlineStr"><is><t>price_uzs</t></is></c>'
+                "</row>"
+                '<row r="2">'
+                '<c r="A2" t="inlineStr"><is><t>passo</t></is></c>'
+                '<c r="B2" t="inlineStr"><is><t>XLSX Tufli</t></is></c>'
+                '<c r="C2"><v>590000</v></c>'
+                "</row>"
+                "</sheetData></worksheet>",
+            )
+        xlsx_buf.seek(0)
+        res_xlsx = self.client.post(
+            url,
+            {
+                "file": SimpleUploadedFile(
+                    "catalog.xlsx",
+                    xlsx_buf.read(),
+                    content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+            format="multipart",
+        )
+        self.assertEqual(res_xlsx.status_code, 200)
+        self.assertEqual(res_xlsx.data["created"], 1)
+        self.assertEqual(res_xlsx.data["errors"], [])
+        self.assertTrue(
+            Product.objects.filter(
+                store__slug="passo", name_uz="XLSX Tufli", price_uzs=590000
+            ).exists()
+        )

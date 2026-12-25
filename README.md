@@ -66,9 +66,16 @@
 - [Open Questions](docs/OPEN_QUESTIONS.md) — ochiq savollar va taxminlar
 - [TODOS](TODOS.md) — joriy holat va keyingi vazifalar
 
+## Talab qilingan sirlar (`.env`)
+
+Kodda va Git tarixida parol, token yoki API kalit saqlanmaydi. Barcha sirlar `.env` (gitignore) va hosting `Variables` bo'limida saqlanadi; namuna shablon — [`.env.example`](.env.example) (qiymatlarsiz).
+
+- **Backend (majburiy / maxfiy):** `DJANGO_SECRET_KEY`, `DATABASE_URL` (Neon PostgreSQL), `TELEGRAM_BOT_TOKEN` (bot worker va Mini App HMAC tekshiruvi uchun), `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` / `R2_ENDPOINT_URL` (Cloudflare R2 media).
+- **Frontend (ochiq, sir emas):** `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` (`NEXT_PUBLIC_*` brauzerga tushadi, shuning uchun ularga hech qachon sir yozilmaydi).
+
 ## Ma'lum cheklovlar (Portfolio Demo)
 
-- **Admin 2FA va CSV/Excel import (TZ §7–§8):** portfolio demo doirasidan tashqarida qoldirilgan; real production bosqichida qo'shiladi (analitika uchun CSV eksport mavjud).
+- **Admin 2FA (TZ §7):** portfolio demo doirasidan tashqarida qoldirilgan; real production bosqichida qo'shiladi. *(CSV/Excel `.csv` va `.xlsx` mahsulot importi `/panel/stores` hamda `POST /api/panel/import/products/` orqali tayyor.)*
 - **Telegram bot rejimi:** Railway doimiy workerda ishlagani uchun `long polling` ishlatilgan (`docs/decisions.md`); Mini App `initData` esa serverda `HMAC-SHA256` orqali tekshiriladi (`/api/auth/telegram/webapp-verify/`).
 - **SEO:** `sitemap.xml`, `robots.txt`, OpenGraph va `ShoppingCenter` JSON-LD qo'shilgan; mobil Lighthouse o'lchovi alohida keyingi audit sifatida qoldirilgan.
 - **Media va to'lovlar:** demo suratlar, 3D modellar va Demo Click/Payme simulyatsiyasi ishlatilgan (real shaxsiy ma'lumotlar saqlanmaydi).

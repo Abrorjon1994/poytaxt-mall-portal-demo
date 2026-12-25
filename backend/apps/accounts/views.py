@@ -20,6 +20,7 @@ from apps.directory.models import Product, ProductImage, Promotion, Store
 from apps.directory.serializers import ProductBriefSerializer
 from apps.moderation.models import AuditLog, ModerationRequest
 
+from .importers import SpreadsheetImportError, parse_spreadsheet_rows
 from .models import TelegramLinkToken, UserProfile, get_user_role
 from .permissions import IsContentManagerOrAdmin, IsSuperAdmin, IsTenant
 from .telegram_webapp import TelegramWebAppAuthError, verify_telegram_webapp_init_data
@@ -820,3 +821,91 @@ class PanelOrderStatusView(APIView):
             changes_json={"status": next_status, "reject_reason": order.reject_reason},
         )
         return Response(OrderSerializer(order).data)
+
+
+class PanelProductImportView(APIView):
+    """Bulk import or update products from a CSV or Excel (.xlsx) file (TZ §8)."""
+
+    permission_classes = [IsContentManagerOrAdmin]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        upload = request.FILES.get("file")
+        if not upload:
+            return Response(
+                {"detail": "Please upload a .csv or .xlsx file in the 'file' field."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            rows = parse_spreadsheet_rows(upload.read(), upload.name or "")
+        except SpreadsheetImportError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        stores_by_slug = {s.slug.lower(): s for s in Store.objects.all()}
+        created = 0
+        updated = 0
+        errors: list[dict[str, object]] = []
+
+        with transaction.atomic():
+            for idx, row in enumerate(rows, start=2):
+                slug = (row.get("store_slug") or "").strip().lower()
+                name_uz = (row.get("name_uz") or "").strip()[:140]
+                name_ru = (row.get("name_ru") or name_uz).strip()[:140]
+                desc_uz = (row.get("description_uz") or "").strip()[:600]
+                desc_ru = (row.get("description_ru") or desc_uz).strip()[:600]
+                raw_price = (row.get("price_uzs") or "").replace(" ", "").replace(",", "")
+                raw_stock = (row.get("in_stock") or "true").strip().lower()
+
+                store = stores_by_slug.get(slug)
+                if not store:
+                    errors.append({"row": idx, "error": f"Unknown store_slug '{slug}'"})
+                    continue
+                if not name_uz:
+                    errors.append({"row": idx, "error": "name_uz is required"})
+                    continue
+                try:
+                    price_uzs = int(float(raw_price))
+                    if price_uzs < 0:
+                        raise ValueError("negative")
+                except (TypeError, ValueError):
+                    errors.append({"row": idx, "error": f"Invalid price_uzs '{raw_price}'"})
+                    continue
+
+                in_stock = raw_stock not in ("0", "false", "no", "yo'q", "yoq", "нет")
+                _, was_created = Product.objects.update_or_create(
+                    store=store,
+                    name_uz=name_uz,
+                    defaults={
+                        "name_ru": name_ru,
+                        "description_uz": desc_uz,
+                        "description_ru": desc_ru,
+                        "price_uzs": price_uzs,
+                        "in_stock": in_stock,
+                    },
+                )
+                if was_created:
+                    created += 1
+                else:
+                    updated += 1
+
+        AuditLog.objects.create(
+            actor=request.user,
+            action="products_imported",
+            target_model="Product",
+            target_id=upload.name or "import",
+            changes_json={
+                "filename": upload.name or "",
+                "created": created,
+                "updated": updated,
+                "error_count": len(errors),
+            },
+        )
+        return Response(
+            {
+                "created": created,
+                "updated": updated,
+                "errors": errors[:50],
+            },
+            status=status.HTTP_200_OK,
+        )

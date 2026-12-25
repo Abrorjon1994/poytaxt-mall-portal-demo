@@ -1,6 +1,7 @@
 """aiogram 3 router for the Poytaxt Mall Telegram bot (UZ/RU)."""
 
 from asgiref.sync import sync_to_async
+from django.conf import settings
 from aiogram import F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
@@ -10,6 +11,7 @@ from aiogram.types import (
     KeyboardButton,
     Message,
     ReplyKeyboardMarkup,
+    WebAppInfo,
 )
 
 from apps.directory.models import Store
@@ -59,22 +61,45 @@ def _lang(user_id: int | None) -> Lang:
 
 
 def _main_keyboard(lang: Lang) -> ReplyKeyboardMarkup:
+    public_url = getattr(settings, "PUBLIC_WEB_URL", "").rstrip("/")
+    has_https_mini = public_url.lower().startswith("https://")
+    mini_url = f"{public_url}/mini"
+
     if lang == "ru":
-        return ReplyKeyboardMarkup(
-            keyboard=[
-                [KeyboardButton(text="Магазины"), KeyboardButton(text="Товары")],
-                [KeyboardButton(text="Акции"), KeyboardButton(text="Мой заказ")],
-                [KeyboardButton(text="Адрес"), KeyboardButton(text="Язык: RU")],
-            ],
-            resize_keyboard=True,
+        rows: list[list[KeyboardButton]] = []
+        if has_https_mini:
+            rows.append(
+                [KeyboardButton(text="🛍 Открыть Mini App", web_app=WebAppInfo(url=mini_url))]
+            )
+        rows.extend(
+            [
+                [KeyboardButton(text="🔍 Магазины"), KeyboardButton(text="🛒 Товары")],
+                [KeyboardButton(text="🏷 Акции"), KeyboardButton(text="📦 Мой заказ")],
+                [KeyboardButton(text="📍 Адрес"), KeyboardButton(text="🌐 Язык: RU")],
+            ]
         )
+        return ReplyKeyboardMarkup(
+            keyboard=rows,
+            resize_keyboard=True,
+            input_field_placeholder="Поиск магазина или товара...",
+        )
+
+    rows = []
+    if has_https_mini:
+        rows.append(
+            [KeyboardButton(text="🛍 Poytaxt Mini App", web_app=WebAppInfo(url=mini_url))]
+        )
+    rows.extend(
+        [
+            [KeyboardButton(text="🔍 Do'konlar"), KeyboardButton(text="🛒 Mahsulotlar")],
+            [KeyboardButton(text="🏷 Aksiyalar"), KeyboardButton(text="📦 Buyurtmam")],
+            [KeyboardButton(text="📍 Manzil"), KeyboardButton(text="🌐 Til: UZ")],
+        ]
+    )
     return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="Do'konlar"), KeyboardButton(text="Mahsulotlar")],
-            [KeyboardButton(text="Aksiyalar"), KeyboardButton(text="Buyurtmam")],
-            [KeyboardButton(text="Manzil"), KeyboardButton(text="Til: UZ")],
-        ],
+        keyboard=rows,
         resize_keyboard=True,
+        input_field_placeholder="Do'kon yoki mahsulot qidiring...",
     )
 
 
@@ -158,7 +183,7 @@ async def cmd_start(message: Message) -> None:
     await message.answer(text, reply_markup=_main_keyboard(lang), parse_mode="HTML")
 
 
-@router.message(F.text.in_({"UZ / RU", "Til: UZ", "Язык: RU"}))
+@router.message(F.text.in_({"UZ / RU", "Til: UZ", "Язык: RU", "🌐 Til: UZ", "🌐 Язык: RU"}))
 async def toggle_language(message: Message) -> None:
     if not message.from_user:
         return
@@ -172,7 +197,7 @@ async def toggle_language(message: Message) -> None:
     await message.answer(text, reply_markup=_main_keyboard(next_lang))
 
 
-@router.message(F.text.in_({"Buyurtmam", "Мой заказ"}))
+@router.message(F.text.in_({"Buyurtmam", "Мой заказ", "📦 Buyurtmam", "📦 Мой заказ"}))
 async def prompt_order_track(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     text = (
@@ -183,7 +208,7 @@ async def prompt_order_track(message: Message) -> None:
     await message.answer(text, parse_mode="HTML")
 
 
-@router.message(F.text.in_({"Mahsulotlar", "Товары"}))
+@router.message(F.text.in_({"Mahsulotlar", "Товары", "🛒 Mahsulotlar", "🛒 Товары"}))
 async def prompt_products_browse(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     text = (
@@ -206,7 +231,7 @@ async def prompt_products_browse(message: Message) -> None:
     await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="HTML")
 
 
-@router.message(F.text.in_({"Kategoriyalar", "Do'konlar", "Категории", "Магазины"}))
+@router.message(F.text.in_({"Kategoriyalar", "Do'konlar", "Категории", "Магазины", "🔍 Do'konlar", "🔍 Магазины"}))
 async def show_categories(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     categories = await sync_to_async(list_categories)()
@@ -426,14 +451,14 @@ async def handle_demo_payment(callback: CallbackQuery) -> None:
     )
 
 
-@router.message(F.text.in_({"Aksiyalar", "Акции"}))
+@router.message(F.text.in_({"Aksiyalar", "Акции", "🏷 Aksiyalar", "🏷 Акции"}))
 async def show_promos(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     promos = await sync_to_async(list_active_promos)()
     await message.answer(format_promos_message(promos, lang), parse_mode="HTML")
 
 
-@router.message(F.text.in_({"Manzil va ish vaqti", "Manzil", "Адрес и часы", "Адрес"}))
+@router.message(F.text.in_({"Manzil va ish vaqti", "Manzil", "Адрес и часы", "Адрес", "📍 Manzil", "📍 Адрес"}))
 async def show_info(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     if lang == "ru":

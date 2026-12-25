@@ -88,3 +88,15 @@ class BotServicesTests(TestCase):
         empty = format_no_results_message("shlyapa", "uz")
         self.assertIn("shlyapa", empty)
         self.assertIn("boshqa qiziqarli bo'limlar", empty)
+
+    def test_main_keyboard_has_webapp_on_https_and_emojis(self):
+        from apps.bot.handlers import _main_keyboard
+
+        kb_uz = _main_keyboard("uz")
+        self.assertEqual(kb_uz.keyboard[0][0].text, "🛍 Poytaxt Mini App")
+        self.assertEqual(kb_uz.keyboard[0][0].web_app.url, "https://poytaxt.example/mini")
+        self.assertEqual(kb_uz.keyboard[1][0].text, "🔍 Do'konlar")
+
+        with override_settings(PUBLIC_WEB_URL="http://localhost:3000"):
+            kb_local = _main_keyboard("ru")
+            self.assertEqual(kb_local.keyboard[0][0].text, "🔍 Магазины")

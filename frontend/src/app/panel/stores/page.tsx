@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PanelShell } from "@/components/PanelShell";
-import { getPanelStores, patchPanelStore, type PanelStoreRow } from "@/lib/panelApi";
+import {
+  getPanelStores,
+  importPanelProducts,
+  patchPanelStore,
+  type PanelStoreRow,
+  type ProductImportResult,
+} from "@/lib/panelApi";
 
 const PRESET_REASONS = [
   { uz: "Ta'mir / rekonstruksiya", ru: "Ремонт / реконструкция" },
@@ -26,6 +32,44 @@ function StoresAdminBody() {
   const [selectedPreset, setSelectedPreset] = useState<string>(PRESET_REASONS[0].uz);
   const [reasonText, setReasonText] = useState("");
   const [savingReason, setSavingReason] = useState(false);
+
+  // CSV / Excel bulk product import state
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<ProductImportResult | null>(null);
+  const [importError, setImportError] = useState("");
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImporting(true);
+    setImportError("");
+    setImportResult(null);
+    try {
+      const res = await importPanelProducts(file);
+      setImportResult(res);
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "Import xatosi");
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const downloadCsvTemplate = () => {
+    const csv =
+      "store_slug,name_uz,name_ru,price_uzs,description_uz,in_stock\n" +
+      "atelier-nur,Yangi palto,Новое пальто,890000,Kuzgi kolleksiya,true\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "poytaxt-products-template.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const load = () => {
     setLoading(true);
@@ -119,8 +163,61 @@ function StoresAdminBody() {
             <option value="2">2-{ru ? "этаж" : "qavat"}</option>
             <option value="3">3-{ru ? "этаж" : "qavat"}</option>
           </select>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.xlsx"
+            onChange={handleImportFile}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={downloadCsvTemplate}
+            className="cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg)]"
+          >
+            {ru ? "Шаблон CSV" : "Shablon (.csv)"}
+          </button>
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => fileInputRef.current?.click()}
+            className="cursor-pointer rounded-xl bg-[var(--ink)] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {importing
+              ? ru
+                ? "Импорт..."
+                : "Yuklanmoqda..."
+              : ru
+              ? "Импорт CSV / Excel"
+              : "CSV / Excel import"}
+          </button>
         </div>
       </div>
+
+      {importError && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {importError}
+        </div>
+      )}
+
+      {importResult && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <p className="font-semibold">
+            {ru
+              ? `Импорт завершён: добавлено ${importResult.created}, обновлено ${importResult.updated}, ошибок: ${importResult.errors.length}`
+              : `Import yakunlandi: qo'shildi ${importResult.created}, yangilandi ${importResult.updated}, xatolar: ${importResult.errors.length}`}
+          </p>
+          {importResult.errors.length > 0 && (
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-red-700">
+              {importResult.errors.slice(0, 5).map((err, i) => (
+                <li key={i}>
+                  Row {err.row}: {err.error}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
         {loading ? (

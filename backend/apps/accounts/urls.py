@@ -11,6 +11,7 @@ from .views import (
     PanelOrderListView,
     PanelOrderStatusView,
     PanelOverviewView,
+    PanelProductImportView,
     PanelPromoDetailView,
     PanelPromoListCreateView,
     PanelStoreDetailView,
@@ -69,4 +70,5 @@ panel_urlpatterns = [
     ),
     path("orders/", PanelOrderListView.as_view(), name="panel-order-list"),
     path("orders/<int:pk>/status/", PanelOrderStatusView.as_view(), name="panel-order-status"),
+    path("import/products/", PanelProductImportView.as_view(), name="panel-import-products"),
 ]

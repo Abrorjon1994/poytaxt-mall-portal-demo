@@ -480,3 +480,25 @@ export function roleLabel(role: UserRole, lang: Lang = "uz"): string {
 export function roleLabelUz(role: UserRole): string {
   return roleLabel(role, "uz");
 }
+
+export interface ProductImportResult {
+  created: number;
+  updated: number;
+  errors: Array<{ row: number; error: string }>;
+}
+
+export async function importPanelProducts(file: File): Promise<ProductImportResult> {
+  const token = getSavedToken();
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${API_BASE_URL}/api/panel/import/products/`, {
+    method: "POST",
+    headers: token ? { Authorization: `Token ${token}` } : {},
+    body: form,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || `Import failed (${res.status})`);
+  }
+  return data as ProductImportResult;
+}
