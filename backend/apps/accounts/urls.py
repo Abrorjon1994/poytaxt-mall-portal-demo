@@ -25,6 +25,8 @@ from .views import (
     TelegramWebAppVerifyView,
     TenantMyStoreView,
     TenantProductStockToggleView,
+    TenantProductVariantCreateView,
+    TenantProductVariantDetailView,
     TenantRequestListCreateView,
     TenantRequestMarkSeenView,
 )
@@ -67,6 +69,16 @@ panel_urlpatterns = [
         "tenant/products/<int:pk>/",
         TenantProductStockToggleView.as_view(),
         name="panel-tenant-product-stock",
+    ),
+    path(
+        "tenant/products/<int:pk>/variants/",
+        TenantProductVariantCreateView.as_view(),
+        name="panel-tenant-product-variant-create",
+    ),
+    path(
+        "tenant/products/<int:pk>/variants/<int:variant_id>/",
+        TenantProductVariantDetailView.as_view(),
+        name="panel-tenant-product-variant-detail",
     ),
     path("orders/", PanelOrderListView.as_view(), name="panel-order-list"),
     path("orders/<int:pk>/status/", PanelOrderStatusView.as_view(), name="panel-order-status"),

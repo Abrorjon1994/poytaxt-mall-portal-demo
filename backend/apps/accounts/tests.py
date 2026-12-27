@@ -475,3 +475,66 @@ class AccountsRbacApiTests(TestCase):
                 store__slug="passo", name_uz="XLSX Tufli", price_uzs=590000
             ).exists()
         )
+
+    def test_tenant_can_crud_own_product_variants_and_not_others(self):
+        from apps.directory.models import Product
+
+        self._login_as("demo_tenant")
+        own_store = User.objects.get(username="demo_tenant").profile.store
+        own_prod = Product.objects.filter(store=own_store).first()
+        other_prod = Product.objects.exclude(store=own_store).first()
+        self.assertIsNotNone(own_prod)
+        self.assertIsNotNone(other_prod)
+
+        # Create a new variant (e.g. portion/ticket/size) on own product
+        create_url = reverse(
+            "panel-tenant-product-variant-create", kwargs={"pk": own_prod.id}
+        )
+        res_create = self.client.post(
+            create_url,
+            {
+                "label_uz": "0.7 porsiya",
+                "label_ru": "0.7 порции",
+                "price_uzs": 45000,
+                "stock_qty": 15,
+            },
+            format="json",
+        )
+        self.assertEqual(res_create.status_code, 201)
+        created_var = next(
+            (v for v in res_create.data["variants"] if v["label_uz"] == "0.7 porsiya"),
+            None,
+        )
+        self.assertIsNotNone(created_var)
+        self.assertEqual(created_var["price_uzs"], 45000)
+
+        # Update variant price & stock
+        detail_url = reverse(
+            "panel-tenant-product-variant-detail",
+            kwargs={"pk": own_prod.id, "variant_id": created_var["id"]},
+        )
+        res_patch = self.client.patch(
+            detail_url, {"price_uzs": 49000, "stock_qty": 20}, format="json"
+        )
+        self.assertEqual(res_patch.status_code, 200)
+        updated_var = next(
+            v for v in res_patch.data["variants"] if v["id"] == created_var["id"]
+        )
+        self.assertEqual(updated_var["price_uzs"], 49000)
+        self.assertEqual(updated_var["stock_qty"], 20)
+
+        # Cross-tenant isolation: cannot add variant to another store's product
+        other_url = reverse(
+            "panel-tenant-product-variant-create", kwargs={"pk": other_prod.id}
+        )
+        res_other = self.client.post(
+            other_url, {"label_uz": "Hack", "price_uzs": 1000}, format="json"
+        )
+        self.assertEqual(res_other.status_code, 404)
+
+        # Delete own variant
+        res_del = self.client.delete(detail_url)
+        self.assertEqual(res_del.status_code, 200)
+        self.assertFalse(
+            any(v["id"] == created_var["id"] for v in res_del.data["variants"])
+        )

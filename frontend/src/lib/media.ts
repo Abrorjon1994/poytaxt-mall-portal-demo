@@ -99,6 +99,10 @@ const DEMO_PRODUCT_IMAGE_BASES: Array<[string, string]> = [
   ["uy uchun diffuzor", "amber-diffuser"],
   ["tuzilgan charm sumka", "leather-handbag"],
   ["smartfon pro", "smartphone-pro"],
+  ["kino chiptasi", "/images/stores/poytaxt-cinema"],
+  ["kino kombo", "/images/stores/poytaxt-cinema"],
+  ["o'yin maydonchasi", "/images/stores/wonder-play"],
+  ["ijodiy master-klass", "/images/stores/kids-planet"],
 ];
 
 /** Resolve a unique static WebP for seeded demo products when no uploaded ProductImage exists */
@@ -111,9 +115,33 @@ export function getProductFallbackImage(
   if (key) {
     for (const [needle, base] of DEMO_PRODUCT_IMAGE_BASES) {
       if (key.includes(needle)) {
+        if (base.startsWith("/")) {
+          return `${base}.${tier}.webp`;
+        }
         return `/images/products/${base}.${tier}.webp`;
       }
     }
   }
   return tier === "full" ? getCategoryFullImage(categorySlug) : getCategoryImage(categorySlug);
+}
+
+/** Domain-aware section title for a store's offerings (menu, cinema tickets, playground passes, or retail products) */
+export function getStoreOfferingHeading(
+  storeSlug: string,
+  categorySlug: string,
+  lang: "uz" | "ru"
+): string {
+  const ru = lang === "ru";
+  const slug = storeSlug.toLowerCase();
+  const cat = categorySlug.toLowerCase();
+  if (slug === "poytaxt-cinema") {
+    return ru ? "Сеансы и билеты" : "Seanslar va chiptalar";
+  }
+  if (slug === "wonder-play") {
+    return ru ? "Тарифы и билеты" : "Tariflar va chiptalar";
+  }
+  if (cat === "food") {
+    return ru ? "Меню и цены" : "Menyu va narxlar";
+  }
+  return ru ? "Товары и цены" : "Mahsulotlar va narxlar";
 }

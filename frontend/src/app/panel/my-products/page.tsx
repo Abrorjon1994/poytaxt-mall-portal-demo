@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ImagePlus, Minus, Plus, Send, X } from "lucide-react";
+import { ImagePlus, Layers, Minus, Plus, Send, Trash2, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PanelShell } from "@/components/PanelShell";
 import type { ProductBrief } from "@/lib/api";
 import { pickText } from "@/lib/i18n";
 import {
+  addTenantProductVariant,
+  deleteTenantProductVariant,
   getTenantMyStore,
   notifyBadgeRefresh,
   resolveMediaUrl,
@@ -35,6 +37,13 @@ function MyProductsBody() {
   const [uploadErr, setUploadErr] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
+  const [openVariantsFor, setOpenVariantsFor] = useState<number | null>(null);
+  const [varLabelUz, setVarLabelUz] = useState("");
+  const [varLabelRu, setVarLabelRu] = useState("");
+  const [varPrice, setVarPrice] = useState("");
+  const [varStock, setVarStock] = useState("10");
+  const [varSaving, setVarSaving] = useState(false);
+  const [varErr, setVarErr] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -135,6 +144,80 @@ function MyProductsBody() {
           : p
       )
     );
+  };
+
+  const toggleVariantPanel = (item: ProductBrief) => {
+    setVarErr("");
+    if (openVariantsFor === item.id) {
+      setOpenVariantsFor(null);
+      return;
+    }
+    setOpenVariantsFor(item.id);
+    setVarLabelUz("");
+    setVarLabelRu("");
+    setVarPrice(String(item.price_uzs));
+    setVarStock("10");
+  };
+
+  const handleAddVariant = async (item: ProductBrief) => {
+    if (!varLabelUz.trim()) return;
+    setVarSaving(true);
+    setVarErr("");
+    try {
+      const updated = await addTenantProductVariant(item.id, {
+        label_uz: varLabelUz.trim(),
+        label_ru: varLabelRu.trim() || varLabelUz.trim(),
+        price_uzs: Math.max(0, Number(varPrice) || item.price_uzs),
+        stock_qty: Math.max(0, Number(varStock) || 0),
+      });
+      setProducts((prev) => prev.map((p) => (p.id === item.id ? updated : p)));
+      setVarLabelUz("");
+      setVarLabelRu("");
+    } catch (err) {
+      setVarErr(err instanceof Error ? err.message : "Error");
+    } finally {
+      setVarSaving(false);
+    }
+  };
+
+  const handleDeleteVariant = async (productId: number, variantId: number) => {
+    setVarSaving(true);
+    setVarErr("");
+    try {
+      const updated = await deleteTenantProductVariant(productId, variantId);
+      setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
+    } catch (err) {
+      setVarErr(err instanceof Error ? err.message : "Error");
+    } finally {
+      setVarSaving(false);
+    }
+  };
+
+  const handleApplyPreset = async (
+    item: ProductBrief,
+    presets: Array<{ uz: string; ru: string; mult: number }>
+  ) => {
+    setVarSaving(true);
+    setVarErr("");
+    try {
+      let latest = item;
+      const existing = new Set((item.variants || []).map((v) => v.label_uz.toLowerCase()));
+      for (const p of presets) {
+        if (existing.has(p.uz.toLowerCase())) continue;
+        const computedPrice = Math.max(1000, Math.round((item.price_uzs * p.mult) / 1000) * 1000);
+        latest = await addTenantProductVariant(item.id, {
+          label_uz: p.uz,
+          label_ru: p.ru,
+          price_uzs: computedPrice,
+          stock_qty: 15,
+        });
+      }
+      setProducts((prev) => prev.map((x) => (x.id === item.id ? latest : x)));
+    } catch (err) {
+      setVarErr(err instanceof Error ? err.message : "Error");
+    } finally {
+      setVarSaving(false);
+    }
   };
 
   return (
@@ -398,6 +481,169 @@ function MyProductsBody() {
                         <Plus className="h-3 w-3" />
                       </button>
                     </div>
+                  </div>
+
+                  {/* Variant manager trigger & collapsible editor */}
+                  <div className="mt-3 border-t border-[var(--border)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleVariantPanel(p)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[var(--copper)] hover:underline"
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      <span>
+                        {ru
+                          ? `Варианты / порции / тарифы (${p.variants?.length || 0})`
+                          : `Variantlar / porsiya / tariflar (${p.variants?.length || 0})`}
+                      </span>
+                    </button>
+
+                    {openVariantsFor === p.id && (
+                      <div className="mt-3 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3">
+                        {p.variants && p.variants.length > 0 ? (
+                          <div className="space-y-1.5">
+                            {p.variants.map((v) => (
+                              <div
+                                key={v.id}
+                                className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <span className="font-semibold text-[var(--ink)]">
+                                    {pickText(lang, v.label_uz, v.label_ru)}
+                                  </span>
+                                  <span className="ml-2 tabular-nums text-[var(--copper)]">
+                                    {v.price_uzs.toLocaleString("ru-RU")}{" "}
+                                    {ru ? "сум" : "so'm"}
+                                  </span>
+                                  <span className="ml-2 text-[var(--ink-muted)]">
+                                    · {v.stock_qty} {ru ? "шт" : "ta"}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={varSaving}
+                                  onClick={() => void handleDeleteVariant(p.id, v.id)}
+                                  aria-label="Delete variant"
+                                  className="cursor-pointer rounded-lg p-1 text-[var(--ink-muted)] hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-[var(--ink-muted)]">
+                            {ru
+                              ? "Вариантов пока нет. Добавьте вручную или выберите шаблон:"
+                              : "Hozircha variant yo'q. Qo'lda qo'shing yoki tayyor shablonni bosing:"}
+                          </p>
+                        )}
+
+                        {/* Quick presets */}
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            disabled={varSaving}
+                            onClick={() =>
+                              void handleApplyPreset(p, [
+                                { uz: "0.7 porsiya", ru: "0.7 порции", mult: 0.78 },
+                                { uz: "1 porsiya", ru: "1 порция", mult: 1 },
+                              ])
+                            }
+                            className="cursor-pointer rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:border-[var(--copper-soft)] disabled:opacity-50"
+                          >
+                            + 0.7 / 1 {ru ? "порция" : "porsiya"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={varSaving}
+                            onClick={() =>
+                              void handleApplyPreset(p, [
+                                { uz: "S", ru: "S", mult: 1 },
+                                { uz: "M", ru: "M", mult: 1 },
+                                { uz: "L", ru: "L", mult: 1 },
+                              ])
+                            }
+                            className="cursor-pointer rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:border-[var(--copper-soft)] disabled:opacity-50"
+                          >
+                            + S / M / L
+                          </button>
+                          <button
+                            type="button"
+                            disabled={varSaving}
+                            onClick={() =>
+                              void handleApplyPreset(p, [
+                                { uz: "Standart 2D", ru: "Стандарт 2D", mult: 1 },
+                                { uz: "VIP o'rindiq", ru: "VIP-кресло", mult: 1.8 },
+                              ])
+                            }
+                            className="cursor-pointer rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:border-[var(--copper-soft)] disabled:opacity-50"
+                          >
+                            + {ru ? "Билет (2D / VIP)" : "Chipta (2D / VIP)"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={varSaving}
+                            onClick={() =>
+                              void handleApplyPreset(p, [
+                                { uz: "1 soat", ru: "1 час", mult: 1 },
+                                { uz: "2 soat", ru: "2 часа", mult: 1.6 },
+                                { uz: "Kunlik cheksiz", ru: "Безлимит на день", mult: 2.4 },
+                              ])
+                            }
+                            className="cursor-pointer rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:border-[var(--copper-soft)] disabled:opacity-50"
+                          >
+                            + {ru ? "1ч / 2ч / День" : "1 soat / 2 soat / Kunlik"}
+                          </button>
+                        </div>
+
+                        {/* Manual add form */}
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            value={varLabelUz}
+                            onChange={(e) => setVarLabelUz(e.target.value)}
+                            placeholder={ru ? "Название (UZ), напр. 0.7" : "Nomi (UZ), mas. 0.7 porsiya"}
+                            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
+                          />
+                          <input
+                            value={varLabelRu}
+                            onChange={(e) => setVarLabelRu(e.target.value)}
+                            placeholder={ru ? "Название (RU)" : "Nomi (RU)"}
+                            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            value={varPrice}
+                            onChange={(e) => setVarPrice(e.target.value)}
+                            placeholder={ru ? "Цена (сум)" : "Narxi (so'm)"}
+                            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
+                          />
+                          <div className="flex gap-1.5">
+                            <input
+                              type="number"
+                              min={0}
+                              value={varStock}
+                              onChange={(e) => setVarStock(e.target.value)}
+                              placeholder={ru ? "Кол-во" : "Soni"}
+                              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
+                            />
+                            <button
+                              type="button"
+                              disabled={varSaving || !varLabelUz.trim()}
+                              onClick={() => void handleAddVariant(p)}
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[var(--copper)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--copper-hover)] disabled:opacity-50"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              {ru ? "Добавить" : "Qo'shish"}
+                            </button>
+                          </div>
+                        </div>
+                        {varErr && (
+                          <p className="text-xs font-medium text-rose-700">{varErr}</p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </article>

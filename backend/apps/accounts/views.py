@@ -16,7 +16,7 @@ from rest_framework.views import APIView
 
 from apps.analytics.models import AnalyticsEvent
 from apps.directory.images import optimize_and_save_product_image
-from apps.directory.models import Product, ProductImage, Promotion, Store
+from apps.directory.models import Product, ProductImage, ProductVariant, Promotion, Store
 from apps.directory.serializers import ProductBriefSerializer
 from apps.moderation.models import AuditLog, ModerationRequest
 
@@ -716,6 +716,115 @@ class TenantProductStockToggleView(APIView):
                 "in_stock": product.in_stock,
                 "stock_qty": product.stock_qty,
             },
+        )
+        return Response(ProductBriefSerializer(product).data)
+
+
+class TenantProductVariantCreateView(APIView):
+    permission_classes = [IsTenant]
+
+    def post(self, request, pk: int):
+        profile = getattr(request.user, "profile", None)
+        if not profile or not profile.store_id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        product = get_object_or_404(Product, pk=pk, store=profile.store)
+        label_uz = str(request.data.get("label_uz") or "").strip()[:60]
+        label_ru = str(request.data.get("label_ru") or label_uz).strip()[:60]
+        if not label_uz:
+            return Response(
+                {"detail": "Variant label_uz is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            price_uzs = max(0, int(request.data.get("price_uzs", product.price_uzs)))
+            stock_qty = max(0, int(request.data.get("stock_qty", 10)))
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "Invalid price_uzs or stock_qty."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        next_order = product.variants.count()
+        variant = ProductVariant.objects.create(
+            product=product,
+            label_uz=label_uz,
+            label_ru=label_ru,
+            price_uzs=price_uzs,
+            stock_qty=stock_qty,
+            order=next_order,
+        )
+        AuditLog.objects.create(
+            actor=request.user,
+            action="product_variant_created",
+            target_model="ProductVariant",
+            target_id=str(variant.id),
+            changes_json={
+                "product_id": product.id,
+                "label_uz": variant.label_uz,
+                "price_uzs": variant.price_uzs,
+                "stock_qty": variant.stock_qty,
+            },
+        )
+        return Response(
+            ProductBriefSerializer(product).data, status=status.HTTP_201_CREATED
+        )
+
+
+class TenantProductVariantDetailView(APIView):
+    permission_classes = [IsTenant]
+
+    def patch(self, request, pk: int, variant_id: int):
+        profile = getattr(request.user, "profile", None)
+        if not profile or not profile.store_id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        product = get_object_or_404(Product, pk=pk, store=profile.store)
+        variant = get_object_or_404(ProductVariant, pk=variant_id, product=product)
+        if "label_uz" in request.data:
+            lbl = str(request.data.get("label_uz") or "").strip()[:60]
+            if lbl:
+                variant.label_uz = lbl
+        if "label_ru" in request.data:
+            lbl_ru = str(request.data.get("label_ru") or "").strip()[:60]
+            if lbl_ru:
+                variant.label_ru = lbl_ru
+        if "price_uzs" in request.data:
+            try:
+                variant.price_uzs = max(0, int(request.data["price_uzs"]))
+            except (TypeError, ValueError):
+                return Response({"detail": "Invalid price_uzs."}, status=status.HTTP_400_BAD_REQUEST)
+        if "stock_qty" in request.data:
+            try:
+                variant.stock_qty = max(0, int(request.data["stock_qty"]))
+            except (TypeError, ValueError):
+                return Response({"detail": "Invalid stock_qty."}, status=status.HTTP_400_BAD_REQUEST)
+        variant.save()
+        AuditLog.objects.create(
+            actor=request.user,
+            action="product_variant_updated",
+            target_model="ProductVariant",
+            target_id=str(variant.id),
+            changes_json={
+                "product_id": product.id,
+                "label_uz": variant.label_uz,
+                "price_uzs": variant.price_uzs,
+                "stock_qty": variant.stock_qty,
+            },
+        )
+        return Response(ProductBriefSerializer(product).data)
+
+    def delete(self, request, pk: int, variant_id: int):
+        profile = getattr(request.user, "profile", None)
+        if not profile or not profile.store_id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        product = get_object_or_404(Product, pk=pk, store=profile.store)
+        variant = get_object_or_404(ProductVariant, pk=variant_id, product=product)
+        deleted_label = variant.label_uz
+        variant.delete()
+        AuditLog.objects.create(
+            actor=request.user,
+            action="product_variant_deleted",
+            target_model="ProductVariant",
+            target_id=str(variant_id),
+            changes_json={"product_id": product.id, "label_uz": deleted_label},
         )
         return Response(ProductBriefSerializer(product).data)
 

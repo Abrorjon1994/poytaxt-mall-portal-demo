@@ -581,6 +581,7 @@ class Command(BaseCommand):
             ("maison-lune", "Tuzilgan charm sumka (konyak)", "Структурированная кожаная сумка (коньяк)", "O'rta o'lchamli, oltin furniturali premium sumka.", "Средний размер, премиальная кожа с золотой фурнитурой.", 1380000, True),
             ("maison-lune", "Minimalist charm hamyon", "Минималистичный кожаный кошелёк", "Karta va naqd pul uchun ixcham dizayn.", "Компактный дизайн для карт и наличных.", 360000, True),
             ("optika-2020", "UV400 quyosh ko'zoynagi", "Солнцезащитные очки UV400", "Yengil asetat ramka va polarizatsiyali linza.", "Лёгкая ацетатная оправа и поляризационные линзы.", 520000, True),
+            ("optika-2020", "Ko'z tekshiruvi va linza tanlash", "Проверка зрения и подбор линз", "Zamonaviy avtorefraktometrda ko'z diagnostikasi va mutaxassis maslahati.", "Диагностика зрения на авторефрактометре и консультация оптометриста.", 50000, True),
             ("zargar-house", "Minimalist oltin uzuk 585°", "Минималистичное золотое кольцо 585°", "Nozik kundalik taqinchoq, bepul o'lcham moslash.", "Изящное украшение с бесплатной подгонкой размера.", 1950000, True),
             ("caramel-watch", "Klassik mexanik soat (charm tasma)", "Классические механические часы (кожаный ремешок)", "Sapfir oyna va 5 ATM suvdan himoya.", "Сапфировое стекло и водозащита 5 ATM.", 2250000, True),
             ("book-lounge", "Qattiq muqovali kundalik daftar", "Ежедневник в твёрдом переплёте", "Krem rangli qalin qog'oz, 240 sahifa.", "Плотная кремовая бумага, 240 страниц.", 115000, True),
@@ -594,12 +595,16 @@ class Command(BaseCommand):
             ("pasta-bistro", "Truffle Alfredo Pasta", "Паста Альфредо с трюфелем", "Qo'lda tayyorlangan fettuchini va parmezan.", "Домашний феттучини с пармезаном и трюфелем.", 95000, True),
             ("sky-terrace", "Biznes-lanch to'plami", "Бизнес-ланч сет", "Sho'rva, asosiy taom, salat va ichimlik.", "Суп, горячее блюдо, салат и напиток.", 69000, True),
 
-            # Services & Tech (Xizmatlar va texnika)
+            # Services, Entertainment & Tech (Xizmatlar va texnika)
             ("techpoint", "Smartfon Pro 256GB", "Смартфон Pro 256GB", "Rasmiy kafolat bilan, tezkor quvvatlash.", "С официальной гарантией и быстрой зарядкой.", 9850000, True),
             ("techpoint", "UltraBook 14\" M-Series", "Ультрабук 14\" M-Series", "Yengil alyuminiy korpus, 18 soat batareya.", "Лёгкий алюминиевый корпус, до 18 часов работы.", 14200000, True),
             ("sound-lab", "Simsiz shovqinni bosuvchi quloqchin", "Беспроводные наушники с шумоподавлением", "ANC, 40 soat musiqa va premium tovush.", "ANC, 40 часов работы и премиальный звук.", 1890000, True),
             ("nordic-living", "Minimalist stol lampasi", "Минималистичная настольная лампа", "Iliq LED yorug'lik va mat metall asos.", "Тёплый LED-свет и матовое металлическое основание.", 460000, True),
             ("aura-home", "Paxta choyshablar to'plami (Evro)", "Комплект хлопкового постельного белья (Евро)", "Yumshoq satin, 100% tabiiy paxta.", "Мягкий сатин, 100% натуральный хлопок.", 780000, True),
+            ("poytaxt-cinema", "Kino chiptasi (Dolby Atmos)", "Билет в кино (Dolby Atmos)", "4 ta zamonaviy kinozal: Standart 2D, 3D va VIP o'rindiqlar.", "4 современных кинозала: Стандарт 2D, 3D и VIP-кресла.", 65000, True),
+            ("poytaxt-cinema", "Kino Kombo (Popkorn + Ichimlik)", "Кино Комбо (Попкорн + Напиток)", "Yangi tayyorlangan karamel/tuzli popkorn va sovuq ichimlik.", "Свежий карамельный/солёный попкорн и прохладный напиток.", 48000, True),
+            ("wonder-play", "O'yin maydonchasi chiptasi", "Билет в игровую зону", "Labirint, batut va xavfsiz yumshoq o'yin zonasi (3–12 yosh).", "Лабиринт, батут и безопасная мягкая игровая зона (3–12 лет).", 55000, True),
+            ("wonder-play", "Bolalar ijodiy master-klassi", "Детский творческий мастер-класс", "Rasm chizish, kulolchilik va animator bilan 1 soatlik mashg'ulot.", "Рисование, лепка и 1 час творчества с аниматором.", 75000, True),
         ]
         for store_slug, name_uz, name_ru, desc_uz, desc_ru, price_uzs, in_stock in products:
             prod_obj, _ = Product.objects.update_or_create(
@@ -616,6 +621,7 @@ class Command(BaseCommand):
                 },
             )
             cat_slug = store_map[store_slug].category.slug
+            low_name = name_uz.lower()
             variant_specs: list[tuple[str, str, int, int]] = []
             if cat_slug == "footwear":
                 variant_specs = [
@@ -632,24 +638,71 @@ class Command(BaseCommand):
                     ("L", "L", price_uzs, 4 if in_stock else 0),
                     ("XL", "XL", price_uzs + 40000, 2 if in_stock else 0),
                 ]
-            elif cat_slug == "food" and any(k in name_uz.lower() for k in ("flat", "matcha", "latte", "lanch")):
+            elif cat_slug == "food" and any(k in low_name for k in ("flat", "matcha", "latte")):
                 variant_specs = [
                     ("Small (250ml)", "Маленький (250мл)", price_uzs, 20),
                     ("Medium (350ml)", "Средний (350мл)", price_uzs + 6000, 20),
                     ("Large (450ml)", "Большой (450мл)", price_uzs + 12000, 15),
                 ]
-            elif cat_slug == "perfume" and "ml" in name_uz.lower():
+            elif cat_slug == "food" and any(k in low_name for k in ("palov", "pasta")):
+                variant_specs = [
+                    ("0.7 porsiya", "0.7 порции", int(round(price_uzs * 0.78 / 1000) * 1000), 25),
+                    ("1 porsiya", "1 порция", price_uzs, 30),
+                ]
+            elif cat_slug == "food" and "lanch" in low_name:
+                variant_specs = [
+                    ("Standart lanch", "Стандартный ланч", price_uzs, 25),
+                    ("Katta lanch (+ desert)", "Большой ланч (+ десерт)", price_uzs + 22000, 20),
+                ]
+            elif store_slug == "poytaxt-cinema" and "chipta" in low_name:
+                variant_specs = [
+                    ("Standart 2D", "Стандарт 2D", price_uzs, 60),
+                    ("Dolby Atmos 3D", "Dolby Atmos 3D", price_uzs + 20000, 45),
+                    ("VIP o'rindiq", "VIP-кресло", price_uzs + 65000, 16),
+                ]
+            elif store_slug == "poytaxt-cinema" and "kombo" in low_name:
+                variant_specs = [
+                    ("O'rta kombo", "Среднее комбо", price_uzs, 40),
+                    ("Katta kombo (2 kishi)", "Большое комбо (на двоих)", price_uzs + 24000, 30),
+                ]
+            elif store_slug == "wonder-play" and "chipta" in low_name:
+                variant_specs = [
+                    ("1 soat", "1 час", price_uzs, 40),
+                    ("2 soat", "2 часа", price_uzs + 35000, 35),
+                    ("Kunlik cheksiz", "Безлимит на день", price_uzs + 85000, 25),
+                ]
+            elif store_slug == "wonder-play" and "master-klass" in low_name:
+                variant_specs = [
+                    ("1 bola", "1 ребёнок", price_uzs, 15),
+                    ("2 bola", "2 ребёнка", price_uzs + 60000, 10),
+                ]
+            elif store_slug == "zargar-house" and "uzuk" in low_name:
+                variant_specs = [
+                    ("16 o'lcham", "Размер 16", price_uzs, 4),
+                    ("17 o'lcham", "Размер 17", price_uzs, 5),
+                    ("18 o'lcham", "Размер 18", price_uzs + 50000, 3),
+                ]
+            elif store_slug == "optika-2020" and "tekshiruv" in low_name:
+                variant_specs = [
+                    ("Tezkor tekshiruv", "Экспресс-проверка", price_uzs, 20),
+                    ("To'liq diagnostika + retsept", "Полная диагностика + рецепт", price_uzs + 40000, 15),
+                ]
+            elif cat_slug == "perfume" and "ml" in low_name:
                 variant_specs = [
                     ("30 ml", "30 мл", int(price_uzs * 0.72), 6),
                     ("50 ml", "50 мл", price_uzs, 8),
                     ("100 ml", "100 мл", int(price_uzs * 1.48), 4),
                 ]
-            elif store_slug == "techpoint" and ("smartfon" in name_uz.lower() or "ultrabook" in name_uz.lower()):
+            elif store_slug == "techpoint" and ("smartfon" in low_name or "ultrabook" in low_name):
                 variant_specs = [
                     ("128 GB", "128 ГБ", int(price_uzs * 0.88), 4),
                     ("256 GB", "256 ГБ", price_uzs, 6),
                     ("512 GB", "512 ГБ", int(price_uzs * 1.18), 3),
                 ]
+
+            if variant_specs:
+                valid_labels = [lu for lu, _, _, _ in variant_specs]
+                prod_obj.variants.exclude(label_uz__in=valid_labels).delete()
 
             for order_idx, (lu, lr, vp, vq) in enumerate(variant_specs):
                 ProductVariant.objects.update_or_create(

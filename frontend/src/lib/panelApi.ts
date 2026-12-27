@@ -425,6 +425,31 @@ export function updateTenantProductStockQty(
   });
 }
 
+export function addTenantProductVariant(
+  productId: number,
+  payload: {
+    label_uz: string;
+    label_ru?: string;
+    price_uzs: number;
+    stock_qty: number;
+  }
+): Promise<ProductBrief> {
+  return authFetch<ProductBrief>(`/api/panel/tenant/products/${productId}/variants/`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteTenantProductVariant(
+  productId: number,
+  variantId: number
+): Promise<ProductBrief> {
+  return authFetch<ProductBrief>(
+    `/api/panel/tenant/products/${productId}/variants/${variantId}/`,
+    { method: "DELETE" }
+  );
+}
+
 export function notifyBadgeRefresh(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("poytaxt:badges-refresh"));

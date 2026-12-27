@@ -19,6 +19,7 @@ import { formatShortDate, pickText } from "@/lib/i18n";
 import {
   getProductFallbackImage,
   getStoreCoverImage,
+  getStoreOfferingHeading,
   toTieredImage,
 } from "@/lib/media";
 
@@ -258,7 +259,7 @@ export default function StoreDetailPage() {
       {store.products && store.products.length > 0 && (
         <section className="space-y-4">
           <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
-            {lang === "ru" ? "Товары и цены" : "Mahsulotlar va narxlar"}
+            {getStoreOfferingHeading(store.slug, store.category.slug, lang)}
           </h2>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {store.products.map((item) => {
