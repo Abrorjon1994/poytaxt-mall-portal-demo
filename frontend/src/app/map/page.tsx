@@ -100,7 +100,10 @@ function MapPageContent() {
     [stores, selectedZoneId]
   );
 
-  const floorTabs = floors.length > 0 ? floors.map((f) => f.number) : [1, 2, 3];
+  const floorTabs =
+    floors.length > 0
+      ? [...floors].sort((a, b) => a.number - b.number).map((f) => f.number)
+      : [1, 2, 3];
 
   const startOptions = useMemo(() => {
     if (selectedFloor === 1) {

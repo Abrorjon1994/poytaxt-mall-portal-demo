@@ -75,8 +75,10 @@ class FloorListView(generics.ListAPIView):
     serializer_class = FloorSerializer
 
     def get_queryset(self):
-        return Floor.objects.filter(is_active=True).annotate(
-            store_count=Count("stores", filter=Q(stores__is_active=True))
+        return (
+            Floor.objects.filter(is_active=True)
+            .annotate(store_count=Count("stores", filter=Q(stores__is_active=True)))
+            .order_by("number")
         )
 
 
@@ -86,7 +88,7 @@ class CategoryListView(generics.ListAPIView):
     def get_queryset(self):
         return Category.objects.annotate(
             store_count=Count("stores", filter=Q(stores__is_active=True))
-        )
+        ).order_by("order", "name_uz")
 
 
 class StoreListView(generics.ListAPIView):
