@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.analytics.models import AnalyticsEvent
 from apps.directory.models import Promotion, Store
 from apps.directory.translit import normalize_search_text
 from apps.moderation.models import AuditLog, ModerationRequest
@@ -88,6 +89,46 @@ class DirectoryApiTests(TestCase):
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.data["zone_id"], "A-01")
         self.assertEqual(len(detail.data["active_promotions"]), 1)
+
+    def test_popular_stores_per_category_analytics_and_rolling_window(self):
+        # Give 'passo' (shoes/fashion) strong recent analytics engagement
+        passo = Store.objects.get(slug="passo")
+        for _ in range(5):
+            AnalyticsEvent.objects.create(
+                event_type=AnalyticsEvent.EventType.STORE_VIEW,
+                store=passo,
+                source=AnalyticsEvent.Source.WEB,
+            )
+
+        # Give another store in the same category an OLD event outside the 14-day window
+        peer = (
+            Store.objects.filter(category=passo.category, is_active=True)
+            .exclude(id=passo.id)
+            .first()
+        )
+        self.assertIsNotNone(peer)
+        old_ev = AnalyticsEvent.objects.create(
+            event_type=AnalyticsEvent.EventType.STORE_VIEW,
+            store=peer,
+            source=AnalyticsEvent.Source.WEB,
+        )
+        AnalyticsEvent.objects.filter(pk=old_ev.pk).update(
+            created_at=timezone.now() - timedelta(days=30)
+        )
+
+        res = self.client.get(reverse("store-popular"), {"per_category": 2, "days": 14})
+        self.assertEqual(res.status_code, 200)
+        # 6 seeded categories × 2 per category = 12 stores max
+        self.assertEqual(len(res.data), 12)
+        # First 6 items (slot 1 wave) must contain one winner per category, including passo
+        first_wave_slugs = [s["slug"] for s in res.data[:6]]
+        self.assertIn("passo", first_wave_slugs)
+        # Each category appears at most 2 times
+        cat_counts: dict[str, int] = {}
+        for item in res.data:
+            slug = item["category"]["slug"]
+            cat_counts[slug] = cat_counts.get(slug, 0) + 1
+        self.assertTrue(all(count <= 2 for count in cat_counts.values()))
 
 
 class ModerationAuditTests(TestCase):

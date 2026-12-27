@@ -36,7 +36,7 @@
 
 ## Asosiy imkoniyatlar
 
-- **Do'konlar katalogi va aqlli qidiruv:** kategoriya, qavat, o'zbek lotin / kirill / rus tillarida transliteratsiya va trigram qidiruv, Hero live search dropdown
+- **Do'konlar katalogi va aqlli qidiruv:** kategoriya, qavat, o'zbek lotin / kirill / rus tillarida transliteratsiya va trigram qidiruv, Hero live search dropdown, bosh sahifada gorizontal karusellar hamda har kategoriyadan top-2 (oxirgi 14 kunlik analitika + kunlik adolatli rotatsiya) asosidagi `GET /api/stores/popular/` vitrinasi
 - **2D va 3D qavat xaritasi:** 3 qavatli interaktiv SVG xarita (liftlar, eskalator, WC, Dijkstra marshruti) hamda Blender GLB modellariga asoslangan 3D butiklar va savdo majmuasi ko'rinishi
 - **Mahsulotlar, aksiyalar va tadbirlar:** 2-darajali WebP rasmlar, spotlight promo band, muddati o'tgan aksiyalarni avtomatik yashirish, feedback
 - **Telegram bot (`aiogram 3`) va Mini App (`/mini`):** rollarga ajratilgan bot menyusi, 1-click Telegram bog'lash, savat va mehmon buyurtmasi (`#PX-XXXXX`), Demo Click/Payme to'lov va avtomatik qaytarish
@@ -52,7 +52,7 @@
 | Bot & Mini App | aiogram 3, Telegram WebApp (`/mini`) |
 | Ma'lumotlar bazasi | Neon PostgreSQL (`pg_trgm`) prod / SQLite local dev |
 | Media & Hosting | Cloudflare R2, Vercel (frontend), Railway (API + bot worker) |
-| Sifat & CI | GitHub Actions CI, `24/24` Django testlar, `next build` (`27/27`) |
+| Sifat & CI | GitHub Actions CI, `28/28` Django testlar, `next build` (`29/29`) |
 
 ## Hujjatlar
 

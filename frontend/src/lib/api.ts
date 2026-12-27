@@ -137,6 +137,12 @@ export function getStores(params: StoreQueryParams = {}): Promise<Store[]> {
   return fetchJson<Store[]>(`/api/stores/${qs ? `?${qs}` : ""}`);
 }
 
+export function getPopularStores(perCategory = 2, days = 14): Promise<Store[]> {
+  return fetchJson<Store[]>(
+    `/api/stores/popular/?per_category=${perCategory}&days=${days}`
+  );
+}
+
 export interface ProductQueryParams {
   q?: string;
   category?: string;

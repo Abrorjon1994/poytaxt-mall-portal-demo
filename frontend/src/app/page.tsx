@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Clock, Flame } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { HeroSearch } from "@/components/HeroSearch";
+import { HorizontalCarousel } from "@/components/HorizontalCarousel";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PromoCard } from "@/components/PromoCard";
 import { Reveal } from "@/components/Reveal";
 import { StoreCard } from "@/components/StoreCard";
 import {
   getCategories,
+  getPopularStores,
   getPromotions,
   getStores,
   type Category,
@@ -35,11 +37,11 @@ export default function HomePage() {
       const [catData, promoData, storeData] = await Promise.all([
         getCategories(),
         getPromotions(),
-        getStores(),
+        getPopularStores(2, 14).catch(() => getStores()),
       ]);
       setCategories(catData);
-      setPromos(promoData.slice(0, 3));
-      setStores(storeData.slice(0, 6));
+      setPromos(promoData);
+      setStores(storeData);
     } catch {
       setError(true);
     } finally {
@@ -111,55 +113,54 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Categories */}
+      {/* Categories — compact horizontal pill strip (icon + name) */}
       <Reveal>
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
-            {t.categoriesTitle}
-          </h2>
-          <Link
-            href="/stores"
-            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--copper)] hover:underline"
-          >
-            {t.seeAll}
-            <ArrowRight className="h-4 w-4" strokeWidth={1.7} />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section>
+        <HorizontalCarousel
+          ariaLabel={t.categoriesTitle}
+          trackClassName="gap-2.5"
+          headerLeft={
+            <h2 className="font-display text-2xl font-medium text-[var(--ink)] sm:text-3xl">
+              {t.categoriesTitle}
+            </h2>
+          }
+          headerRight={
+            <Link
+              href="/stores"
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--copper)] hover:underline"
+            >
+              {t.seeAll}
+              <ArrowRight className="h-4 w-4" strokeWidth={1.7} />
+            </Link>
+          }
+        >
           {loading
             ? Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-28 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+                  className="h-10 w-32 shrink-0 snap-start animate-pulse rounded-full border border-[var(--border)] bg-[var(--surface)]"
                 />
               ))
-            : categories.map((cat, idx) => (
-                <Reveal key={cat.id} delayMs={idx * 55}>
+            : categories.map((cat) => (
                 <Link
+                  key={cat.id}
                   href={`/stores?category=${encodeURIComponent(cat.slug)}`}
-                  className="group flex h-full min-w-0 flex-col items-start justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--copper-soft)] hover:shadow-md active:scale-[0.98]"
+                  className="group inline-flex shrink-0 snap-start items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--copper-soft)] hover:bg-[var(--copper-tint)]/50 hover:text-[var(--copper)] active:scale-[0.98]"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--copper-soft)] text-[var(--copper)] transition-colors group-hover:bg-[var(--copper-tint)]">
-                    <CategoryIcon name={cat.icon} className="h-5 w-5" />
+                  <CategoryIcon
+                    name={cat.icon}
+                    className="h-4 w-4 shrink-0 text-[var(--copper)]"
+                  />
+                  <span className="whitespace-nowrap">
+                    {pickText(lang, cat.name_uz, cat.name_ru)}
                   </span>
-                  <div className="mt-4 min-w-0 w-full">
-                    <div className="truncate text-sm font-semibold text-[var(--ink)]">
-                      {pickText(lang, cat.name_uz, cat.name_ru)}
-                    </div>
-                    <div className="text-xs text-[var(--ink-muted)]">
-                      {t.storesCount(cat.store_count)}
-                    </div>
-                  </div>
                 </Link>
-                </Reveal>
               ))}
-        </div>
+        </HorizontalCarousel>
       </section>
       </Reveal>
 
-      {/* Active Promotions — highlighted champagne band for editorial contrast */}
+      {/* Active Promotions — highlighted champagne band with horizontal carousel */}
       <Reveal>
       <section className="relative overflow-hidden rounded-3xl border border-[#E2D6C5] bg-[#F2EBE0] p-6 shadow-sm sm:p-8 md:p-10">
         <div
@@ -171,77 +172,97 @@ export default function HomePage() {
           className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#B43E2B]/10 blur-3xl"
         />
 
-        <div className="relative z-10 space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B43E2B]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#9A3423]">
-                <Flame className="h-3.5 w-3.5 text-[#B43E2B]" strokeWidth={2} />
-                {ru ? "Горячие предложения" : "Dolzarb chegirmalar"}
-              </span>
-              <h2 className="mt-2 font-display text-3xl font-medium text-[var(--ink)] sm:text-4xl">
-                {t.promosTitle}
-              </h2>
-              <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-                {t.promosSubtitle}
-              </p>
-            </div>
-            <Link
-              href="/promos"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4C5B1] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink)] shadow-sm transition-all hover:border-[#B43E2B]/40 hover:text-[#9A3423] active:scale-[0.98]"
-            >
-              {t.seeAll}
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="relative z-10">
+          <HorizontalCarousel
+            ariaLabel={t.promosTitle}
+            tone="warm"
+            trackClassName="gap-5"
+            headerLeft={
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B43E2B]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#9A3423]">
+                  <Flame className="h-3.5 w-3.5 text-[#B43E2B]" strokeWidth={2} />
+                  {ru ? "Горячие предложения" : "Dolzarb chegirmalar"}
+                </span>
+                <h2 className="mt-2 font-display text-3xl font-medium text-[var(--ink)] sm:text-4xl">
+                  {t.promosTitle}
+                </h2>
+                <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                  {t.promosSubtitle}
+                </p>
+              </div>
+            }
+            headerRight={
+              <Link
+                href="/promos"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4C5B1] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink)] shadow-sm transition-all hover:border-[#B43E2B]/40 hover:text-[#9A3423] active:scale-[0.98]"
+              >
+                {t.seeAll}
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+              </Link>
+            }
+          >
             {loading
               ? Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-72 animate-pulse rounded-2xl border border-[#E2D6C5] bg-white/80"
+                    className="h-72 w-[85%] shrink-0 snap-start animate-pulse rounded-2xl border border-[#E2D6C5] bg-white/80 sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.833rem)]"
                   />
                 ))
-              : promos.map((promo, idx) => (
-                  <Reveal key={promo.id} delayMs={idx * 90}>
+              : promos.map((promo) => (
+                  <div
+                    key={promo.id}
+                    className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.833rem)]"
+                  >
                     <PromoCard promo={promo} />
-                  </Reveal>
+                  </div>
                 ))}
-          </div>
+          </HorizontalCarousel>
         </div>
       </section>
       </Reveal>
 
-      {/* Featured Stores */}
+      {/* Mall Stores — horizontal carousel showing all active stores fairly */}
       <Reveal>
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
-            {t.featuredStoresTitle}
-          </h2>
-          <Link
-            href="/stores"
-            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--copper)] hover:underline"
-          >
-            {t.seeAll}
-            <ArrowRight className="h-4 w-4" strokeWidth={1.7} />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section>
+        <HorizontalCarousel
+          ariaLabel={t.featuredStoresTitle}
+          trackClassName="gap-4"
+          headerLeft={
+            <div>
+              <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
+                {t.featuredStoresTitle}
+              </h2>
+              <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                {t.featuredStoresSubtitle}
+              </p>
+            </div>
+          }
+          headerRight={
+            <Link
+              href="/stores"
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--copper)] hover:underline"
+            >
+              {t.seeAll}
+              <ArrowRight className="h-4 w-4" strokeWidth={1.7} />
+            </Link>
+          }
+        >
           {loading
-            ? Array.from({ length: 6 }).map((_, i) => (
+            ? Array.from({ length: 3 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-56 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+                  className="h-56 w-[82%] shrink-0 snap-start animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)]"
                 />
               ))
-            : stores.map((store, idx) => (
-                <Reveal key={store.id} delayMs={idx * 65}>
+            : stores.map((store) => (
+                <div
+                  key={store.id}
+                  className="w-[82%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)]"
+                >
                   <StoreCard store={store} />
-                </Reveal>
+                </div>
               ))}
-        </div>
+        </HorizontalCarousel>
       </section>
       </Reveal>
     </div>

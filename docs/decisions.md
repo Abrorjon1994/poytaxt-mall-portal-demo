@@ -11,6 +11,11 @@ Rejected: <alternatives and why not>
 Revisit when: <the condition that would change it>
 -->
 
+## 2026-12-27 — Homepage showcase: horizontal carousels + per-category Top-2 analytics & daily fairness rotation
+Why: Stacking categories, promotions, and 6 arbitrary stores vertically created excessive mobile scroll and raised tenant-fairness questions ("why are these 6 stores picked?"). Moving categories to a single-row compact icon+name pill strip and promotions/stores to native CSS scroll-snap horizontal carousels cuts vertical height while keeping zero new frontend dependencies. For the stores carousel (`GET /api/stores/popular/?per_category=2&days=14`), capping at Top-2 per category (12 cards across 6 categories, round-robin interleaved) scales cleanly to 50–200+ tenants: Slot 1 is the genuine 14-day rolling-window popularity leader (`store_view`, `contact_click`, `promo_view`), while Slot 2 uses deterministic daily rotation (`sha256(date:store_id)`) to prevent the cold-start / Matthew effect so every tenant gets fair homepage visibility.
+Rejected: Showing only `.slice(0, 6)` stores (hides remaining tenants unfairly); showing all 60+ stores in one carousel (poor UX and heavy DOM at scale); all-time popularity without rotation (permanently buries new tenants).
+Revisit when: The mall introduces paid sponsored/featured homepage slots — Slot 1 or a dedicated banner can then be monetized while keeping Slot 2 organic/fair.
+
 ## 2026-12-24 — Keep DRF TokenAuthentication in localStorage for portfolio demo
 Why: The Next.js frontend (Vercel) and Django API (Railway) run on separate origins. Using `HttpOnly; SameSite=Lax` cookies across different domains fails without either `SameSite=None; Secure` + full CSRF handling or a Next.js rewrite proxy. For the portfolio demo, keeping DRF `TokenAuthentication` in `localStorage` (`frontend/src/lib/panelApi.ts`) keeps deployment simple and reliable while relying on React escaping, short token rotation on logout, and strict backend RBAC/throttling.
 Rejected: Immediate migration to `HttpOnly` cookie auth (adds cross-origin CSRF complexity and requires rewriting auth flows and tests during Phase 5 ship prep).

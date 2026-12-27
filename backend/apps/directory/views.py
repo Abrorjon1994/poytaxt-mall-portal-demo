@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import timedelta
+import hashlib
 
 from django.conf import settings
 from django.db import connection, transaction
@@ -123,6 +124,96 @@ class StoreListView(generics.ListAPIView):
                 qs = qs.filter(search_text__icontains=token)
 
         return qs
+
+
+class PopularStoreListView(generics.ListAPIView):
+    """Per-category Top-N showcase backed by rolling-window analytics + daily fairness rotation.
+
+    Slot 1 per category: highest engagement over the last `days` days (default 14).
+    Slot 2..N per category: deterministic daily rotation among remaining stores to prevent
+    the cold-start / Matthew effect when a mall scales to 50-200+ tenants.
+    Results are interleaved round-robin across categories so adjacent carousel cards stay diverse.
+    """
+
+    serializer_class = StoreListSerializer
+
+    @staticmethod
+    def _daily_rank(date_iso: str, store_id: int) -> str:
+        return hashlib.sha256(f"{date_iso}:{store_id}".encode("utf-8")).hexdigest()
+
+    def get_queryset(self):
+        now = timezone.now()
+        try:
+            per_category = int(self.request.query_params.get("per_category", "2"))
+        except ValueError:
+            per_category = 2
+        per_category = max(1, min(per_category, 5))
+
+        try:
+            days = int(self.request.query_params.get("days", "14"))
+        except ValueError:
+            days = 14
+        days = max(1, min(days, 90))
+
+        since = now - timedelta(days=days)
+        today_iso = timezone.localdate().isoformat()
+
+        active_promo_filter = Q(
+            promotions__is_active=True,
+            promotions__starts_at__lte=now,
+            promotions__ends_at__gte=now,
+        )
+        recent_analytics_filter = Q(
+            analytics_events__created_at__gte=since,
+            analytics_events__event_type__in=("store_view", "contact_click", "promo_view"),
+        )
+
+        stores = list(
+            Store.objects.filter(is_active=True, floor__is_active=True)
+            .select_related("category", "floor")
+            .annotate(
+                active_promo_count=Count("promotions", filter=active_promo_filter, distinct=True),
+                recent_score=Count("analytics_events", filter=recent_analytics_filter, distinct=True),
+            )
+            .order_by("category__order", "category__id", "id")
+        )
+
+        by_category: dict[int, list[Store]] = defaultdict(list)
+        category_order: list[int] = []
+        for s in stores:
+            if s.category_id not in by_category:
+                category_order.append(s.category_id)
+            by_category[s.category_id].append(s)
+
+        picked_per_cat: list[list[Store]] = []
+        for cat_id in category_order:
+            group = by_category[cat_id]
+            if not group:
+                continue
+            # Slot 1: genuine popularity winner in the rolling window (tie-break: active promo, daily hash)
+            winner = min(
+                group,
+                key=lambda s: (
+                    -s.recent_score,
+                    -s.active_promo_count,
+                    self._daily_rank(today_iso, s.id),
+                ),
+            )
+            chosen = [winner]
+            if per_category > 1 and len(group) > 1:
+                remaining = [s for s in group if s.id != winner.id]
+                # Slot 2..N: deterministic daily rotation so every tenant gets fair visibility
+                remaining.sort(key=lambda s: self._daily_rank(today_iso, s.id))
+                chosen.extend(remaining[: per_category - 1])
+            picked_per_cat.append(chosen)
+
+        # Interleave round-robin: [cat1_slot1, cat2_slot1, ..., cat1_slot2, cat2_slot2, ...]
+        interleaved: list[Store] = []
+        for slot_idx in range(per_category):
+            for cat_picks in picked_per_cat:
+                if slot_idx < len(cat_picks):
+                    interleaved.append(cat_picks[slot_idx])
+        return interleaved
 
 
 class StoreDetailView(generics.RetrieveAPIView):
