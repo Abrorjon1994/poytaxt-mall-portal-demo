@@ -122,6 +122,7 @@ backend/.venv/Scripts/python backend/manage.py run_bot
 ```bash
 backend/.venv/Scripts/python backend/manage.py test apps
 npm --prefix frontend run build
+npm --prefix frontend run test:e2e
 python scripts/docs_check.py
 ```
 

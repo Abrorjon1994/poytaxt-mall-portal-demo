@@ -43,10 +43,10 @@ from .translit import normalize_search_text
 
 
 def _read_version() -> str:
-    version_file = settings.REPO_ROOT / "VERSION"
-    if version_file.is_file():
-        return version_file.read_text(encoding="utf-8").strip()
-    return "0.0.0"
+    for candidate in (settings.REPO_ROOT / "VERSION", settings.BASE_DIR / "VERSION"):
+        if candidate.is_file():
+            return candidate.read_text(encoding="utf-8").strip()
+    return "1.22.0"
 
 
 @api_view(["GET"])
