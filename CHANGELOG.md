@@ -12,12 +12,16 @@ Notable changes to this project. Newest first. Format: [Keep a Changelog](https:
 - **Domain-aware store section headings:** `"Seanslar va chiptalar"`, `"Tariflar va chiptalar"`, `"Menyu va narxlar"`, and `"Mahsulotlar va narxlar"`
 - **Tenant Panel Variant CRUD:** `POST /api/panel/tenant/products/<id>/variants/` and `PATCH`/`DELETE .../variants/<variant_id>/` with `AuditLog`, cross-tenant isolation unit test, and inline UI + 1-click preset templates in `/panel/my-products`
 - **Production Demo Sandbox Guard (`DEMO_SANDBOX_MODE`):** automatically enabled when `DJANGO_DEBUG=False` to protect shared reviewer accounts (`reviewer_admin`, `demo_manager`, `demo_tenant`, `demo_analyst`) against password changes, deactivation, and creation spam (`30/30` Django tests OK)
+- **Live Playwright E2E Smoke & Contract Suite (`10/10` passed):** added `frontend/e2e/smoke.mjs` (`npm --prefix frontend run test:e2e`) verifying live API health/version, zero JS/image errors, Cyrillic search, 26/26 unique store covers, strict `1→2→3` floor order, cinema/food offerings, cart persistence, bilingual/SEO, mobile `390×844` zero overflow, and live RBAC/`DEMO_SANDBOX_MODE`
 
 ### Changed
 - **Smart Categories header:** `"Barchasi →"` link on the home page now hides automatically when all categories fit on a single row (`ResizeObserver`)
+- **Poytaxt Cinema cover:** upgraded to a modern crimson-velvet theater photo (`20 KB` full / `6 KB` thumb WebP)
 
 ### Fixed
 - **Business Lunch variant bug:** removed `"lanch"` from the drink-size (`250ml/350ml/450ml`) seed rule in `seed_demo.py` and replaced it with proper lunch variants (`Standart lanch`, `Katta lanch (+ desert)`)
+- **PostgreSQL floor ordering (`2, 3, 1` → `1, 2, 3`):** added explicit `.order_by("number")` on `FloorListView`, `.order_by("order", "name_uz")` on `CategoryListView`, and frontend sort safeguard in `/map`
+- **Railway `/api/health/` version (`0.0.0` → `1.22.0`):** fixed `_read_version()` fallback when Railway builds with `backend/` as root directory
 
 ## 2026-12-24 — Add 3-Angle WebP Gallery for Retro Sneaker Classic 88 (1.21.4)
 

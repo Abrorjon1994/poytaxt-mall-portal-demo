@@ -74,7 +74,7 @@ Xavfsizlik qoidasiga ko'ra ochiq repoda parol saqlanmaydi:
 ## Arxitektura va komponentlar
 
 - **Backend API & Admin** (`backend/`): Python 3.12, Django 5, Django REST Framework, `django-unfold` (`/dev-console/`), Pillow WebP optimizatsiya, stdlib CSV/XLSX importer (`apps/accounts/importers.py`), `DEMO_SANDBOX_MODE` himoyasi, `30/30` unit testlar.
-- **Frontend & 3D** (`frontend/`): Next.js 15 (App Router), TypeScript, Tailwind CSS, Three.js + Blender GLB 3D butiklar (`public/models/`), 2-tier WebP rasmlar (`public/images/`), SEO (`sitemap.xml`, `robots.txt`, JSON-LD), `29/29` static/dynamic build.
+- **Frontend & 3D** (`frontend/`): Next.js 15 (App Router), TypeScript, Tailwind CSS, Three.js + Blender GLB 3D butiklar (`public/models/`), 2-tier WebP rasmlar (`public/images/`), SEO (`sitemap.xml`, `robots.txt`, JSON-LD), `29/29` static/dynamic build, **`10/10` Playwright E2E smoke & contract suite** (`frontend/e2e/smoke.mjs`).
 - **Telegram Bot & Mini App** (`backend/apps/bot/`, `frontend/src/app/mini/`): `aiogram 3` long-polling worker + Telegram WebApp SDK + `HMAC-SHA256` `initData` tekshiruvi (`/api/auth/telegram/webapp-verify/`).
 - **Infratuzilma & CI** (`.github/workflows/ci.yml`): Neon PostgreSQL (`pg_trgm`) prod / SQLite local, Cloudflare R2 media, Vercel (frontend), Railway (API + bot worker), GitHub Actions CI.
 
@@ -118,6 +118,9 @@ backend/.venv/Scripts/python backend/manage.py run_bot
 ```
 
 ### 4. Testlar va sifat tekshiruvi
+
+- **Backend (`30/30`):** modellar, transliteratsiya qidiruv, RBAC (4 rol), moderatsiya, CSV/XLSX import, Telegram `initData` HMAC, variant CRUD va `DEMO_SANDBOX_MODE`.
+- **Frontend (`29/29` build + `10/10` Playwright E2E):** jonli API health/versiya, 0 JS xato va 0 siniq rasm, kirill qidiruv (`оёқ`), `26/26` unikal do'kon rasmi, `1→2→3` qavat tartibi, savat, muddati tugamagan aksiyalar, `UZ↔RU` + SEO, `390×844` mobil `0px` overflow hamda `/panel` RBAC/`DEMO_SANDBOX_MODE`.
 
 ```bash
 backend/.venv/Scripts/python backend/manage.py test apps
