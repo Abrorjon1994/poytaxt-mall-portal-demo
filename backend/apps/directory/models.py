@@ -49,7 +49,7 @@ class Store(models.Model):
     )
     description_uz = models.TextField(blank=True, default="")
     description_ru = models.TextField(blank=True, default="")
-    working_hours = models.CharField(max_length=60, default="10:00–22:00")
+    working_hours = models.CharField(max_length=60, default="08:00–00:00")
     phone = models.CharField(max_length=32, blank=True, default="")
     telegram_handle = models.CharField(max_length=64, blank=True, default="")
     logo_url = models.URLField(blank=True, default="")
@@ -245,10 +245,10 @@ class Feedback(models.Model):
 def generate_order_code() -> str:
     """Collision-safe random order code (never duplicates after deletions)."""
     for _ in range(20):
-        candidate = f"PX-{10000 + secrets.randbelow(90000)}"
+        candidate = f"ORD-{10000 + secrets.randbelow(90000)}"
         if not Order.objects.filter(code=candidate).exists():
             return candidate
-    return f"PX-{secrets.token_hex(3).upper()}"
+    return f"ORD-{secrets.token_hex(3).upper()}"
 
 
 class Order(models.Model):

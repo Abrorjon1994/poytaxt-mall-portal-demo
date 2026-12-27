@@ -14,7 +14,7 @@ import {
 import { useCart } from "@/lib/cart";
 import { useFavorites } from "@/lib/favorites";
 import { pickText } from "@/lib/i18n";
-import { getCategoryImage, toTieredImage } from "@/lib/media";
+import { getProductFallbackImage, toTieredImage } from "@/lib/media";
 
 export default function ProductsPage() {
   const { lang, t } = useLanguage();
@@ -263,7 +263,7 @@ export default function ProductsPage() {
               ? firstUpload.startsWith("http") || firstUpload.startsWith("/images/")
                 ? toTieredImage(firstUpload, "thumb")
                 : `${API_BASE_URL}${firstUpload}`
-              : getCategoryImage(item.store.category_slug);
+              : getProductFallbackImage(item.name_uz, item.store.category_slug, "thumb");
             const liked = isFavorite(item.id);
             const variants = item.variants || [];
             const chosenId = selectedVariants[item.id];

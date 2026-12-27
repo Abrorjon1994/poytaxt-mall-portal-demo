@@ -62,8 +62,8 @@ function TrackContent() {
         </h1>
         <p className="mt-1 text-sm text-[var(--ink-muted)]">
           {ru
-            ? "Введите код заказа (например: PX-1001) — этот же код работает и в Telegram боте."
-            : "Buyurtma kodini kiriting (masalan: PX-1001) — shu kod Telegram botda ham ishlaydi."}
+            ? "Введите код заказа (например: ORD-1001) — этот же код работает и в Telegram боте."
+            : "Buyurtma kodini kiriting (masalan: ORD-1001) — shu kod Telegram botda ham ishlaydi."}
         </p>
       </div>
 
@@ -80,7 +80,7 @@ function TrackContent() {
             type="text"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="PX-1001"
+            placeholder="ORD-1001"
             className="min-w-0 flex-1 bg-transparent text-sm font-medium uppercase focus:outline-none"
           />
         </label>

@@ -22,15 +22,16 @@ import {
 import { useCart } from "@/lib/cart";
 import { useFavorites } from "@/lib/favorites";
 import { pickText } from "@/lib/i18n";
-import { getCategoryFullImage, getCategoryImage, toTieredImage } from "@/lib/media";
+import { getProductFallbackImage, toTieredImage } from "@/lib/media";
 
 function resolveProductImg(
   images: string[] | undefined,
   categorySlug: string | undefined,
-  tier: "thumb" | "full" = "full"
+  tier: "thumb" | "full" = "full",
+  productNameUz?: string
 ): string {
   const first = images && images.length > 0 ? images[0] : "";
-  if (!first) return tier === "full" ? getCategoryFullImage(categorySlug) : getCategoryImage(categorySlug);
+  if (!first) return getProductFallbackImage(productNameUz, categorySlug, tier);
   if (first.startsWith("http") || first.startsWith("/images/")) return toTieredImage(first, tier);
   return `${API_BASE_URL}${first}`;
 }
@@ -102,7 +103,7 @@ export default function ProductDetailPage() {
     ? activeVariant.stock_qty
     : product.stock_qty ?? (product.in_stock ? 10 : 0);
   const available = stockCount > 0;
-  const imgSrc = resolveProductImg(product.images, product.store.category_slug);
+  const imgSrc = resolveProductImg(product.images, product.store.category_slug, "full", product.name_uz);
   const liked = isFavorite(product.id);
 
   const handleAdd = () => {
@@ -312,7 +313,7 @@ export default function ProductDetailPage() {
                 className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--copper-soft)]"
               >
                 <img
-                  src={resolveProductImg(rp.images, product.store.category_slug, "thumb")}
+                  src={resolveProductImg(rp.images, product.store.category_slug, "thumb", rp.name_uz)}
                   alt={pickText(lang, rp.name_uz, rp.name_ru)}
                   className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />

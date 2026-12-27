@@ -56,45 +56,53 @@ export default function HomePage() {
   return (
     <div className="space-y-12 sm:space-y-14">
       {/* Hero Section (overflow-visible so Live Search dropdown never clips) */}
-      <section className="relative z-20 rounded-3xl border border-[var(--border)] bg-[#1A212F] p-6 shadow-md sm:p-10 md:p-14">
+      <section className="relative z-20 rounded-3xl border border-[var(--border)] bg-[#141A26] p-6 shadow-md sm:p-10 md:px-14 md:py-12">
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
           <img
             src="/images/hero-mall.full.webp"
             alt="Poytaxt Savdo Majmuasi"
             className="animate-ken-burns h-full w-full object-cover object-center"
           />
+          {/* Dual-layer architectural scrim for WCAG AAA legibility across the full width */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#131823]/88 via-[#1A212F]/70 to-[#1A212F]/35"
+            className="absolute inset-0 bg-gradient-to-r from-[#0E131D]/92 via-[#131823]/76 to-[#131823]/48"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-[#0E131D]/55 via-transparent to-[#0E131D]/60"
           />
         </div>
 
         <div className="relative z-10">
           <div
             style={{ animationDelay: "40ms" }}
-            className="animate-hero-rise flex flex-wrap items-center justify-between gap-3 text-xs font-medium uppercase tracking-[0.14em] text-white/80"
+            className="animate-hero-rise flex flex-wrap items-center justify-between gap-3"
           >
-            <span>{t.heroEyebrow}</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-white backdrop-blur-md">
-              <Clock className="h-3.5 w-3.5 text-[#E5B8A8]" strokeWidth={1.8} />
-              {t.hoursLabel}: {t.hoursRange}
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-white/80">
+              {t.heroEyebrow}
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#0E131D]/80 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white shadow-sm backdrop-blur-md">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#E8B89A]" strokeWidth={2} />
+              <span className="text-white/75">{t.hoursLabel}</span>
+              <span className="tabular-nums text-white">{t.hoursRange}</span>
             </span>
           </div>
 
           <h1
             style={{ animationDelay: "120ms" }}
-            className="animate-hero-rise mt-5 font-display text-4xl font-medium leading-[1.05] text-white sm:text-5xl md:text-6xl"
+            className="animate-hero-rise mt-4 font-display text-3xl font-semibold leading-[1.08] tracking-[-0.02em] text-white drop-shadow-sm sm:text-5xl md:text-[54px]"
           >
             {t.heroTitle}
           </h1>
           <p
-            style={{ animationDelay: "200ms" }}
-            className="animate-hero-rise mt-3 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base"
+            style={{ animationDelay: "190ms" }}
+            className="animate-hero-rise mt-2.5 text-sm font-medium tracking-wide text-white/90 sm:text-base"
           >
             {t.heroDesc}
           </p>
 
-          <div style={{ animationDelay: "280ms" }} className="animate-hero-rise">
+          <div style={{ animationDelay: "260ms" }} className="animate-hero-rise">
             <HeroSearch />
           </div>
         </div>

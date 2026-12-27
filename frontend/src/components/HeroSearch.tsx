@@ -13,7 +13,7 @@ import {
   type Store,
 } from "@/lib/api";
 import { pickText } from "@/lib/i18n";
-import { getCategoryImage, toTieredImage } from "@/lib/media";
+import { getProductFallbackImage, toTieredImage } from "@/lib/media";
 import { useLanguage } from "./LanguageProvider";
 
 function formatPriceUzs(amount: number, lang: "uz" | "ru"): string {
@@ -333,7 +333,7 @@ export function HeroSearch() {
                     const rawImg = product.images?.[0] || "";
                     const thumb = rawImg
                       ? toTieredImage(rawImg, "thumb")
-                      : getCategoryImage(product.store.category_slug);
+                      : getProductFallbackImage(product.name_uz, product.store.category_slug, "thumb");
                     return (
                       <Link
                         key={`prod-${product.id}`}

@@ -16,7 +16,7 @@ import {
 import { useLanguage } from "@/components/LanguageProvider";
 import { API_BASE_URL, getStoreBySlug, trackEvent, type StoreDetail } from "@/lib/api";
 import { formatShortDate, pickText } from "@/lib/i18n";
-import { getCategoryFullImage, getCategoryImage, toTieredImage } from "@/lib/media";
+import { getCategoryFullImage, getProductFallbackImage, toTieredImage } from "@/lib/media";
 
 export default function StoreDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -195,7 +195,7 @@ export default function StoreDetailPage() {
                 ? firstImg.startsWith("http") || firstImg.startsWith("/images/")
                   ? toTieredImage(firstImg, "thumb")
                   : `${API_BASE_URL}${firstImg}`
-                : getCategoryImage(store.category.slug);
+                : getProductFallbackImage(item.name_uz, store.category.slug, "thumb");
               return (
                 <Link
                   key={item.id}

@@ -38,3 +38,41 @@ export function toTieredImage(url: string, tier: "thumb" | "full"): string {
   }
   return url;
 }
+
+const DEMO_PRODUCT_IMAGE_BASES: Array<[string, string]> = [
+  ["biznes-lanch", "business-lunch"],
+  ["bodomli kruassan", "almond-croissant"],
+  ["bolalar paxta sport", "kids-sport-set"],
+  ["ceremonial matcha", "matcha-latte"],
+  ["flat white", "silk-road-coffee"],
+  ["toshkentcha palov", "tashkent-plov"],
+  ["truffle alfredo", "truffle-pasta"],
+  ["kashemir palto", "cashmere-coat"],
+  ["ipak bluzka", "silk-blouse"],
+  ["italiya klassik charmli tufli", "passo-oxford"],
+  ["kundalik zamsh lofer", "passo-loafer"],
+  ["qishki chelsea etik", "passo-chelsea-boot"],
+  ["yugurish krossovkasi", "sportline-sneakers"],
+  ["shahar uchun krossovka", "sportline-sneakers"],
+  ["retro oq krossovka", "retro-sneaker"],
+  ["uy uchun diffuzor", "amber-diffuser"],
+  ["tuzilgan charm sumka", "leather-handbag"],
+  ["smartfon pro", "smartphone-pro"],
+];
+
+/** Resolve a unique static WebP for seeded demo products when no uploaded ProductImage exists */
+export function getProductFallbackImage(
+  productNameUz?: string | null,
+  categorySlug?: string | null,
+  tier: "thumb" | "full" = "thumb"
+): string {
+  const key = (productNameUz || "").trim().toLowerCase();
+  if (key) {
+    for (const [needle, base] of DEMO_PRODUCT_IMAGE_BASES) {
+      if (key.includes(needle)) {
+        return `/images/products/${base}.${tier}.webp`;
+      }
+    }
+  }
+  return tier === "full" ? getCategoryFullImage(categorySlug) : getCategoryImage(categorySlug);
+}

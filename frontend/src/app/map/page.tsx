@@ -36,7 +36,7 @@ function MapPageContent() {
     queryStore || getFloorLayout(initialFloor).zones[0].zoneId
   );
   const [startNodeId, setStartNodeId] = useState<string>(queryFrom);
-  const [showRoute, setShowRoute] = useState(Boolean(queryStore || queryFrom));
+  const [showRoute, setShowRoute] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -75,7 +75,7 @@ function MapPageContent() {
     const firstZone = getFloorLayout(floorNum).zones[0].zoneId;
     setSelectedFloor(floorNum);
     setStartNodeId("");
-    setShowRoute(false);
+    setShowRoute(true);
     setSelectedZoneId(firstZone);
     loadStoresForFloor(floorNum, firstZone);
     router.replace(`/map?floor=${floorNum}&store=${encodeURIComponent(firstZone)}`, {
@@ -85,6 +85,7 @@ function MapPageContent() {
 
   const handleSelectZone = (zoneId: string) => {
     setSelectedZoneId(zoneId);
+    setShowRoute(true);
     router.replace(
       `/map?floor=${selectedFloor}&store=${encodeURIComponent(zoneId)}`,
       { scroll: false }

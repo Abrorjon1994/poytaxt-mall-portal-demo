@@ -35,7 +35,7 @@ const STRUCTURED_DATA = {
   "@type": "ShoppingCenter",
   name: "«Poytaxt» Savdo Majmuasi",
   url: SITE_URL,
-  openingHours: "Mo-Su 10:00-22:00",
+  openingHours: "Mo-Su 08:00-24:00",
   address: {
     "@type": "PostalAddress",
     addressLocality: "Toshkent",

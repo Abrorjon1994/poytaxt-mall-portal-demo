@@ -17,7 +17,7 @@ import {
   type Store,
 } from "@/lib/api";
 import { formatShortDate, pickText } from "@/lib/i18n";
-import { getCategoryImage, HERO_IMAGE } from "@/lib/media";
+import { getCategoryImage, getProductFallbackImage, HERO_IMAGE, toTieredImage } from "@/lib/media";
 
 type MiniTab = "stores" | "products" | "promos" | "events";
 
@@ -180,8 +180,8 @@ export default function TelegramMiniAppPage() {
               <img
                 src={
                   p.images && p.images[0]?.startsWith("/images/")
-                    ? p.images[0]
-                    : getCategoryImage(p.store.category_slug)
+                    ? toTieredImage(p.images[0], "thumb")
+                    : getProductFallbackImage(p.name_uz, p.store.category_slug, "thumb")
                 }
                 alt={pickText(lang, p.name_uz, p.name_ru)}
                 className="h-24 w-full object-cover"

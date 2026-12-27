@@ -559,7 +559,7 @@ class DemoPaymentActionView(APIView):
 
 
 class OrderTrackView(APIView):
-    """Public order lookup by code (e.g. PX-1001)."""
+    """Public order lookup by code (e.g. ORD-1001)."""
 
     throttle_classes = [OrderRateThrottle]
 

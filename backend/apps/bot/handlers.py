@@ -201,9 +201,9 @@ async def toggle_language(message: Message) -> None:
 async def prompt_order_track(message: Message) -> None:
     lang = _lang(message.from_user.id if message.from_user else None)
     text = (
-        "Отправьте код вашего заказа (например: <code>PX-55685</code>), чтобы проверить статус."
+        "Отправьте код вашего заказа (например: <code>ORD-55685</code>), чтобы проверить статус."
         if lang == "ru"
-        else "Holatini tekshirish uchun buyurtma kodingizni yuboring (masalan: <code>PX-55685</code>)."
+        else "Holatini tekshirish uchun buyurtma kodingizni yuboring (masalan: <code>ORD-55685</code>)."
     )
     await message.answer(text, parse_mode="HTML")
 
@@ -586,9 +586,9 @@ async def handle_search(message: Message) -> None:
             )
             return
 
-    # Check if user typed an order tracking code like #PX-1001 or PX-1001
+    # Check if user typed an order tracking code like #ORD-1001 or legacy #PX-1001
     cleaned_code = query.lstrip("#").upper()
-    if cleaned_code.startswith("PX-"):
+    if cleaned_code.startswith(("ORD-", "PX-")):
         order = await sync_to_async(find_order_by_code)(cleaned_code)
         if order:
             await message.answer(format_order_status_message(order, lang), parse_mode="HTML")

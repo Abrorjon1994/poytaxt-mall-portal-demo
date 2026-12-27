@@ -241,7 +241,7 @@ ORDER_STATUS_LABELS: dict[str, tuple[str, str]] = {
 
 def find_order_by_code(code: str) -> Order | None:
     clean = code.strip().lstrip("#").upper()
-    if not clean.startswith("PX-"):
+    if not clean.startswith(("ORD-", "PX-")):
         return None
     return (
         Order.objects.filter(code__iexact=clean)
