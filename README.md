@@ -4,7 +4,7 @@
 
 ## Holat
 
-- **Versiya:** `1.21.4` (Phase 5 Ship tugallandi — Vercel + Railway + Neon PostgreSQL + Cloudflare R2 + GitHub Actions CI jonli ishlamoqda)
+- **Versiya:** `1.22.0` (Barcha 6 faza tugallandi — Vercel + Railway + Neon PostgreSQL + Cloudflare R2 + GitHub Actions CI jonli ishlamoqda)
 - **Live Frontend:** https://poytaxt-mall-portal-demo.vercel.app
 - **Boshqaruv kabineti (`/panel`):** https://poytaxt-mall-portal-demo.vercel.app/panel *(4 ta rol: Admin, Kontent-menejer, Ijarachi, Analitik)*
 - **Telegram Mini App (`/mini`):** https://poytaxt-mall-portal-demo.vercel.app/mini
@@ -16,7 +16,7 @@
 
 ### Ommaviy portal va Telegram Mini App
 
-| Bosh sahifa | Do'konlar katalogi | Mahsulotlar (40) |
+| Bosh sahifa | Do'konlar katalogi | Mahsulotlar va chiptalar (45) |
 |---|---|---|
 | ![Bosh sahifa](docs/screenshots/home.png) | ![Do'konlar katalogi](docs/screenshots/stores.png) | ![Mahsulotlar](docs/screenshots/products.png) |
 
@@ -36,11 +36,11 @@
 
 ## Asosiy imkoniyatlar
 
-- **Do'konlar katalogi va aqlli qidiruv:** kategoriya, qavat, o'zbek lotin / kirill / rus tillarida transliteratsiya va trigram qidiruv, Hero live search dropdown, bosh sahifada gorizontal karusellar hamda har kategoriyadan top-2 (oxirgi 14 kunlik analitika + kunlik adolatli rotatsiya) asosidagi `GET /api/stores/popular/` vitrinasi
+- **Do'konlar katalogi va aqlli qidiruv:** kategoriya, qavat, o'zbek lotin / kirill / rus tillarida transliteratsiya va trigram qidiruv, Hero live search dropdown, bosh sahifada sichqoncha va barmoq bilan suriladigan (drag-to-swipe) karusellar, 26/26 unikal do'kon muqovalari + 4 rasmli galereya hamda har kategoriyadan top-2 (`GET /api/stores/popular/`) vitrinasi
 - **2D va 3D qavat xaritasi:** 3 qavatli interaktiv SVG xarita (liftlar, eskalator, WC, Dijkstra marshruti) hamda Blender GLB modellariga asoslangan 3D butiklar va savdo majmuasi ko'rinishi
-- **Mahsulotlar, aksiyalar va tadbirlar:** 2-darajali WebP rasmlar, spotlight promo band, muddati o'tgan aksiyalarni avtomatik yashirish, feedback
-- **Telegram bot (`aiogram 3`) va Mini App (`/mini`):** rollarga ajratilgan bot menyusi, 1-click Telegram bog'lash, savat va mehmon buyurtmasi (`#PX-XXXXX`), Demo Click/Payme to'lov va avtomatik qaytarish
-- **Boshqaruv kabineti (`/panel`):** 4 ta rol (Admin, Kontent-menejer, Ijarachi, Analitik), moderatsiya navbati, mahsulot/qoldiq boshqaruvi, analitika va CSV eksport
+- **Domenga mos katalog (45 ta taklif), aksiyalar va tadbirlar:** 2-darajali WebP rasmlar, kinoteatr chiptalari (`Seanslar va chiptalar`: 2D/3D/VIP), bolalar o'yin zonasi tariflari (`1 soat / 2 soat / Kunlik`), oshxona porsiyalari (`0.7 / 1 porsiya`), zargarlik o'lchamlari, optika xizmati, spotlight promo band va muddati o'tgan aksiyalarni avtomatik yashirish
+- **Telegram bot (`aiogram 3`) va Mini App (`/mini`):** rollarga ajratilgan bot menyusi, 1-click Telegram bog'lash, HMAC-SHA256 `initData` tekshiruvi, savat va mehmon buyurtmasi (`#PX-XXXXX`), Demo Click/Payme to'lov va avtomatik qaytarish
+- **Boshqaruv kabineti (`/panel`):** 4 ta rol (Admin, Kontent-menejer, Ijarachi, Analitik), moderatsiya navbati, mahsulot/qoldiq va **Variant/porsiya/tarif CRUD** (tayyor shablonlar bilan), **CSV/Excel (`.csv`, `.xlsx`) mahsulot importi**, analitika va CSV eksport
 - **Texnik back-office (`/dev-console/`):** Django Unfold *(faqat `is_superuser` egasi uchun)*
 
 ## Texnologiyalar
@@ -52,7 +52,7 @@
 | Bot & Mini App | aiogram 3, Telegram WebApp (`/mini`) |
 | Ma'lumotlar bazasi | Neon PostgreSQL (`pg_trgm`) prod / SQLite local dev |
 | Media & Hosting | Cloudflare R2, Vercel (frontend), Railway (API + bot worker) |
-| Sifat & CI | GitHub Actions CI, `28/28` Django testlar, `next build` (`29/29`) |
+| Sifat & CI | GitHub Actions CI, `29/29` Django testlar, `next build` (`29/29`) |
 
 ## Hujjatlar
 
@@ -60,11 +60,17 @@
 - [PRD](docs/PRD.md) — mahsulot talablari va MVP doirasi
 - [Research](docs/RESEARCH.md) — o'xshash loyihalar, stack va hosting tahlili
 - [Architecture](docs/ARCHITECTURE.md) — tizim arxitekturasi va ma'lumotlar modeli
-- [Stages](docs/STAGES.md) — rivojlanish bosqichlari (`0.1.0` → `1.21.4`)
+- [Stages](docs/STAGES.md) — rivojlanish bosqichlari (`0.1.0` → `1.22.0`)
 - [Deploy](docs/DEPLOY.md) — deploy qilish va rollback qadamlari
 - [Decisions](docs/decisions.md) — texnik qarorlar jurnali
 - [Open Questions](docs/OPEN_QUESTIONS.md) — ochiq savollar va taxminlar
 - [TODOS](TODOS.md) — joriy holat va keyingi vazifalar
+
+## Demo kabinetga kirish (`/panel`)
+
+Xavfsizlik qoidasiga ko'ra ochiq repoda parol saqlanmaydi:
+- **Lokal ishga tushirishda:** `backend/.venv/Scripts/python backend/manage.py seed_demo_panel` buyrug'i 4 ta rol uchun demo akkauntlarni (`demo_admin`, `demo_manager`, `demo_tenant`, `demo_analyst`) yaratadi.
+- **Jonli sayt (`/panel`) uchun:** tekshiruvchi (mentor) login-parollari topshirish formasida yoki Telegram orqali taqdim etiladi (eganing `is_superuser` akkaunti yashirilgan va cheklangan).
 
 ## Talab qilingan sirlar (`.env`)
 
@@ -103,7 +109,7 @@ Asosiy endpointlar:
 Testlar va hujjatlar tekshiruvi:
 
 ```bash
-backend/.venv/Scripts/python backend/manage.py test apps.directory
+backend/.venv/Scripts/python backend/manage.py test apps
 python scripts/docs_check.py
 ```
 

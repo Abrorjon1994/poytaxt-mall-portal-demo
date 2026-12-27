@@ -1,11 +1,14 @@
 ## Now
-All 6 phases complete (`1.21.4`)! Live portal (`https://poytaxt-mall-portal-demo.vercel.app`), `/panel` (4 reviewer demo roles), `/mini`, Railway API + bot worker, Neon PostgreSQL, Cloudflare R2, CI, `PORTFOLIO.md`, `ai-log/PROGRESS.md`, `README.md`, and 10 screenshots are ready for Mohirdev submission.
+All 6 phases complete (`1.22.0`) — live portal with 26/26 unique store covers, 4-photo store gallery, drag-to-swipe carousels, 45 domain-aware offerings (cinema tickets, playground passes, food portions, optics service), `/panel` (4 roles + CSV/XLSX import + tenant variant CRUD), `/mini` (HMAC-SHA256 `initData`), Telegram bot (`@malldemoportal_bot`), SEO, `PORTFOLIO.md`, `ai-log/PROGRESS.md`, `README.md`, and 29/29 Django tests + 29/29 Next build live on GitHub/Vercel/Railway.
+Next (final polish): record a short demo video of v1.22.0 and submit via Mohirdev issue form.
 
 ## Open
+- [ ] Record 60–90s real screen demo videos (UZ & RU) with HyperFrames / FFmpeg and link in `README.md` and `PORTFOLIO.md`
 
 ## Phases
 
 ## Done
+- [x] Unique 26/26 store WebP covers, 4-photo store gallery, drag-to-swipe carousels, cinema/playground tickets, food portions, business-lunch fix, tenant variant CRUD + 29/29 Django tests (1.22.0)
 - [x] Phase 6 Reflect: PORTFOLIO.md, ai-log/PROGRESS.md, README gallery & 10 screenshots (1.21.4)
 - [x] Fork the template (0.0.0)
 - [x] Choose a project: projects/mall-portal (0.0.0)

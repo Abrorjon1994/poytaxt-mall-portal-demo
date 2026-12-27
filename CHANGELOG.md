@@ -2,6 +2,22 @@
 
 Notable changes to this project. Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
+## 2026-12-27 — Unique Store Covers, Carousel Swipe, Cinema/Playground Tickets & Tenant Variant CRUD (1.22.0)
+
+### Added
+- **26/26 unique store covers (2-tier WebP):** generated 10 bespoke boutique interiors and curated 6 verified interior photos (`frontend/public/images/stores/*.{thumb,full}.webp`) plus 4 signature food covers so every store card and promo card displays a unique photo
+- **4-photo interactive store gallery** on `/stores/[slug]` combining the store's unique cover with deduplicated product visuals
+- **Mouse drag-to-swipe** in `HorizontalCarousel` (desktop `pointerdown`/`pointermove` with click-suppression after drag, plus native touch swipe)
+- **Cinema, playground, optics & food offerings (`seed_demo` — 45 offerings across all 26 stores):** `poytaxt-cinema` tickets (`Standart 2D`, `Dolby Atmos 3D`, `VIP o'rindiq`) & combo, `wonder-play` time passes (`1 soat`, `2 soat`, `Kunlik cheksiz`) & kids workshop, `choyxona-loft` & `pasta-bistro` portions (`0.7 porsiya`, `1 porsiya`), `zargar-house` ring sizes (`16–18`), and `optika-2020` eye exam service
+- **Domain-aware store section headings:** `"Seanslar va chiptalar"`, `"Tariflar va chiptalar"`, `"Menyu va narxlar"`, and `"Mahsulotlar va narxlar"`
+- **Tenant Panel Variant CRUD:** `POST /api/panel/tenant/products/<id>/variants/` and `PATCH`/`DELETE .../variants/<variant_id>/` with `AuditLog`, cross-tenant isolation unit test (`29/29` Django tests OK), and inline UI + 1-click preset templates in `/panel/my-products`
+
+### Changed
+- **Smart Categories header:** `"Barchasi →"` link on the home page now hides automatically when all categories fit on a single row (`ResizeObserver`)
+
+### Fixed
+- **Business Lunch variant bug:** removed `"lanch"` from the drink-size (`250ml/350ml/450ml`) seed rule in `seed_demo.py` and replaced it with proper lunch variants (`Standart lanch`, `Katta lanch (+ desert)`)
+
 ## 2026-12-24 — Add 3-Angle WebP Gallery for Retro Sneaker Classic 88 (1.21.4)
 
 ### Added
