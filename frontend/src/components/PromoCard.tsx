@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Calendar, Flame } from "lucide-react";
 import type { Promotion } from "@/lib/api";
 import { formatShortDate, pickText } from "@/lib/i18n";
-import { getCategoryImage } from "@/lib/media";
+import { getStoreCoverImage } from "@/lib/media";
 import { useLanguage } from "./LanguageProvider";
 
 function getDaysLeft(endsAt: string): number {
@@ -17,7 +17,9 @@ export function PromoCard({ promo }: { promo: Promotion }) {
   const ru = lang === "ru";
   const title = pickText(lang, promo.title_uz, promo.title_ru);
   const desc = pickText(lang, promo.description_uz, promo.description_ru);
-  const imageSrc = promo.banner_url || getCategoryImage(promo.store.category_slug);
+  const imageSrc =
+    promo.banner_url ||
+    getStoreCoverImage(promo.store.slug, promo.store.category_slug, "thumb");
   const daysLeft = getDaysLeft(promo.ends_at);
   const isUrgent = daysLeft <= 7;
 

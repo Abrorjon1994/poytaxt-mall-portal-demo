@@ -4,14 +4,14 @@ import Link from "next/link";
 import { MapPin, Tag } from "lucide-react";
 import type { Store } from "@/lib/api";
 import { pickText } from "@/lib/i18n";
-import { getCategoryImage } from "@/lib/media";
+import { getStoreCoverImage } from "@/lib/media";
 import { useLanguage } from "./LanguageProvider";
 
 export function StoreCard({ store }: { store: Store }) {
   const { lang, t } = useLanguage();
   const categoryName = pickText(lang, store.category.name_uz, store.category.name_ru);
   const floorLabel = `${store.floor.number}-${t.floorSuffix}`;
-  const imageSrc = store.cover_url || getCategoryImage(store.category.slug);
+  const imageSrc = getStoreCoverImage(store.slug, store.category.slug, "thumb", store.cover_url);
 
   return (
     <article className="group flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--copper-soft)]">

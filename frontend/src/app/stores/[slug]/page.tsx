@@ -16,7 +16,11 @@ import {
 import { useLanguage } from "@/components/LanguageProvider";
 import { API_BASE_URL, getStoreBySlug, trackEvent, type StoreDetail } from "@/lib/api";
 import { formatShortDate, pickText } from "@/lib/i18n";
-import { getCategoryFullImage, getProductFallbackImage, toTieredImage } from "@/lib/media";
+import {
+  getProductFallbackImage,
+  getStoreCoverImage,
+  toTieredImage,
+} from "@/lib/media";
 
 export default function StoreDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -25,11 +29,13 @@ export default function StoreDetailPage() {
   const [store, setStore] = useState<StoreDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
 
   useEffect(() => {
     if (!slug) return;
     setLoading(true);
     setError(false);
+    setActivePhotoIdx(0);
     getStoreBySlug(slug)
       .then((data) => {
         setStore(data);
@@ -73,6 +79,42 @@ export default function StoreDetailPage() {
     ? `https://t.me/${store.telegram_handle.replace(/^@/, "")}`
     : "";
 
+  const gallery: Array<{ thumb: string; full: string; alt: string }> = [];
+  const seenFull = new Set<string>();
+  const addPhoto = (thumb: string, full: string, alt: string) => {
+    if (!full || seenFull.has(full) || gallery.length >= 4) return;
+    seenFull.add(full);
+    gallery.push({ thumb, full, alt });
+  };
+
+  addPhoto(
+    getStoreCoverImage(store.slug, store.category.slug, "thumb", store.cover_url),
+    getStoreCoverImage(store.slug, store.category.slug, "full", store.cover_url),
+    store.name
+  );
+
+  for (const item of store.products || []) {
+    if (gallery.length >= 4) break;
+    const itemName = pickText(lang, item.name_uz, item.name_ru);
+    if (item.images && item.images.length > 0) {
+      for (const raw of item.images) {
+        if (gallery.length >= 4) break;
+        const isLocalOrHttp = raw.startsWith("http") || raw.startsWith("/images/");
+        const thumb = isLocalOrHttp ? toTieredImage(raw, "thumb") : `${API_BASE_URL}${raw}`;
+        const full = isLocalOrHttp ? toTieredImage(raw, "full") : `${API_BASE_URL}${raw}`;
+        addPhoto(thumb, full, itemName);
+      }
+    } else {
+      const full = getProductFallbackImage(item.name_uz, store.category.slug, "full");
+      if (!full.includes("/images/cat-")) {
+        const thumb = getProductFallbackImage(item.name_uz, store.category.slug, "thumb");
+        addPhoto(thumb, full, itemName);
+      }
+    }
+  }
+
+  const activePhoto = gallery[Math.min(activePhotoIdx, gallery.length - 1)] ?? gallery[0];
+
   return (
     <div className="space-y-8">
       <Link
@@ -85,19 +127,49 @@ export default function StoreDetailPage() {
 
       <section className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center">
-          <div className="relative flex h-56 items-end overflow-hidden rounded-2xl bg-[var(--bg)] md:col-span-5 md:h-72">
-            <img
-              src={store.cover_url || getCategoryFullImage(store.category.slug)}
-              alt={store.name}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#131823]/78 via-[#131823]/22 to-transparent"
-            />
-            <span className="relative z-10 p-6 font-display text-4xl font-medium tracking-[0.06em] text-white drop-shadow-sm sm:text-5xl">
-              {store.name}
-            </span>
+          <div className="space-y-3 md:col-span-5">
+            <div className="relative flex h-56 items-end overflow-hidden rounded-2xl bg-[var(--bg)] md:h-72">
+              <img
+                src={activePhoto.full}
+                alt={activePhoto.alt}
+                className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#131823]/78 via-[#131823]/22 to-transparent"
+              />
+              <span className="relative z-10 p-6 font-display text-4xl font-medium tracking-[0.06em] text-white drop-shadow-sm sm:text-5xl">
+                {store.name}
+              </span>
+            </div>
+
+            {gallery.length > 1 && (
+              <div className="grid grid-cols-4 gap-2">
+                {gallery.map((photo, idx) => {
+                  const isActive = idx === Math.min(activePhotoIdx, gallery.length - 1);
+                  return (
+                    <button
+                      key={photo.full}
+                      type="button"
+                      onClick={() => setActivePhotoIdx(idx)}
+                      aria-label={`${store.name} ${idx + 1}`}
+                      className={`relative aspect-[16/10] cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
+                        isActive
+                          ? "border-[var(--copper)] ring-2 ring-[var(--copper)]/25"
+                          : "border-transparent opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={photo.thumb}
+                        alt={photo.alt}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="min-w-0 md:col-span-7">

@@ -30,6 +30,47 @@ export function getCategoryFullImage(categorySlug?: string | null): string {
   return CATEGORY_FULL[key] ?? HERO_IMAGE;
 }
 
+/** Dedicated 2-tier WebP cover bases for stores so cards & promos never repeat category placeholders */
+export const STORE_COVER_BASES: Record<string, string> = {
+  // Bespoke AI-generated boutique interiors (frontend/public/images/stores/)
+  bolajon: "/images/stores/bolajon",
+  "navbahor-silk": "/images/stores/navbahor-silk",
+  "sartoria-men": "/images/stores/sartoria-men",
+  "kids-planet": "/images/stores/kids-planet",
+  sportline: "/images/stores/sportline",
+  "urban-kicks": "/images/stores/urban-kicks",
+  "velvet-beauty": "/images/stores/velvet-beauty",
+  "optika-2020": "/images/stores/optika-2020",
+  "zargar-house": "/images/stores/zargar-house",
+  "caramel-watch": "/images/stores/caramel-watch",
+  "book-lounge": "/images/stores/book-lounge",
+  "aura-home": "/images/stores/aura-home",
+  "nordic-living": "/images/stores/nordic-living",
+  "sound-lab": "/images/stores/sound-lab",
+  "poytaxt-cinema": "/images/stores/poytaxt-cinema",
+  "wonder-play": "/images/stores/wonder-play",
+  // Signature unique food-store covers (each venue's own dish, avoiding duplicate cat-food)
+  "choyxona-loft": "/images/products/tashkent-plov",
+  "sky-terrace": "/images/products/business-lunch",
+  "pasta-bistro": "/images/products/truffle-pasta",
+  "matcha-bar": "/images/products/matcha-latte",
+};
+
+/** Resolve a store's unique cover image (thumb for cards/promos, full for store detail hero) */
+export function getStoreCoverImage(
+  storeSlug?: string | null,
+  categorySlug?: string | null,
+  tier: "thumb" | "full" = "thumb",
+  coverUrl?: string | null
+): string {
+  if (coverUrl) return toTieredImage(coverUrl, tier);
+  const key = (storeSlug || "").trim().toLowerCase();
+  if (key && STORE_COVER_BASES[key]) {
+    return `${STORE_COVER_BASES[key]}.${tier}.webp`;
+  }
+  return tier === "full" ? getCategoryFullImage(categorySlug) : getCategoryImage(categorySlug);
+}
+
 /** Convert `/images/products/foo.jpg` -> `.thumb.webp` or `.full.webp` when available */
 export function toTieredImage(url: string, tier: "thumb" | "full"): string {
   if (!url.startsWith("/images/")) return url;
