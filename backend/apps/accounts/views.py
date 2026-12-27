@@ -40,6 +40,34 @@ from .serializers import (
 
 User = get_user_model()
 
+DEMO_SANDBOX_USERNAMES = {
+    "reviewer_admin",
+    "demo_manager",
+    "demo_tenant",
+    "demo_analyst",
+}
+
+
+def _is_demo_sandbox_user(user) -> bool:
+    return bool(
+        getattr(settings, "DEMO_SANDBOX_MODE", False)
+        and getattr(user, "is_authenticated", False)
+        and not getattr(user, "is_superuser", False)
+        and getattr(user, "username", "") in DEMO_SANDBOX_USERNAMES
+    )
+
+
+def _demo_quota_exceeded(user, action: str, limit: int) -> bool:
+    if not _is_demo_sandbox_user(user):
+        return False
+    since = timezone.now() - timedelta(hours=24)
+    return (
+        AuditLog.objects.filter(
+            actor=user, action=action, created_at__gte=since
+        ).count()
+        >= limit
+    )
+
 
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -237,6 +265,13 @@ class ChangePasswordView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        if _is_demo_sandbox_user(request.user):
+            return Response(
+                {
+                    "detail": "Demo akkaunt parolini o'zgartirish xavfsizlik sababli o'chirilgan."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
         current_password = request.data.get("current_password") or ""
         new_password = request.data.get("new_password") or ""
         if not request.user.check_password(current_password):
@@ -358,6 +393,16 @@ class PanelStoreListCreateView(generics.ListCreateAPIView):
             return PanelStoreWriteSerializer
         return PanelStoreReadSerializer
 
+    def create(self, request, *args, **kwargs):
+        if _demo_quota_exceeded(request.user, "store_created", 2):
+            return Response(
+                {
+                    "detail": "Demo rejimda har 24 soatda ko'pi bilan 2 ta do'kon qo'shish mumkin."
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        return super().create(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         store = serializer.save()
         AuditLog.objects.create(
@@ -406,6 +451,16 @@ class PanelPromoListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsContentManagerOrAdmin]
     serializer_class = PanelPromoSerializer
     queryset = Promotion.objects.select_related("store").order_by("-created_at")
+
+    def create(self, request, *args, **kwargs):
+        if _demo_quota_exceeded(request.user, "promo_created", 2):
+            return Response(
+                {
+                    "detail": "Demo rejimda har 24 soatda ko'pi bilan 2 ta aksiya qo'shish mumkin."
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         promo = serializer.save()
@@ -570,6 +625,16 @@ class PanelUserDetailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if (
+            getattr(settings, "DEMO_SANDBOX_MODE", False)
+            and not request.user.is_superuser
+            and target.username in DEMO_SANDBOX_USERNAMES
+            and request.data.get("is_active") is False
+        ):
+            return Response(
+                {"detail": "Demo tekshiruv akkauntlarini o'chirib qo'yish mumkin emas."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if (
             (target.is_superuser or get_user_role(target) == UserProfile.Role.SUPERADMIN)
             and not request.user.is_superuser
         ):
@@ -639,6 +704,13 @@ class TenantRequestListCreateView(APIView):
                 {"detail": "No store is assigned to this tenant account."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        if _demo_quota_exceeded(request.user, "tenant_request_submitted", 2):
+            return Response(
+                {
+                    "detail": "Demo rejimda har 24 soatda ko'pi bilan 2 ta so'rov yuborish mumkin."
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
         serializer = TenantSubmissionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         payload = {
@@ -650,6 +722,13 @@ class TenantRequestListCreateView(APIView):
             store=store,
             payload_json=payload,
             status=ModerationRequest.Status.PENDING,
+        )
+        AuditLog.objects.create(
+            actor=request.user,
+            action="tenant_request_submitted",
+            target_model="ModerationRequest",
+            target_id=str(req_obj.id),
+            changes_json={"request_type": payload.get("request_type", "store_update")},
         )
         return Response(
             ModerationRequestSerializer(req_obj).data,
@@ -727,6 +806,13 @@ class TenantProductVariantCreateView(APIView):
         profile = getattr(request.user, "profile", None)
         if not profile or not profile.store_id:
             return Response(status=status.HTTP_403_FORBIDDEN)
+        if _demo_quota_exceeded(request.user, "product_variant_created", 4):
+            return Response(
+                {
+                    "detail": "Demo rejimda har 24 soatda ko'pi bilan 4 ta variant qo'shish mumkin."
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
         product = get_object_or_404(Product, pk=pk, store=profile.store)
         label_uz = str(request.data.get("label_uz") or "").strip()[:60]
         label_ru = str(request.data.get("label_ru") or label_uz).strip()[:60]

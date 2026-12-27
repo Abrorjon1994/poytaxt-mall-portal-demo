@@ -1,6 +1,6 @@
 # Deploy va Rollback Qo'llanmasi
 
-> Faza 5 (Ship) — Poytaxt Mall Portal (`1.21.4`) ni bepul / $5 gacha byudjetda joylashtirish va kerak bo'lganda oldingi versiyaga qaytarish.
+> Faza 5 (Ship) — Poytaxt Mall Portal (`1.22.0`) ni bepul / $5 gacha byudjetda joylashtirish va kerak bo'lganda oldingi versiyaga qaytarish.
 
 ## 1. Hosting arxitekturasi
 
@@ -71,7 +71,7 @@
    python manage.py run_bot
    ```
 5. Tekshiruv:
-   - `https://<api-domain>/api/health/` → `200 OK` (`{"status": "ok", "version": "1.21.4", "database": "ok"}` yoki shunga o'xshash DB tekshiruv javobi).
+   - `https://<api-domain>/api/health/` → `200 OK` (`{"status": "ok", "version": "1.22.0", "database": "ok"}` yoki shunga o'xshash DB tekshiruv javobi).
    - `python manage.py check --deploy` bilan Railway env'da `W004`/`W008`/`W009` yo'qligini tekshiring.
 
 ### E. Next.js Frontend (Vercel)
@@ -90,7 +90,7 @@ Deploy xato bersa yoki yangi versiyada jiddiy bug chiqsa:
    Deployments → oxirgi barqaror deployment → **`Redeploy` / `Rollback`**.
 3. **Git orqali aniq tegga qaytish:**
    ```bash
-   git checkout v1.21.4
+   git checkout v1.22.0
    ```
    yoki xatoli commitni bekor qilib push qiling (`git revert <commit_hash>`).
 4. **Tekshiruv:** rollback'dan keyin `GET /api/health/` `200 OK`, `/` hamda `/map` va `/panel` sahifalarini qayta tekshiring.

@@ -21,7 +21,7 @@ Loyihani brainstorm bosqichidan boshlab jonli deploygacha olib bordim:
 - **Buyurtmachi xabarlari tahlili:** mijozning 3 ta transkriptini tahlil qilib, noaniq va qarama-qarshi joylarni `docs/OPEN_QUESTIONS.md` ga chiqardim.
 - **Talablarni aniqlashtirish va tuzatish:** 2-aylana brainstormda oldingi noaniq javobimni o'zim tuzatib, marketplace, admin boshqaruv va yo'nalish marshruti kerakligini belgiladim (`PRD v0.1`).
 - **Rasmiy TZ bilan solishtirish:** `DIGITAL_TZ_UZ_RU.docx` ni tekshirib, 12 ta ochiq savolni yopdim (`PRD v0.2`) va `tcmall.uz` uslubida Telegram Mini App uchun 3 ta dizayn yo'nalishi tanlab oldim.
-- Keyingi bosqichlarda: texnologiyalar tadqiqoti (`docs/RESEARCH.md`), arxitektura va bosqichma-bosqich qurish (`0.1.0` → `1.21.4`), hamda Vercel + Railway + Neon + Cloudflare R2 da deploy va CI.
+- Keyingi bosqichlarda: texnologiyalar tadqiqoti (`docs/RESEARCH.md`), arxitektura va bosqichma-bosqich qurish (`0.1.0` → `1.22.0`), hamda Vercel + Railway + Neon + Cloudflare R2 da deploy va CI.
 
 ## 4. Texnik qarorlar
 | Qaror | Nima tanladim | Nega | Muqobil |
@@ -39,8 +39,8 @@ Batafsil: `docs/decisions.md`
 4. **Deploy jarayoni** — Neon PostgreSQL, Cloudflare R2, Railway (API + bot worker) va Vercel orqali loyihani jonli ishga tushirishni o'rgandim.
 
 ## 6. AI bilan qanday ishladim
-- Loyiha qanchaga tushdi: ~2.5+ soat (qayd etilgan), `unknown` token / `$unknown` (`ai-log/COSTS.md`)
-- Promptlar soni: 11 ta qayd etilgan (`2026-12-13`), o'rtacha baho: `3.5/5` — Clarity `4.2`, Context `3.6`, Goal `3.1`, Constraints `2.8` (`ai-log/PROGRESS.md`). Build/Ship bosqichlarida Token-Saver rejimi sababli har bir xabar alohida jurnalga yozilmagan.
+- Loyiha qanchaga tushdi: ~4.8+ soat (qayd etilgan), `unknown` token / `$unknown` (`ai-log/COSTS.md`)
+- Promptlar soni: 15 ta qayd etilgan (`2026-12-13` va `2026-12-27`), o'rtacha baho: `3.7/5` (o'sish: `3.5 → 4.0`) (`ai-log/PROGRESS.md`). Build/Ship bosqichlarida Token-Saver rejimi sababli har bir xabar alohida jurnalga yozilmagan.
 - Eng yaxshi tajribam: to'g'ri va aniq ishlash orqali vaqtdan va usage/tokendan yutish mumkinligini amalda ko'rdim.
 - AI xato qilgan joy va men uni qanday topdim: ko'rinishlarda (UI) va meni tushunishda ba'zida xato qildi; katta kritik xato bo'lmadi, muhokama qilib to'g'rilab bordik.
 

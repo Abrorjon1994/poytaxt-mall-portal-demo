@@ -10,6 +10,11 @@ REPO_ROOT = BASE_DIR.parent
 load_dotenv(REPO_ROOT / ".env")
 
 DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() in ("1", "true", "yes")
+DEMO_SANDBOX_MODE = os.getenv("DEMO_SANDBOX_MODE", str(not DEBUG)).lower() in (
+    "1",
+    "true",
+    "yes",
+)
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
 if not SECRET_KEY:

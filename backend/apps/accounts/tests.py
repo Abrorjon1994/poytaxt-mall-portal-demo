@@ -538,3 +538,40 @@ class AccountsRbacApiTests(TestCase):
         self.assertFalse(
             any(v["id"] == created_var["id"] for v in res_del.data["variants"])
         )
+
+    def test_demo_sandbox_mode_protects_shared_accounts_and_caps_creates(self):
+        from django.test import override_settings
+
+        with override_settings(DEMO_SANDBOX_MODE=True):
+            # Shared demo user cannot change password
+            self._login_as("demo_tenant")
+            pw_res = self.client.post(
+                reverse("auth-change-password"),
+                {"current_password": "Demo1234!", "new_password": "LockedOut123"},
+                format="json",
+            )
+            self.assertEqual(pw_res.status_code, 403)
+
+            # Demo tenant can submit 2 requests, 3rd hits 429 cap
+            req_url = reverse("panel-tenant-requests")
+            for i in range(2):
+                r = self.client.post(
+                    req_url,
+                    {
+                        "request_type": "product_request",
+                        "product_name_uz": f"Demo mahsulot {i}",
+                        "product_price_uzs": 100000,
+                    },
+                    format="json",
+                )
+                self.assertEqual(r.status_code, 201)
+            r3 = self.client.post(
+                req_url,
+                {
+                    "request_type": "product_request",
+                    "product_name_uz": "Demo mahsulot 3",
+                    "product_price_uzs": 100000,
+                },
+                format="json",
+            )
+            self.assertEqual(r3.status_code, 429)
