@@ -126,6 +126,7 @@ export default function HomePage() {
       <section>
         <HorizontalCarousel
           ariaLabel={t.categoriesTitle}
+          hideHeaderRightWhenFits
           trackClassName="gap-2.5"
           headerLeft={
             <h2 className="font-display text-2xl font-medium text-[var(--ink)] sm:text-3xl">
